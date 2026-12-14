@@ -1,9 +1,12 @@
-import { forbidden, route } from "@/lib/api";
+import { route } from "@/lib/api";
 import { query, queryOne } from "@/lib/db";
+import { ownerLinks } from "@/lib/services/session";
 
-// GET /api/portal — Pet Owner Portal: my pets, appointments, vaccines, bills
+// GET /api/portal — Pet Owner Portal for the clinic the owner is looking at: my pets, appointments,
+// vaccines, bills; plus every linked clinic (to switch). Not linked yet → clinics: [] and no data.
 export const GET = route(["OWNER"], async ({ user }) => {
-  if (!user.ownerId) throw forbidden("บัญชีนี้ยังไม่ได้ผูกกับทะเบียนเจ้าของสัตว์");
+  const clinics = await ownerLinks(user.userId);
+  if (!user.ownerId) return { clinic_id: null, clinics, owner: null, pets: [], appointments: [], vaccinations: [], invoices: [] };
   const owner = await queryOne(`SELECT owner_id, hn, full_name, phone, email, address FROM owners WHERE owner_id = $1`, [user.ownerId]);
   const [pets, appointments, vaccinations, invoices] = await Promise.all([
     query(
@@ -33,5 +36,5 @@ export const GET = route(["OWNER"], async ({ user }) => {
       [user.ownerId],
     ),
   ]);
-  return { owner, pets, appointments, vaccinations, invoices };
-});
+  return { clinic_id: user.clinicId, clinics, owner, pets, appointments, vaccinations, invoices };
+}, { noClinic: true });

@@ -74,6 +74,8 @@ async function main() {
   const vet1 = await mkUser("vet@vet.local", "สพ.ญ. ณัฐธิดา รักสัตว์", "VET", "081-000-0003");
   const vet2 = await mkUser("vet2@vet.local", "น.สพ. ธนกร เมตตา", "VET", "081-000-0004");
   const ownerUser = await mkUser("owner@vet.local", "วิภาวดี ศรีสุข", "OWNER", "089-123-4567");
+  // pet-owner accounts belong to no clinic: linked to clinic #1 through the owners record below
+  await q(`UPDATE users SET clinic_id = NULL, portal_clinic_id = 1 WHERE user_id = $1`, [ownerUser]);
 
   // ---------------- owners & pets ----------------
   const owners = [

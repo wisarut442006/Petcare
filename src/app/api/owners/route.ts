@@ -1,6 +1,6 @@
-import bcrypt from "bcryptjs";
-import { badRequest, body, optStr, reqStr, route } from "@/lib/api";
-import { query, withTransaction } from "@/lib/db";
+import { body, optStr, reqStr, route } from "@/lib/api";
+import { query, queryOne } from "@/lib/db";
+import { autoLinkByEmail } from "@/lib/services/ownerAccounts";
 
 // GET /api/owners?q= — search owner by name / phone / HN
 export const GET = route(["RECEPTIONIST", "VET", "NURSE", "MANAGER"], async ({ url }) => {
@@ -26,7 +26,8 @@ export const GET = route(["RECEPTIONIST", "VET", "NURSE", "MANAGER"], async ({ u
   );
 });
 
-// POST /api/owners — register a new owner (optionally create a portal account)
+// POST /api/owners — register a new owner. If the e-mail is an existing app account's, the record is
+// linked to it (the owner signs up in the app themselves; staff no longer create portal passwords).
 export const POST = route(
   ["RECEPTIONIST", "MANAGER"],
   async ({ req }) => {
@@ -34,25 +35,12 @@ export const POST = route(
     const fullName = reqStr(b.full_name, "ชื่อ-นามสกุล");
     const phone = reqStr(b.phone, "เบอร์โทรศัพท์");
     const email = optStr(b.email)?.toLowerCase() ?? null;
-    const portalPassword = optStr(b.portal_password);
-
-    return withTransaction(async (c) => {
-      let userId: number | null = null;
-      if (portalPassword) {
-        if (!email) throw badRequest("ต้องระบุอีเมลเพื่อเปิดบัญชีพอร์ทัล");
-        const u = await c.query(
-          `INSERT INTO users (email, password_hash, full_name, phone) VALUES ($1,$2,$3,$4) RETURNING user_id`,
-          [email, await bcrypt.hash(portalPassword, 10), fullName, phone],
-        );
-        userId = u.rows[0].user_id;
-        await c.query(`INSERT INTO user_roles (user_id, role_id) SELECT $1, role_id FROM roles WHERE code = 'OWNER'`, [userId]);
-      }
-      const r = await c.query(
-        `INSERT INTO owners (full_name, phone, email, address, line_id, user_id) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
-        [fullName, phone, email, optStr(b.address), optStr(b.line_id), userId],
-      );
-      return r.rows[0];
-    });
+    const row = await queryOne<{ owner_id: number }>(
+      `INSERT INTO owners (full_name, phone, email, address, line_id) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
+      [fullName, phone, email, optStr(b.address), optStr(b.line_id)],
+    );
+    await autoLinkByEmail(row!.owner_id, email);
+    return queryOne(`SELECT o.*, (o.user_id IS NOT NULL) AS has_portal FROM owners o WHERE owner_id = $1`, [row!.owner_id]);
   },
   { status: 201 },
 );

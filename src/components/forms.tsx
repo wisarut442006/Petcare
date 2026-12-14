@@ -5,7 +5,7 @@ import { Button, ErrorBox, Field, Input, Modal, Select, Textarea, useToast } fro
 
 export function OwnerModal({ open, onClose, onSaved, owner }: { open: boolean; onClose: () => void; onSaved: (o: any) => void; owner?: any }) {
   const toast = useToast();
-  const empty = { full_name: "", phone: "", email: "", address: "", line_id: "", portal_password: "" };
+  const empty = { full_name: "", phone: "", email: "", address: "", line_id: "" };
   const [f, setF] = useState(empty);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -13,7 +13,7 @@ export function OwnerModal({ open, onClose, onSaved, owner }: { open: boolean; o
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setF(owner ? { ...empty, ...Object.fromEntries(Object.keys(empty).map((k) => [k, owner[k] ?? ""])), portal_password: "" } : empty);
+      setF(owner ? { ...empty, ...Object.fromEntries(Object.keys(empty).map((k) => [k, owner[k] ?? ""])) } : empty);
       setErr(null);
     }
   }
@@ -39,13 +39,8 @@ export function OwnerModal({ open, onClose, onSaved, owner }: { open: boolean; o
         <Field label="ชื่อ-นามสกุล *" className="sm:col-span-2"><Input value={f.full_name} onChange={set("full_name")} /></Field>
         <Field label="เบอร์โทรศัพท์ *"><Input value={f.phone} onChange={set("phone")} placeholder="08x-xxx-xxxx" /></Field>
         <Field label="LINE ID"><Input value={f.line_id} onChange={set("line_id")} /></Field>
-        <Field label="อีเมล" className="sm:col-span-2"><Input type="email" value={f.email} onChange={set("email")} /></Field>
+        <Field label="อีเมล" hint="ถ้าเจ้าของสมัครแอปด้วยอีเมลนี้แล้ว ระบบจะผูกบัญชีให้อัตโนมัติ" className="sm:col-span-2"><Input type="email" value={f.email} onChange={set("email")} /></Field>
         <Field label="ที่อยู่" className="sm:col-span-2"><Textarea value={f.address} onChange={set("address")} rows={2} /></Field>
-        {!owner && (
-          <Field label="รหัสผ่านพอร์ทัลเจ้าของสัตว์ (ถ้าต้องการเปิดบัญชี)" hint="ต้องระบุอีเมลด้วย เจ้าของจะเข้าดูประวัติสัตว์และจองนัดได้เอง" className="sm:col-span-2">
-            <Input type="password" value={f.portal_password} onChange={set("portal_password")} />
-          </Field>
-        )}
       </div>
     </Modal>
   );

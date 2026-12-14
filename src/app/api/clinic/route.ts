@@ -14,7 +14,8 @@ export const GET = route(
       `SELECT DISTINCT ON (kind) doc_id, kind, filename, mime, size_bytes, uploaded_at
          FROM clinic_documents ORDER BY kind, doc_id DESC`,
     );
-    return { clinic, license_check: check, documents };
+    const logo = await queryOne<{ v: number }>(`SELECT (extract(epoch FROM updated_at) * 1000)::bigint AS v FROM clinic_logos`);
+    return { clinic, license_check: check, documents, logo_version: logo?.v ?? null };
   },
   { inactiveClinic: true },
 );

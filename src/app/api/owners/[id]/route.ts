@@ -1,5 +1,6 @@
 import { body, notFound, optStr, reqInt, reqStr, route } from "@/lib/api";
 import { query, queryOne } from "@/lib/db";
+import { autoLinkByEmail, linkedAccount } from "@/lib/services/ownerAccounts";
 
 type P = { id: string };
 
@@ -30,7 +31,7 @@ export const GET = route<P>(["RECEPTIONIST", "VET", "NURSE", "MANAGER"], async (
       [id],
     ),
   ]);
-  return { ...owner, pets, stats };
+  return { ...owner, account: await linkedAccount(owner.user_id), pets, stats };
 });
 
 export const PATCH = route<P>(["RECEPTIONIST", "MANAGER"], async ({ req, params }) => {
@@ -38,8 +39,9 @@ export const PATCH = route<P>(["RECEPTIONIST", "MANAGER"], async ({ req, params 
   const b = await body(req);
   const row = await queryOne(
     `UPDATE owners SET full_name = $2, phone = $3, email = $4, address = $5, line_id = $6 WHERE owner_id = $1 RETURNING *`,
-    [id, reqStr(b.full_name, "ชื่อ-นามสกุล"), reqStr(b.phone, "เบอร์โทรศัพท์"), optStr(b.email), optStr(b.address), optStr(b.line_id)],
+    [id, reqStr(b.full_name, "ชื่อ-นามสกุล"), reqStr(b.phone, "เบอร์โทรศัพท์"), optStr(b.email)?.toLowerCase() ?? null, optStr(b.address), optStr(b.line_id)],
   );
   if (!row) throw notFound();
-  return row;
+  if (!row.user_id) await autoLinkByEmail(id, row.email);
+  return queryOne(`SELECT o.*, (o.user_id IS NOT NULL) AS has_portal FROM owners o WHERE owner_id = $1`, [id]);
 });

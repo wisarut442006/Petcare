@@ -12,7 +12,10 @@ export type Me = {
   phone: string | null;
   roles: Role[];
   owner_id: number | null;
-  clinic: { clinic_id: number; name: string; status: "pending_license" | "active" | "suspended"; clinic_type: string };
+  /** staff: their clinic. Pet owner: the linked clinic being viewed (null = not linked to any clinic yet) */
+  clinic: { clinic_id: number; name: string; status: "pending_license" | "active" | "suspended"; clinic_type: string; logo_version: number | null } | null;
+  /** pet owners only: every clinic the account is linked to */
+  clinics?: { clinic_id: number; owner_id: number; hn: string; clinic_name: string; province: string | null }[];
 };
 
 const Ctx = createContext<Me | null>(null);
@@ -33,8 +36,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     api<Me>("/auth/me")
       .then((m) => {
-        // a clinic whose licence is not verified yet only gets the onboarding screen
-        if (m.clinic?.status !== "active") router.replace("/onboarding");
+        // a clinic whose licence is not verified yet only gets the onboarding screen (staff; owner
+        // accounts belong to no clinic and only ever see clinics that are active)
+        const staff = m.roles.some((r) => r !== "OWNER");
+        if (staff && m.clinic?.status !== "active") router.replace("/onboarding");
         else setMe(m);
       })
       .catch(() => {});

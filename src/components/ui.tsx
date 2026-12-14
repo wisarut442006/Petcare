@@ -143,6 +143,32 @@ export function ErrorBox({ error }: { error: string | null }) {
 const widthOf = (c?: string) => (c && /(^|\s)w-/.test(c) ? "" : "w-full");
 const inputCls =
   "rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-teal-600 disabled:bg-slate-50";
+/**
+ * A titled group of form fields. The visible title sits inside the frame (the <legend> is for
+ * screen readers only — a legend drawn on a ring/shadow border looks broken).
+ */
+export function FormSection({ title, step, compact, className, bodyClassName, children }: {
+  title: string;
+  step?: number;
+  /** tighter padding, for a group nested inside a card */
+  compact?: boolean;
+  className?: string;
+  /** replaces the default vertical spacing (e.g. a grid) */
+  bodyClassName?: string;
+  children: ReactNode;
+}) {
+  return (
+    <fieldset className={cx("min-w-0 rounded-xl border border-slate-200 bg-white", compact ? "p-3" : "p-4 sm:p-5", className)}>
+      <legend className="sr-only">{title}</legend>
+      <div aria-hidden className={cx("flex items-center gap-2", compact ? "mb-3" : "mb-4")}>
+        {step != null && <span className="grid size-6 shrink-0 place-items-center rounded-full bg-teal-600 text-xs font-semibold text-white">{step}</span>}
+        <h2 className={cx("text-sm", compact ? "font-medium text-slate-700" : "font-semibold text-slate-900")}>{title}</h2>
+      </div>
+      <div className={bodyClassName ?? "space-y-4"}>{children}</div>
+    </fieldset>
+  );
+}
+
 export function Field({ label, children, hint, className }: { label: string; children: ReactNode; hint?: string; className?: string }) {
   return (
     <label className={cx("block", className)}>

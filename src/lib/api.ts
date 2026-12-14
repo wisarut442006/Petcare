@@ -49,11 +49,13 @@ function wrapResult(result: unknown, status = 200) {
  * - clinic not activated (licence not verified) or suspended → 403 CLINIC_NOT_ACTIVE,
  *   except for routes marked { inactiveClinic: true } (onboarding / licence upload)
  * - the handler runs inside the user's clinic context (Row-Level Security, see lib/db.ts)
+ * - a pet-owner account not linked to any clinic yet gets 403 NO_CLINIC, except for routes marked
+ *   { noClinic: true }, which run in an empty clinic context (RLS shows no rows)
  */
 export function route<P = Record<string, string>>(
   roles: Role[] | "any",
   handler: (ctx: Ctx<P>) => Promise<unknown>,
-  opts: { status?: number; inactiveClinic?: boolean } = {},
+  opts: { status?: number; inactiveClinic?: boolean; noClinic?: boolean } = {},
 ) {
   return async (req: Request, segment: { params: Promise<P> }) => {
     try {
@@ -61,13 +63,15 @@ export function route<P = Record<string, string>>(
       const user = token ? await verifyAccessToken(token) : null;
       if (!user) return NextResponse.json({ error: "กรุณาเข้าสู่ระบบ" }, { status: 401 });
       if (roles !== "any" && !user.roles.some((r) => roles.includes(r))) throw forbidden();
-      if (!opts.inactiveClinic) {
+      if (user.clinicId == null) {
+        if (!opts.noClinic) throw new ApiError(403, "บัญชีนี้ยังไม่ได้ผูกกับคลินิก — แจ้งอีเมลหรือเบอร์โทรที่ใช้สมัครกับเคาน์เตอร์คลินิก", { code: "NO_CLINIC" });
+      } else if (!opts.inactiveClinic) {
         const status = await getClinicStatus(user.clinicId);
         if (status !== "active")
           throw new ApiError(403, status === "suspended" ? "คลินิกถูกระงับการใช้งาน" : "คลินิกยังไม่ได้รับการยืนยันใบอนุญาต", { code: "CLINIC_NOT_ACTIVE", status });
       }
       const params = (await segment?.params) ?? ({} as P);
-      const result = await runAsClinic(user.clinicId, () => handler({ req, user, params, url: new URL(req.url) }));
+      const result = await runAsClinic(user.clinicId ?? 0, () => handler({ req, user, params, url: new URL(req.url) }));
       return wrapResult(result, opts.status);
     } catch (err) {
       return toResponse(err);

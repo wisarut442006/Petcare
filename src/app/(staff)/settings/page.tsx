@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useMe } from "@/components/auth";
+import { clinicLogoUrl } from "@/components/AppShell";
+import { ClinicLogoField, uploadClinicLogo } from "@/components/ClinicLogoField";
 import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Modal, PageHeader, Select, Table, Tabs, Td, cx, useToast } from "@/components/ui";
 import Link from "next/link";
 import { api, baht, fmtDate, fmtDateTime, useApi } from "@/lib/client";
@@ -248,6 +250,7 @@ function ClinicSettings() {
   const [f, setF] = useState<{ phone: string; address: string; province: string; tax_id: string; promptpay_id: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [logoBusy, setLogoBusy] = useState(false);
   if (!data) return <Loading />;
   const c = data.clinic;
   const form = f ?? { phone: c.phone ?? "", address: c.address ?? "", province: c.province ?? "", tax_id: c.tax_id ?? "", promptpay_id: c.promptpay_id ?? "" };
@@ -266,6 +269,27 @@ function ClinicSettings() {
       setBusy(false);
     }
   }
+  async function saveLogo(file: File | null) {
+    if (!file) return;
+    setLogoBusy(true);
+    try {
+      await uploadClinicLogo(file);
+      toast("บันทึกโลโก้แล้ว — แสดงแทนโลโก้ PetCare");
+      window.location.reload(); // the header logo comes from /auth/me
+    } catch (e) {
+      toast((e as Error).message, "err");
+      setLogoBusy(false);
+    }
+  }
+  async function removeLogo() {
+    if (!window.confirm("ลบโลโก้คลินิก? ระบบจะกลับไปใช้โลโก้ PetCare")) return;
+    try {
+      await api("/clinic/logo", { method: "DELETE" });
+      window.location.reload();
+    } catch (e) {
+      toast((e as Error).message, "err");
+    }
+  }
   const lic = data.license_check?.extraction;
   const expiries: [string, string | undefined][] = lic
     ? [["แบบ สส.๓", lic.ss3?.expiry_date], ["แบบ สส.๔", lic.ss4?.expiry_date], ["ใบประกอบวิชาชีพ", lic.vet_license?.expiry_date]]
@@ -278,6 +302,9 @@ function ClinicSettings() {
           <p className="text-sm text-slate-600 sm:col-span-2">
             ชื่อและประเภทสถานพยาบาลมาจากใบอนุญาต สส.๔ ที่ยืนยันแล้ว ({c.clinic_type === "overnight" ? "มีที่พักค้างคืน" : "ไม่มีที่พักค้างคืน"})
           </p>
+          <div className="sm:col-span-2">
+            <ClinicLogoField label="โลโก้คลินิก" file={null} onFile={saveLogo} busy={logoBusy} current={clinicLogoUrl({ clinic_id: c.clinic_id, logo_version: data.logo_version })} onRemove={removeLogo} />
+          </div>
           <Field label="เบอร์โทรคลินิก"><Input value={form.phone} onChange={set("phone")} /></Field>
           <Field label="จังหวัด"><Input value={form.province} onChange={set("province")} /></Field>
           <Field label="ที่อยู่ (แสดงบนใบเสร็จ)" className="sm:col-span-2"><Input value={form.address} onChange={set("address")} /></Field>
