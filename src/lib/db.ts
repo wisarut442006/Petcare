@@ -34,6 +34,13 @@ export function runAsClinic<T>(clinicId: number, fn: () => Promise<T>): Promise<
   return tenant.run({ clinicId }, fn);
 }
 export const currentClinicId = () => tenant.getStore()?.clinicId ?? null;
+/**
+ * Runs `fn` outside any clinic context (RLS bypassed). Only for lookups that must span clinics —
+ * pet-owner accounts, which belong to no clinic. Every query inside must filter explicitly.
+ */
+export function runOutsideClinic<T>(fn: () => Promise<T>): Promise<T> {
+  return tenant.exit(fn);
+}
 
 async function enterTenant(client: PoolClient) {
   const t = tenant.getStore();

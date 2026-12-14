@@ -78,7 +78,7 @@ export default function PatientsPage() {
           <>
             <ErrorBox error={owners.error} />
             {owners.loading && !owners.data ? <Loading /> : !owners.data?.length ? <Empty /> : (
-              <Table head={["HN", "เจ้าของ", "ติดต่อ", "จำนวนสัตว์เลี้ยง", "พอร์ทัล", ""]}>
+              <Table head={["HN", "เจ้าของ", "ติดต่อ", "จำนวนสัตว์เลี้ยง", "บัญชีแอป", ""]}>
                 {owners.data.map((o) => (
                   <tr key={o.owner_id} className="hover:bg-slate-50">
                     <Td className="font-mono text-xs text-slate-500">{o.hn}</Td>
@@ -102,7 +102,7 @@ export default function PatientsPage() {
                         </Link>
                       ) : <span className="text-slate-400">ยังไม่มี</span>}
                     </Td>
-                    <Td>{o.has_portal ? <Badge tone="emerald">เปิดใช้</Badge> : <span className="text-slate-400">-</span>}</Td>
+                    <Td>{o.has_portal ? <Badge tone="emerald">ผูกแล้ว</Badge> : <span className="text-slate-400">-</span>}</Td>
                     <Td className="text-right">
                       <div className="flex justify-end gap-2">
                         {canEdit && <Button size="sm" variant="secondary" icon="plus" onClick={() => setPetFor(o.owner_id)}>เพิ่มสัตว์</Button>}

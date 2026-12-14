@@ -78,7 +78,7 @@ export const POST = route(
       }
       return { check: row.rows[0], clinic };
     });
-    clearClinicStatus(user.clinicId);
+    clearClinicStatus(user.clinicId!); // MANAGER: always has a clinic
     return { ...saved, result, extraction };
   },
   { inactiveClinic: true },

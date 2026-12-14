@@ -21,7 +21,8 @@ export type AuthUser = {
   name: string;
   roles: Role[];
   ownerId: number | null;
-  clinicId: number;
+  /** staff: their clinic. Pet owner: the linked clinic they are looking at (null = not linked to any clinic yet) */
+  clinicId: number | null;
 };
 
 export async function signAccessToken(u: AuthUser) {
@@ -46,15 +47,15 @@ export async function verifyAccessToken(token: string): Promise<AuthUser | null>
   try {
     const { payload } = await jwtVerify(token, accessKey(), { algorithms: ["HS256"] });
     if (payload.typ !== "access") return null;
-    // tokens issued before multi-clinic carry no clinic: treat as expired so the client refreshes
-    if (typeof payload.clinicId !== "number") return null;
+    // tokens issued before multi-clinic carry no clinic claim: treat as expired so the client refreshes
+    if (typeof payload.clinicId !== "number" && payload.clinicId !== null) return null;
     return {
       userId: Number(payload.sub),
       email: payload.email as string,
       name: payload.name as string,
       roles: payload.roles as Role[],
       ownerId: (payload.ownerId as number | null) ?? null,
-      clinicId: payload.clinicId,
+      clinicId: (payload.clinicId as number | null) ?? null,
     };
   } catch {
     return null;

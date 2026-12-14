@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AuthLayout, PasswordInput, useVerifiedEmail } from "@/components/AuthLayout";
-import { Button, cx, ErrorBox, Field, Input, Select, Textarea } from "@/components/ui";
+import { ClinicLogoField, uploadClinicLogo } from "@/components/ClinicLogoField";
+import { Button, cx, ErrorBox, Field, FormSection, Input, Select, Textarea } from "@/components/ui";
 import { api, type HttpError } from "@/lib/client";
 import { PROVINCES } from "@/lib/provinces";
 
@@ -16,6 +17,7 @@ export default function ClinicSignupPage() {
   const email = useVerifiedEmail("อีเมลผู้จัดการคลินิก (ใช้เข้าสู่ระบบ)");
   const [clinic, setClinic] = useState({ name: "", clinic_type: "no_overnight", phone: "", address: "", province: "" });
   const [mgr, setMgr] = useState({ full_name: "", phone: "", password: "", confirm: "" });
+  const [logo, setLogo] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const setC = (k: keyof typeof clinic) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setClinic((f) => ({ ...f, [k]: e.target.value }));
@@ -29,6 +31,8 @@ export default function ClinicSignupPage() {
     setBusy(true);
     try {
       await api("/auth/register/clinic", { body: { clinic, full_name: mgr.full_name, phone: mgr.phone, password: mgr.password } });
+      // the logo is optional: if it fails the account still exists — it can be added in Settings
+      if (logo) await uploadClinicLogo(logo).catch(() => {});
       router.replace("/onboarding");
     } catch (err) {
       const he = err as HttpError;
@@ -44,8 +48,7 @@ export default function ClinicSignupPage() {
         <ErrorBox error={error} />
         {email.field}
 
-        <fieldset className="space-y-4 rounded-xl p-4 ring-1 ring-slate-200">
-          <legend className="px-1 text-sm font-semibold text-slate-900">ข้อมูลสถานพยาบาลสัตว์</legend>
+        <FormSection step={1} title="ข้อมูลสถานพยาบาลสัตว์">
           <Field label="ชื่อสถานพยาบาลสัตว์ (ตามใบอนุญาต)">
             <Input required value={clinic.name} onChange={setC("name")} placeholder="เช่น โรงพยาบาลสัตว์ ..." />
           </Field>
@@ -73,10 +76,10 @@ export default function ClinicSignupPage() {
             </Field>
           </div>
           <Field label="ที่อยู่"><Textarea required rows={2} value={clinic.address} onChange={setC("address")} /></Field>
-        </fieldset>
+          <ClinicLogoField label="โลโก้คลินิก" optional file={logo} onFile={setLogo} />
+        </FormSection>
 
-        <fieldset className="space-y-4 rounded-xl p-4 ring-1 ring-slate-200">
-          <legend className="px-1 text-sm font-semibold text-slate-900">ผู้จัดการคลินิก</legend>
+        <FormSection step={2} title="บัญชีผู้จัดการคลินิก">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="ชื่อ-นามสกุล"><Input required autoComplete="name" value={mgr.full_name} onChange={setM("full_name")} /></Field>
             <Field label="เบอร์โทรศัพท์"><Input type="tel" required autoComplete="tel" value={mgr.phone} onChange={setM("phone")} placeholder="08x-xxx-xxxx" /></Field>
@@ -87,7 +90,7 @@ export default function ClinicSignupPage() {
           <Field label="ยืนยันรหัสผ่าน">
             <PasswordInput required autoComplete="new-password" value={mgr.confirm} onChange={setM("confirm")} />
           </Field>
-        </fieldset>
+        </FormSection>
 
         <Button type="submit" loading={busy} disabled={!email.verified} className="w-full">ถัดไป: แนบใบอนุญาต</Button>
         {!email.verified && <p className="-mt-2 text-center text-xs text-slate-400">ยืนยันอีเมลด้วยรหัส OTP ก่อนจึงจะไปขั้นถัดไปได้</p>}

@@ -7,7 +7,25 @@ import { logout, useMe } from "./auth";
 import { Icon } from "./icons";
 import { cx } from "./ui";
 
-export function Logo({ light, subtitle = "โรงพยาบาลสัตว์" }: { light?: boolean; subtitle?: string }) {
+/** URL of a clinic's own logo, or null when it has none (then the PetCare logo is shown). */
+export const clinicLogoUrl = (c?: { clinic_id: number; logo_version?: number | null } | null) =>
+  c?.logo_version ? `/api/clinics/${c.clinic_id}/logo?v=${c.logo_version}` : null;
+
+/** The clinic's logo and name when it uploaded a logo; otherwise the PetCare logo. */
+export function Logo({ light, subtitle = "โรงพยาบาลสัตว์", clinic }: { light?: boolean; subtitle?: string; clinic?: { clinic_id: number; name: string; logo_version?: number | null } | null }) {
+  const logo = clinicLogoUrl(clinic);
+  if (logo && clinic) {
+    return (
+      <div className="flex items-center gap-2.5">
+        {/* eslint-disable-next-line @next/next/no-img-element -- small API-served image */}
+        <img src={logo} alt={`โลโก้ ${clinic.name}`} className="size-9 shrink-0 rounded-xl bg-white object-contain p-0.5" />
+        <div className="leading-tight">
+          <p className={cx("max-w-[170px] truncate font-bold", light ? "text-white" : "text-slate-900")} title={clinic.name}>{clinic.name}</p>
+          <p className={cx("text-[11px]", light ? "text-teal-100" : "text-slate-500")}>ระบบ PetCare</p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex items-center gap-2.5">
       <div className={cx("grid size-9 place-items-center rounded-xl", light ? "bg-white/15 text-white" : "bg-teal-600 text-white")}>
@@ -36,7 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const sidebar = (
     <nav className="flex h-full flex-col bg-teal-700 bg-gradient-to-b from-teal-600 to-teal-800 text-teal-50">
       <div className="px-5 py-5">
-        <Logo light subtitle={me.clinic?.name} />
+        <Logo light subtitle={me.clinic?.name} clinic={me.clinic} />
       </div>
       <ul className="flex-1 space-y-0.5 overflow-y-auto px-3">
         {items.map((n) => {

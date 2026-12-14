@@ -1,16 +1,21 @@
 import { route } from "@/lib/api";
-import { queryOne } from "@/lib/db";
+import { queryOne, runOutsideClinic } from "@/lib/db";
+import { ownerLinks } from "@/lib/services/session";
 
-// GET /api/auth/me — any logged-in role: current profile + roles + clinic (also while the clinic awaits activation)
+// GET /api/auth/me — any logged-in role: current profile + roles + clinic (also while the clinic awaits
+// activation). Pet owners also get every clinic their account is linked to (none right after sign-up).
 export const GET = route(
   "any",
   async ({ user }) => {
-    const profile = await queryOne(
-      `SELECT user_id, email, full_name, phone, last_login_at FROM users WHERE user_id = $1`,
-      [user.userId],
+    // owner accounts belong to no clinic, so the profile is read outside the clinic context (by id)
+    const profile = await runOutsideClinic(() =>
+      queryOne(`SELECT user_id, email, full_name, phone, last_login_at FROM users WHERE user_id = $1`, [user.userId]),
     );
-    const clinic = await queryOne(`SELECT clinic_id, name, status, clinic_type FROM clinics WHERE clinic_id = $1`, [user.clinicId]);
-    return { ...profile, roles: user.roles, owner_id: user.ownerId, clinic };
+    const clinic = user.clinicId == null ? null : await queryOne(`SELECT c.clinic_id, c.name, c.status, c.clinic_type,
+                (SELECT (extract(epoch FROM l.updated_at) * 1000)::bigint FROM clinic_logos l WHERE l.clinic_id = c.clinic_id) AS logo_version
+           FROM clinics c WHERE c.clinic_id = $1`, [user.clinicId]);
+    const clinics = user.roles.includes("OWNER") ? await ownerLinks(user.userId) : undefined;
+    return { ...profile, roles: user.roles, owner_id: user.ownerId, clinic, clinics };
   },
-  { inactiveClinic: true },
+  { inactiveClinic: true, noClinic: true },
 );

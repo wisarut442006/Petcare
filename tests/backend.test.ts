@@ -193,7 +193,7 @@ test("EXTRA owner can only read their own pets", async () => {
 
 test("AUTH register: send OTP → verify OTP (wrong code counted) → register with the ticket → OWNER account", async () => {
   const email = `reg${Date.now()}@example.com`;
-  const profile = { clinic_id: 1, full_name: "สมัคร ใหม่", phone: "081-234-5678", password: "Secret123" };
+  const profile = { full_name: "สมัคร ใหม่", phone: "081-234-5678", password: "Secret123" };
 
   const sent = await call("POST", "/auth/register/send-otp", undefined, { email });
   assert.equal(sent.status, 200, JSON.stringify(sent.body));
@@ -223,7 +223,7 @@ test("AUTH register: send OTP → verify OTP (wrong code counted) → register w
   assert.equal(reg.status, 200, JSON.stringify(reg.body));
   assert.deepEqual(reg.body.user.roles, ["OWNER"]);
   assert.equal(reg.body.user.email, email, "e-mail comes from the verified ticket");
-  assert.ok(reg.body.user.owner_id, "owners record created and linked");
+  assert.equal(reg.body.user.owner_id, null, "the account belongs to no clinic until one links it");
   assert.equal((await call("POST", "/auth/register", undefined, { ...profile, verification_token: ticket })).status, 409, "ticket reuse");
   assert.equal((await call("POST", "/auth/register/send-otp", undefined, { email })).status, 409, "registered e-mail");
 
@@ -238,7 +238,6 @@ async function newAccount(prefix: string, password = "Secret123") {
   const s = await call("POST", "/auth/register/send-otp", undefined, { email });
   const v = await call("POST", "/auth/register/verify-otp", undefined, { email, otp: s.body.dev_otp });
   const r = await call("POST", "/auth/register", undefined, {
-    clinic_id: 1,
     full_name: "ทดสอบ บัญชี",
     phone: "084-444-5555",
     password,
@@ -466,17 +465,71 @@ test("CLINIC sign-up → locked until licences pass the Gatekeeper → active; d
   assert.equal((await call("GET", `/invoices/${inv}/qr`, mgr1)).status, 404, "other clinic cannot build a QR for this bill");
 });
 
-test("CLINIC owner sign-up must choose an active clinic", async () => {
-  const email = `pick${Date.now()}@example.com`;
-  const s = await call("POST", "/auth/register/send-otp", undefined, { email });
-  const v = await call("POST", "/auth/register/verify-otp", undefined, { email, otp: s.body.dev_otp });
-  const pending = (await db.query(`INSERT INTO clinics (name, status) VALUES ($1, 'pending_license') RETURNING clinic_id`, [`${TEST_CLINIC_PREFIX} pending`])).rows[0].clinic_id;
-  const base = { full_name: "เลือก คลินิก", phone: "084-000-1111", password: "Secret123", verification_token: v.body.verification_token };
-  assert.equal((await call("POST", "/auth/register", undefined, base)).status, 400, "no clinic");
-  assert.equal((await call("POST", "/auth/register", undefined, { ...base, clinic_id: pending })).status, 400, "clinic not active");
-  const list = await call("GET", "/clinics/public");
-  assert.ok(list.body.some((c: any) => c.clinic_id === 1) && !list.body.some((c: any) => c.clinic_id === pending));
-  assert.equal((await call("POST", "/auth/register", undefined, { ...base, clinic_id: 1 })).status, 200);
+test("OWNER account belongs to no clinic; linked at the counter (or by e-mail) to many clinics, each kept separate", async () => {
+  const { email, session } = await newAccount("link");
+  const tok0 = session.access_token as string;
+  const me0 = await call("GET", "/auth/me", tok0);
+  assert.equal(me0.status, 200, JSON.stringify(me0.body));
+  assert.equal(me0.body.clinic, null);
+  assert.deepEqual(me0.body.clinics, []);
+  const p0 = await call("GET", "/portal", tok0);
+  assert.equal(p0.status, 200);
+  assert.equal(p0.body.owner, null, "portal: not linked yet");
+  const blocked = await call("GET", "/appointments", tok0);
+  assert.equal(blocked.status, 403);
+  assert.equal(blocked.body.details.code, "NO_CLINIC");
+  assert.equal((await db.query(`SELECT clinic_id FROM users WHERE email = $1`, [email])).rows[0].clinic_id, null);
+
+  // clinic #1: the counter records the same e-mail → linked automatically
+  const o1 = await call("POST", "/owners", recep, { full_name: "ผูก อัตโนมัติ", phone: "084-444-5555", email: email.toUpperCase() });
+  assert.equal(o1.status, 201, JSON.stringify(o1.body));
+  assert.equal(o1.body.has_portal, true, "same verified e-mail → linked");
+  const pet1 = (await call("POST", "/pets", recep, { owner_id: o1.body.owner_id, name: "คลินิกหนึ่ง", species: "dog" })).body.pet_id;
+
+  // clinic #2 (active): links at the counter; the shared test phone matches several accounts → needs the e-mail
+  const c2 = (await db.query(`INSERT INTO clinics (name, status, activated_at) VALUES ($1, 'active', now()) RETURNING clinic_id`, [`${TEST_CLINIC_PREFIX} link`])).rows[0].clinic_id;
+  const m2email = `mgr2${Date.now()}@example.com`;
+  const m2 = (await db.query(
+    `INSERT INTO users (clinic_id, email, password_hash, full_name) SELECT $1, $2, password_hash, 'ผู้จัดการ สอง' FROM users WHERE email = 'manager@vet.local' RETURNING user_id`,
+    [c2, m2email],
+  )).rows[0].user_id;
+  await db.query(`INSERT INTO user_roles (user_id, role_id) SELECT $1, role_id FROM roles WHERE code = 'MANAGER'`, [m2]);
+  const mgr2 = await login(m2email);
+  const o2 = await call("POST", "/owners", mgr2, { full_name: "ผูก ที่เคาน์เตอร์", phone: "084-444-5555" });
+  assert.equal(o2.body.has_portal, false);
+  const pet2 = (await call("POST", "/pets", mgr2, { owner_id: o2.body.owner_id, name: "คลินิกสอง", species: "cat" })).body.pet_id;
+  assert.equal((await call("POST", `/owners/${o2.body.owner_id}/account`, mgr2, { email: "nobody@example.com" })).status, 404);
+  assert.equal((await call("POST", `/owners/${o2.body.owner_id}/account`, mgr2, { phone: "084-444-5555" })).status, 409, "phone shared by several accounts");
+  const linked = await call("POST", `/owners/${o2.body.owner_id}/account`, mgr2, { email });
+  assert.equal(linked.status, 200, JSON.stringify(linked.body));
+  assert.equal(linked.body.email, email);
+  const o2b = await call("POST", "/owners", mgr2, { full_name: "ซ้ำ", phone: "080-000-0000" });
+  assert.equal((await call("POST", `/owners/${o2b.body.owner_id}/account`, mgr2, { email })).status, 409, "one owners record per clinic per account");
+  assert.equal((await call("GET", `/owners/${o2.body.owner_id}`, mgr2)).body.account.email, email);
+
+  // the owner sees both clinics and switches between them; each clinic's data stays separate
+  const tok = await call("POST", "/auth/login", undefined, { email, password: "Secret123" }).then((r) => r.body.access_token as string);
+  const me = await call("GET", "/auth/me", tok);
+  assert.deepEqual(me.body.clinics.map((c: any) => c.clinic_id).sort(), [1, c2].sort());
+  const at1 = await call("POST", "/auth/switch-clinic", tok, { clinic_id: 1 });
+  assert.equal(at1.status, 200, JSON.stringify(at1.body));
+  const portal1 = await call("GET", "/portal", at1.body.access_token);
+  assert.equal(portal1.body.clinic_id, 1);
+  assert.deepEqual(portal1.body.pets.map((p: any) => p.pet_id), [pet1]);
+  assert.equal((await call("GET", `/pets/${pet2}`, at1.body.access_token)).status, 404, "clinic #2's pet is not visible while viewing clinic #1");
+  const at2 = await call("POST", "/auth/switch-clinic", at1.body.access_token, { clinic_id: c2 });
+  const portal2 = await call("GET", "/portal", at2.body.access_token);
+  assert.deepEqual(portal2.body.pets.map((p: any) => p.pet_id), [pet2]);
+  assert.equal((await call("POST", "/auth/switch-clinic", tok, { clinic_id: 999999 })).status, 403, "not linked");
+  const again = await call("POST", "/auth/login", undefined, { email, password: "Secret123" });
+  assert.equal((await call("GET", "/portal", again.body.access_token)).body.clinic_id, c2, "remembers the clinic looked at last");
+
+  // unlink at clinic #2 → only clinic #1 left
+  assert.equal((await call("DELETE", `/owners/${o2.body.owner_id}/account`, mgr2)).status, 200);
+  const after = await call("POST", "/auth/login", undefined, { email, password: "Secret123" });
+  const meAfter = await call("GET", "/auth/me", after.body.access_token);
+  assert.deepEqual(meAfter.body.clinics.map((c: any) => c.clinic_id), [1]);
+  assert.equal(meAfter.body.clinic.clinic_id, 1);
 });
 
 test("PATIENTS owners list returns pet counts; owner detail returns every pet with stats", async () => {
@@ -675,6 +728,33 @@ test("DOSE presets: per-species rows saved/validated; dose = weight × mg/kg, ca
   }
 });
 
+test("CLINIC logo: optional; manager uploads (re-encoded to WebP), public image, shown via /auth/me; removing falls back", async () => {
+  const sharp = (await import("sharp")).default;
+  const png = await sharp({ create: { width: 800, height: 600, channels: 4, background: { r: 0, g: 128, b: 128, alpha: 1 } } }).png().toBuffer();
+  const put = async (token: string, bytes: Uint8Array, name: string) => {
+    const fd = new FormData();
+    fd.set("file", new Blob([new Uint8Array(bytes)]), name);
+    const r = await fetch(BASE + "/clinic/logo", { method: "PUT", headers: { Authorization: `Bearer ${token}` }, body: fd });
+    return { status: r.status, body: await r.json() };
+  };
+  const mgr = await login("manager@vet.local");
+  assert.equal((await call("GET", "/auth/me", mgr)).body.clinic.logo_version, null, "no logo by default → PetCare logo");
+  assert.equal((await put(recep, png, "logo.png")).status, 403, "manager only");
+  assert.equal((await put(mgr, new TextEncoder().encode("%PDF-1.4"), "logo.png")).status, 400, "not an image");
+  const ok = await put(mgr, png, "logo.png");
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  const me = await call("GET", "/auth/me", mgr);
+  assert.equal(me.body.clinic.logo_version, ok.body.logo_version);
+  const img = await fetch(`${BASE}/clinics/1/logo?v=${ok.body.logo_version}`);
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get("content-type"), "image/webp");
+  const meta = await sharp(Buffer.from(await img.arrayBuffer())).metadata();
+  assert.ok(meta.width! <= 512 && meta.height! <= 512, "resized for the header slot");
+  assert.equal((await call("DELETE", "/clinic/logo", mgr)).status, 200);
+  assert.equal((await fetch(`${BASE}/clinics/1/logo`)).status, 404);
+  assert.equal((await call("GET", "/auth/me", mgr)).body.clinic.logo_version, null);
+});
+
 test.after(async () => {
   // remove clinics created by these tests (and everything in them); clinic #1 / demo data stay
   // medical files uploaded by the tests: rows and stored objects
@@ -686,6 +766,7 @@ test.after(async () => {
     for (const t of ["medicine_dose_presets", "medical_files", "invoice_items", "invoices", "boarding_logs", "boardings", "stock_movements", "vaccinations", "prescriptions", "treatments",
                      "visits", "appointments", "pets", "owners", "stock_lots", "medicines", "services", "cages", "clinic_documents", "clinic_license_checks"])
       await db.query(`DELETE FROM ${t} WHERE clinic_id = ANY($1)`, [ids]);
+    await db.query(`UPDATE users SET portal_clinic_id = NULL WHERE portal_clinic_id = ANY($1)`, [ids]);
     await db.query(`DELETE FROM users WHERE clinic_id = ANY($1)`, [ids]);
     await db.query(`DELETE FROM clinics WHERE clinic_id = ANY($1)`, [ids]);
   }

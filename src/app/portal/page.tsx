@@ -16,12 +16,22 @@ export default function PortalPage() {
   const upcoming = (data?.appointments ?? []).filter((a: any) => new Date(a.appointment_at) >= new Date() && ["pending", "confirmed"].includes(a.status));
   const next = upcoming[0];
   const today = bkkDate();
+  const toast = useToast();
+
+  async function switchClinic(clinicId: number) {
+    try {
+      await api("/auth/switch-clinic", { body: { clinic_id: clinicId } });
+      window.location.reload(); // new session for that clinic
+    } catch (e) {
+      toast((e as Error).message, "err");
+    }
+  }
 
   return (
     <div className="min-h-screen pb-20">
       <header className="bg-gradient-to-br from-teal-600 to-emerald-700 px-4 pb-20 pt-4 text-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between">
-          <Logo light />
+          <Logo light clinic={me.clinic} />
           <button onClick={logout} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm text-teal-50 hover:bg-white/10">
             <Icon name="logout" size={16} /> ออกจากระบบ
           </button>
@@ -29,13 +39,37 @@ export default function PortalPage() {
         <div className="mx-auto mt-6 max-w-3xl">
           <p className="text-teal-100">สวัสดีค่ะ/ครับ</p>
           <h1 className="text-2xl font-bold text-white">คุณ{me.full_name}</h1>
-          {data && <p className="mt-1 text-sm text-teal-100">เลขทะเบียน {data.owner.hn} · {data.owner.phone}</p>}
+          {data?.owner && <p className="mt-1 text-sm text-teal-100">เลขทะเบียน {data.owner.hn} · {data.owner.phone}</p>}
+          {data && data.clinics.length > 1 && (
+            <label className="mt-3 flex items-center gap-2 text-sm text-teal-50">
+              <Icon name="home" size={16} /> คลินิก
+              <select
+                className="min-w-0 flex-1 rounded-lg bg-white/15 px-2 py-1.5 text-white ring-1 ring-white/30 sm:flex-none [&>option]:text-slate-900"
+                value={data.clinic_id ?? ""}
+                onChange={(e) => switchClinic(Number(e.target.value))}
+              >
+                {data.clinics.map((c: any) => <option key={c.clinic_id} value={c.clinic_id}>{c.clinic_name}{c.province ? ` (${c.province})` : ""}</option>)}
+              </select>
+            </label>
+          )}
+          {data?.clinics.length === 1 && <p className="mt-1 flex items-center gap-1.5 text-sm text-teal-100"><Icon name="home" size={15} /> {data.clinics[0].clinic_name}</p>}
         </div>
       </header>
 
       <main className="mx-auto -mt-14 max-w-3xl space-y-5 px-4">
         <ErrorBox error={error} />
-        {!data ? <Loading /> : (
+        {!data ? <Loading /> : !data.owner ? (
+          <div className="rounded-2xl bg-white p-6 shadow-md ring-1 ring-slate-200">
+            <div className="flex items-start gap-3">
+              <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-700"><Icon name="paw" /></div>
+              <div className="space-y-2 text-sm text-slate-600">
+                <p className="text-base font-semibold text-slate-900">ยังไม่ได้ผูกบัญชีกับคลินิก</p>
+                <p>เมื่อไปใช้บริการ แจ้งเคาน์เตอร์ว่ามีบัญชีในแอปแล้ว พร้อมบอก<b>อีเมล</b> ({me.email}) หรือ<b>เบอร์โทร</b>ที่ใช้สมัคร เจ้าหน้าที่จะผูกบัญชีให้ แล้วสัตว์เลี้ยง ประวัติการรักษา และนัดหมายจะแสดงที่นี่</p>
+                <p>ถ้าคลินิกเคยบันทึกอีเมลนี้ไว้แล้ว ระบบจะผูกให้อัตโนมัติ · ผูกได้หลายคลินิก และสลับดูได้จากหน้านี้</p>
+              </div>
+            </div>
+          </div>
+        ) : (
           <>
             {next ? (
               <div className="rounded-2xl bg-white p-4 shadow-md ring-1 ring-amber-200">

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { AuthLayout, GoogleButton, PasswordInput, useVerifiedEmail } from "@/components/AuthLayout";
-import { Button, ErrorBox, Field, Input, Loading, Select } from "@/components/ui";
+import { Button, ErrorBox, Field, Input, Loading } from "@/components/ui";
 import { api, type HttpError, useApi } from "@/lib/client";
 import { homeFor, type Role } from "@/lib/roles";
 
@@ -37,28 +37,6 @@ function BackToLogin() {
 }
 
 
-type PublicClinic = { clinic_id: number; name: string; province: string | null };
-
-/** Which clinic the pet owner registers with. ?clinic=<id> preselects (a clinic can share that link). */
-function useClinicChoice() {
-  const clinics = useApi<PublicClinic[]>("/clinics/public");
-  const fromLink = Number(useSearchParams().get("clinic")) || null;
-  const [picked, setPicked] = useState<number | null>(null);
-  const list = clinics.data ?? [];
-  const clinicId = picked ?? (fromLink && list.some((c) => c.clinic_id === fromLink) ? fromLink : list.length === 1 ? list[0].clinic_id : null);
-  const field = (
-    <Field label="คลินิก / โรงพยาบาลสัตว์ที่ใช้บริการ">
-      <Select required value={clinicId ?? ""} onChange={(e) => setPicked(Number(e.target.value) || null)}>
-        <option value="">— เลือกคลินิก —</option>
-        {list.map((c) => (
-          <option key={c.clinic_id} value={c.clinic_id}>{c.name}{c.province ? ` (${c.province})` : ""}</option>
-        ))}
-      </Select>
-    </Field>
-  );
-  return { clinicId, field };
-}
-
 function ClinicSignupLink() {
   return (
     <p className="mt-2 text-center text-sm text-slate-600">
@@ -70,7 +48,6 @@ function ClinicSignupLink() {
 
 function EmailSignup() {
   const providers = useApi<{ google: boolean }>("/auth/providers");
-  const clinic = useClinicChoice();
   const email = useVerifiedEmail();
   const [form, setForm] = useState({ full_name: "", phone: "", password: "", confirm: "" });
   const [error, setError] = useState<string | null>(null);
@@ -84,7 +61,7 @@ function EmailSignup() {
     if (form.password !== form.confirm) return setError("ยืนยันรหัสผ่านไม่ตรงกัน");
     setBusy(true);
     try {
-      go(await api("/auth/register", { body: { clinic_id: clinic.clinicId, full_name: form.full_name, phone: form.phone, password: form.password } }));
+      go(await api("/auth/register", { body: { full_name: form.full_name, phone: form.phone, password: form.password } }));
     } catch (err) {
       const he = err as HttpError;
       setError(he.message);
@@ -94,11 +71,10 @@ function EmailSignup() {
   }
 
   return (
-    <AuthLayout title="สมัครสมาชิก" subtitle="สำหรับเจ้าของสัตว์เลี้ยง ดูประวัติการรักษา วัคซีน และจองนัดหมายออนไลน์">
+    <AuthLayout title="สมัครสมาชิก" subtitle="สำหรับเจ้าของสัตว์เลี้ยง ดูประวัติการรักษา วัคซีน และจองนัดหมายออนไลน์ — ผูกกับคลินิกที่ใช้บริการได้ภายหลัง (ได้หลายคลินิก)">
       <form className="mt-8 space-y-4" onSubmit={submit}>
         <ErrorBox error={error} />
         {email.field}
-        {clinic.field}
         <Field label="ชื่อ-นามสกุล">
           <Input required autoComplete="name" value={form.full_name} onChange={set("full_name")} />
         </Field>
@@ -128,7 +104,6 @@ function EmailSignup() {
 /** Step after Google: e-mail is verified by Google; collect name + phone to open the owner record. */
 function GoogleSignup() {
   const pending = useApi<{ email: string; full_name: string }>("/auth/google/pending");
-  const clinic = useClinicChoice();
   const [name, setName] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -140,7 +115,7 @@ function GoogleSignup() {
     setBusy(true);
     setError(null);
     try {
-      go(await api("/auth/google/complete", { body: { clinic_id: clinic.clinicId, full_name: fullName, phone } }));
+      go(await api("/auth/google/complete", { body: { full_name: fullName, phone } }));
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -164,7 +139,6 @@ function GoogleSignup() {
           <Field label="อีเมล (ยืนยันแล้วโดย Google)">
             <Input value={pending.data?.email ?? ""} disabled />
           </Field>
-          {clinic.field}
           <Field label="ชื่อ-นามสกุล">
             <Input required value={fullName} onChange={(e) => setName(e.target.value)} />
           </Field>

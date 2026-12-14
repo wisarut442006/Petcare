@@ -4,7 +4,7 @@ import { use, useState } from "react";
 import { useHasRole } from "@/components/auth";
 import { OwnerModal, PetModal } from "@/components/forms";
 import { Icon } from "@/components/icons";
-import { Badge, Button, Card, Empty, ErrorBox, Loading, SearchInput, Stat, Table, Tabs, Td, useToast } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Modal, SearchInput, Stat, Table, Tabs, Td, useToast } from "@/components/ui";
 import { api, baht, bkkDate, fmtDate, fmtDateTime, SEX_LABEL, SPECIES_EMOJI, SPECIES_LABEL, useApi } from "@/lib/client";
 
 /** Owner detail: contact info, billing summary and every pet the owner has (searchable/filterable). */
@@ -55,7 +55,7 @@ export default function OwnerDetailPage({ params }: { params: Promise<{ id: stri
                 <a href={`tel:${o.phone}`} className="inline-flex items-center gap-1 hover:text-teal-700"><Icon name="phone" size={14} /> {o.phone}</a>
                 {o.email && <span>{o.email}</span>}
                 {o.line_id && <span>LINE: {o.line_id}</span>}
-                {o.has_portal ? <Badge tone="emerald">พอร์ทัลเปิดใช้</Badge> : <Badge>ไม่มีบัญชีพอร์ทัล</Badge>}
+                <AccountLink owner={o} canEdit={canEdit} onChanged={reload} />
               </div>
               {o.address && <p className="mt-1 max-w-xl text-sm text-slate-500">{o.address}</p>}
             </div>
@@ -129,5 +129,73 @@ export default function OwnerDetailPage({ params }: { params: Promise<{ id: stri
       <OwnerModal open={edit} owner={o} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); reload(); }} />
       <PetModal open={addPet} ownerId={o.owner_id} onClose={() => setAddPet(false)} onSaved={() => { setAddPet(false); reload(); }} />
     </>
+  );
+}
+
+/**
+ * The owner's app account. Accounts belong to no clinic: the owner signs up in the app, then tells the
+ * counter the e-mail or phone they used, and staff link it here (counter confirmation).
+ */
+function AccountLink({ owner, canEdit, onChanged }: { owner: any; canEdit: boolean; onChanged: () => void }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [by, setBy] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function link() {
+    setBusy(true);
+    setErr(null);
+    try {
+      const v = by.trim();
+      const r = await api(`/owners/${owner.owner_id}/account`, { body: v.includes("@") ? { email: v } : { phone: v } });
+      toast(`ผูกบัญชีแอป ${r.email} แล้ว`);
+      setOpen(false);
+      setBy("");
+      onChanged();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function unlink() {
+    if (!window.confirm(`ยกเลิกการผูกบัญชีแอป ${owner.account?.email ?? ""}?\nเจ้าของจะไม่เห็นข้อมูลของคลินิกนี้ในแอปอีก`)) return;
+    try {
+      await api(`/owners/${owner.owner_id}/account`, { method: "DELETE" });
+      toast("ยกเลิกการผูกบัญชีแล้ว");
+      onChanged();
+    } catch (e) {
+      toast((e as Error).message, "err");
+    }
+  }
+
+  if (owner.has_portal) {
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <Badge tone="emerald">ผูกบัญชีแอปแล้ว{owner.account?.email ? ` · ${owner.account.email}` : ""}</Badge>
+        {canEdit && <button type="button" onClick={unlink} className="text-xs text-slate-400 hover:text-rose-600 hover:underline">ยกเลิก</button>}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Badge>ยังไม่ผูกบัญชีแอป</Badge>
+      {canEdit && <button type="button" onClick={() => { setOpen(true); setErr(null); }} className="text-xs font-medium text-teal-700 hover:underline">ผูกบัญชี</button>}
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="ผูกบัญชีแอปของเจ้าของ"
+        footer={<><Button variant="secondary" onClick={() => setOpen(false)}>ยกเลิก</Button><Button loading={busy} disabled={!by.trim()} onClick={link}>ผูกบัญชี</Button></>}
+      >
+        <div className="space-y-3">
+          <ErrorBox error={err} />
+          <p className="text-sm text-slate-600">ให้เจ้าของสมัครในแอปก่อน แล้วถามอีเมลหรือเบอร์โทรที่ใช้สมัคร · เจ้าของ 1 บัญชีผูกได้หลายคลินิก</p>
+          <Field label="อีเมล หรือ เบอร์โทรที่เจ้าของใช้สมัคร">
+            <Input autoFocus value={by} onChange={(e) => setBy(e.target.value)} placeholder="name@example.com หรือ 08x-xxx-xxxx" onKeyDown={(e) => { if (e.key === "Enter" && by.trim()) link(); }} />
+          </Field>
+        </div>
+      </Modal>
+    </span>
   );
 }

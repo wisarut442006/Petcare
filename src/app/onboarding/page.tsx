@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Logo } from "@/components/AppShell";
 import { logout, type Me } from "@/components/auth";
 import { Icon } from "@/components/icons";
-import { Badge, Button, Card, cx, ErrorBox, Field, Input, Loading, Select } from "@/components/ui";
+import { Badge, Button, Card, cx, ErrorBox, Field, FormSection, Input, Loading, Select } from "@/components/ui";
 import { api, fmtDateTime, useApi } from "@/lib/client";
 import {
   bangkokToday,
@@ -45,7 +45,7 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="flex items-center justify-between bg-gradient-to-r from-teal-600 to-teal-700 px-6 py-3">
-        <Logo light subtitle={me.data.clinic?.name} />
+        <Logo light subtitle={me.data.clinic?.name} clinic={me.data.clinic} />
         <div className="flex items-center gap-3 text-sm text-teal-50">
           <span className="hidden sm:inline">{me.data.full_name}</span>
           <button onClick={logout} className="rounded-lg px-3 py-1.5 ring-1 ring-white/30 hover:bg-white/10">ออกจากระบบ</button>
@@ -293,8 +293,7 @@ function DocSection({ step, title, licenseeLabel, value, onChange, today, action
         </Field>
         <Field label="สาขา"><Input value={value.vet_branch} onChange={(e) => onChange({ vet_branch: e.target.value })} placeholder="เช่น เวชกรรม" /></Field>
 
-        <fieldset className="grid gap-3 rounded-lg p-3 ring-1 ring-slate-200 sm:col-span-2 sm:grid-cols-4">
-          <legend className="px-1 text-sm font-medium text-slate-700">ตั้งอยู่</legend>
+        <FormSection title="ตั้งอยู่" compact className="sm:col-span-2" bodyClassName="grid gap-3 sm:grid-cols-4">
           <Field label="เลขที่"><Input value={value.location.house_no} onChange={loc("house_no")} /></Field>
           <Field label="หมู่ที่"><Input value={value.location.moo ?? ""} onChange={loc("moo")} /></Field>
           <Field label="ตรอก/ซอย"><Input value={value.location.soi ?? ""} onChange={loc("soi")} /></Field>
@@ -307,7 +306,7 @@ function DocSection({ step, title, licenseeLabel, value, onChange, today, action
               {PROVINCES.map((p) => <option key={p}>{p}</option>)}
             </Select>
           </Field>
-        </fieldset>
+        </FormSection>
 
         <DateField label="ออกให้ ณ วันที่" value={value.issue_date} max={today} onChange={(v) => onChange({ issue_date: v })} />
         <DateField
