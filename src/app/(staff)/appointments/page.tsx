@@ -1,8 +1,10 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useMemo, useState } from "react";
+import { AppointmentRequestsPanel } from "@/components/appointmentRequests";
 import { PetPicker } from "@/components/PetPicker";
 import { Icon } from "@/components/icons";
-import { Badge, Button, Card, ErrorBox, Field, Input, Modal, PageHeader, Select, Textarea, cx, useToast } from "@/components/ui";
+import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Modal, PageHeader, Select, Textarea, cx, useToast } from "@/components/ui";
 import { api, APPT_STATUS, APPT_TYPE, bkkDate, fmtDateTime, SPECIES_EMOJI, toBkkDay, toBkkTime, useApi } from "@/lib/client";
 
 function startOfWeek(dateStr: string) {
@@ -17,8 +19,18 @@ const addDays = (s: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-export default function AppointmentsPage() {
+export default function AppointmentsPageRoute() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <AppointmentsPage />
+    </Suspense>
+  );
+}
+
+function AppointmentsPage() {
   const toast = useToast();
+  const router = useRouter();
+  const sp = useSearchParams();
   const today = bkkDate();
   const [week, setWeek] = useState(startOfWeek(today));
   const [doctor, setDoctor] = useState("");
@@ -27,6 +39,20 @@ export default function AppointmentsPage() {
   const { data: doctors } = useApi<any[]>("/doctors");
   const [create, setCreate] = useState<string | null>(null);
   const [selected, setSelected] = useState<any | null>(null);
+  // owner requests (pending): panel opened by the button or by ?request=<id> from a notification
+  const requests = useApi<any[]>("/appointments/requests");
+  const focusId = sp.get("request") ? Number(sp.get("request")) : null;
+  const [panel, setPanel] = useState(false);
+  const [lastFocus, setLastFocus] = useState<number | null>(null);
+  if (focusId !== lastFocus) {
+    setLastFocus(focusId);
+    if (focusId) setPanel(true);
+  }
+  const closePanel = useCallback(() => {
+    setPanel(false);
+    if (sp.get("request")) router.replace("/appointments");
+  }, [sp, router]);
+  const pendingCount = requests.data?.length ?? 0;
 
   const byDay = useMemo(() => {
     const m: Record<string, any[]> = {};
@@ -40,6 +66,7 @@ export default function AppointmentsPage() {
       toast("อัปเดตสถานะแล้ว");
       setSelected(null);
       reload();
+      requests.reload();
     } catch (e) {
       toast((e as Error).message, "err");
     }
@@ -62,7 +89,15 @@ export default function AppointmentsPage() {
       <PageHeader
         title="ระบบนัดหมาย"
         subtitle="ปฏิทินนัดหมายรายสัปดาห์ — คลิกที่วันเพื่อสร้างนัด คลิกที่นัดเพื่อยืนยัน/เช็กอิน"
-        actions={<Button icon="plus" onClick={() => setCreate(today)}>สร้างนัดหมาย</Button>}
+        actions={
+          <>
+            <Button variant="secondary" icon="bell" onClick={() => setPanel(true)} className={cx(pendingCount > 0 && "ring-amber-300")}>
+              คำขอนัดหมาย
+              {pendingCount > 0 && <span className="ml-1 rounded-full bg-amber-500 px-1.5 text-xs font-bold text-white">{pendingCount}</span>}
+            </Button>
+            <Button icon="plus" onClick={() => setCreate(today)}>สร้างนัดหมาย</Button>
+          </>
+        }
       />
       <Card pad={false}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
@@ -125,6 +160,15 @@ export default function AppointmentsPage() {
         </div>
       </Card>
 
+      <AppointmentRequestsPanel
+        open={panel}
+        requests={requests.data}
+        doctors={doctors ?? []}
+        focusId={focusId}
+        onClose={closePanel}
+        onChanged={() => { requests.reload(); reload(); }}
+      />
+
       <CreateAppointment date={create} doctors={doctors ?? []} onClose={() => setCreate(null)} onSaved={() => { setCreate(null); reload(); }} />
 
       <Modal
@@ -137,6 +181,9 @@ export default function AppointmentsPage() {
               {["pending", "confirmed"].includes(selected.status) && <Button variant="danger" onClick={() => setStatus(selected, "cancelled")}>ยกเลิกนัด</Button>}
               {selected.status === "confirmed" && selected.appointment_at < new Date().toISOString() && (
                 <Button variant="secondary" onClick={() => setStatus(selected, "no_show")}>ไม่มาตามนัด</Button>
+              )}
+              {selected.status === "pending" && (
+                <Button variant="secondary" onClick={() => { setSelected(null); router.replace(`/appointments?request=${selected.appointment_id}`); }}>แก้แล้วยืนยัน</Button>
               )}
               {selected.status === "pending" && <Button variant="accent" onClick={() => setStatus(selected, "confirmed")}>ยืนยันนัด</Button>}
               {["pending", "confirmed"].includes(selected.status) && toBkkDay(selected.appointment_at) === today && (

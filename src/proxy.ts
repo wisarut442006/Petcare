@@ -26,6 +26,9 @@ export async function proxy(req: NextRequest) {
     }
   }
 
+  // referral verification (QR on the PDF): open to anyone, signed in or not
+  if (pathname.startsWith("/verify/")) return NextResponse.next();
+
   if (PUBLIC_PAGES.has(pathname) || pathname === "/") {
     if (roles) return NextResponse.redirect(new URL(homeFor(roles), req.url));
     if (pathname === "/") return NextResponse.redirect(new URL("/login", req.url));

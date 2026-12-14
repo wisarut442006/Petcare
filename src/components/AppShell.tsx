@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { NAV, ROLE_LABEL } from "@/lib/roles";
 import { logout, useMe } from "./auth";
 import { Icon } from "./icons";
+import { NotificationBell } from "./referrals";
 import { cx } from "./ui";
 
 /** URL of a clinic's own logo, or null when it has none (then the PetCare logo is shown). */
@@ -82,6 +83,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <p className="truncate text-sm font-medium text-white">{me.full_name}</p>
             <p className="truncate text-xs text-teal-100">{me.roles.map((r) => ROLE_LABEL[r]).join(", ")}</p>
           </div>
+          <span className="hidden lg:block"><NotificationBell light /></span>
           <button onClick={logout} className="rounded-md p-1.5 text-teal-100 hover:bg-white/10 hover:text-white" title="ออกจากระบบ">
             <Icon name="logout" size={18} />
           </button>
@@ -105,7 +107,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button onClick={() => setOpen(true)} className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100" aria-label="เมนู">
           <Icon name="menu" />
         </button>
-        <span className="font-semibold text-slate-900">{current?.label ?? "PetCare"}</span>
+        <span className="flex-1 font-semibold text-slate-900">{current?.label ?? "PetCare"}</span>
+        <NotificationBell />
       </header>
       <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
     </div>

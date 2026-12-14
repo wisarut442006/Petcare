@@ -113,7 +113,7 @@ export function TriageModal({ visit, onClose, onSaved }: { visit: any | null; on
 // ---------------------------------------------------------------------
 // Medical images: upload, category filter, viewer, before/after compare
 // ---------------------------------------------------------------------
-type MF = { file_id: number; category: string; label: string | null; caption: string | null; taken_at: string; mime: string; has_thumb: boolean; visit_id: number | null; visit_date: string | null; uploaded_by_name: string | null; original_name: string | null; width: number | null; height: number | null };
+type MF = { file_id: number; category: string; label: string | null; caption: string | null; taken_at: string; mime: string; has_thumb: boolean; visit_id: number | null; visit_date: string | null; uploaded_by_name: string | null; original_name: string | null; width: number | null; height: number | null; owner_visible: boolean };
 const src = (f: MF, thumb = false) => `/api/medical-files/${f.file_id}${thumb && f.has_thumb ? "?variant=thumb" : ""}`;
 const isImage = (f: MF) => f.mime.startsWith("image/");
 
@@ -175,6 +175,17 @@ export function MedicalFiles({ petId, visitId, compact }: { petId: number; visit
     }
   }
 
+  async function setOwnerVisible(f: MF, visible: boolean) {
+    try {
+      await api(`/medical-files/${f.file_id}`, { method: "PATCH", body: { owner_visible: visible } });
+      toast(visible ? "เจ้าของเห็นรูปนี้ในแอปแล้ว (และส่งต่อในใบส่งตัว)" : "ซ่อนรูปนี้จากเจ้าของแล้ว");
+      setView((v) => (v && v.file_id === f.file_id ? { ...v, owner_visible: visible } : v));
+      reload();
+    } catch (e) {
+      toast((e as Error).message, "err");
+    }
+  }
+
   const list = data ?? [];
   const pickedFiles = list.filter((f) => picked.includes(f.file_id)).sort((a, b) => a.taken_at.localeCompare(b.taken_at) || a.file_id - b.file_id);
   const togglePick = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p.slice(-1), id]));
@@ -228,6 +239,7 @@ export function MedicalFiles({ petId, visitId, compact }: { petId: number; visit
               </label>
             )}
             {!cat && !compact && <Badge className="absolute right-1.5 top-1.5" tone="slate">{MEDIA_CATEGORY[f.category]?.label}</Badge>}
+            {f.owner_visible && <Badge className="absolute bottom-12 right-1.5" tone="teal">เจ้าของเห็น</Badge>}
           </figure>
         ))}
       </div>
@@ -236,6 +248,11 @@ export function MedicalFiles({ petId, visitId, compact }: { petId: number; visit
         footer={view && (
           <>
             {canDelete && <Button variant="ghost" icon="trash" onClick={() => remove(view)}>ลบออกจากเวชระเบียน</Button>}
+            {canUpload && (
+              <Button variant="secondary" icon={view.owner_visible ? "x" : "check"} onClick={() => setOwnerVisible(view, !view.owner_visible)}>
+                {view.owner_visible ? "ซ่อนจากเจ้าของ" : "ให้เจ้าของเห็น"}
+              </Button>
+            )}
             <a href={src(view)} target="_blank" rel="noopener" className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-teal-700 ring-1 ring-slate-200 hover:bg-slate-50">เปิดไฟล์เต็ม</a>
             <Button variant="secondary" onClick={() => setView(null)}>ปิด</Button>
           </>

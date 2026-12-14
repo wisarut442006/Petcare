@@ -38,6 +38,18 @@ async function main() {
   const q = (sql: string, params: unknown[] = []) => client.query(sql, params);
   const one = async (sql: string, params: unknown[] = []) => (await q(sql, params)).rows[0];
 
+  // full wipe: every table / sequence in public (schema.sql only drops the base tables, so tables
+  // added by migrations — referrals, notifications, photos, weights… — would otherwise keep old rows)
+  console.log("→ dropping all tables");
+  await q(`DO $$ DECLARE r record; BEGIN
+    FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+      EXECUTE format('DROP TABLE IF EXISTS %I CASCADE', r.tablename);
+    END LOOP;
+    FOR r IN SELECT sequence_name FROM information_schema.sequences WHERE sequence_schema = 'public' LOOP
+      EXECUTE format('DROP SEQUENCE IF EXISTS %I CASCADE', r.sequence_name);
+    END LOOP;
+  END $$`);
+
   console.log("→ applying schema.sql");
   const schema = readFileSync(join(__dirname, "schema.sql"), "utf8");
   await q(schema.charCodeAt(0) === 0xfeff ? schema.slice(1) : schema);
@@ -73,6 +85,7 @@ async function main() {
   const recep = await mkUser("reception@vet.local", "มาลี ยิ้มแย้ม", "RECEPTIONIST", "081-000-0002");
   const vet1 = await mkUser("vet@vet.local", "สพ.ญ. ณัฐธิดา รักสัตว์", "VET", "081-000-0003");
   const vet2 = await mkUser("vet2@vet.local", "น.สพ. ธนกร เมตตา", "VET", "081-000-0004");
+  await mkUser("nurse@vet.local", "ปวีณา ช่วยงาน", "NURSE", "081-000-0005");
   const ownerUser = await mkUser("owner@vet.local", "วิภาวดี ศรีสุข", "OWNER", "089-123-4567");
   // pet-owner accounts belong to no clinic: linked to clinic #1 through the owners record below
   await q(`UPDATE users SET clinic_id = NULL, portal_clinic_id = 1 WHERE user_id = $1`, [ownerUser]);
@@ -218,9 +231,9 @@ async function main() {
       );
       const diag = ["Gastroenteritis", "Allergic dermatitis", "Healthy - annual check", "Upper respiratory infection"][i % 4];
       const t = await one(
-        `INSERT INTO treatments (visit_id, vet_id, symptoms, diagnosis, temperature_c, created_at)
-         VALUES ($1,$2,$3,$4,38.6, (CURRENT_DATE - $5::int) + time '09:30') RETURNING treatment_id`,
-        [v.visit_id, doc, "อาการตามที่เจ้าของแจ้ง", diag, d],
+        `INSERT INTO treatments (visit_id, vet_id, symptoms, diagnosis, temperature_c, weight_kg, created_at)
+         VALUES ($1,$2,$3,$4,38.6,$6, (CURRENT_DATE - $5::int) + time '09:30') RETURNING treatment_id`,
+        [v.visit_id, doc, "อาการตามที่เจ้าของแจ้ง", diag, d, (pets[petIdx][6] * (1 + ((d % 5) - 2) * 0.01)).toFixed(2)],
       );
       const medCode = ["MED-MTZ200", "MED-PRED5", "VAC-DHPPL", "MED-AMX250"][i % 4];
       const med = await one(`SELECT medicine_id, name, unit_price FROM medicines WHERE code=$1`, [medCode]);
@@ -310,11 +323,163 @@ async function main() {
      SELECT $1, cage_id, CURRENT_DATE + 3, CURRENT_DATE + 6, 'reserved', daily_rate, $2
      FROM cages WHERE code='D-01'`, [petIds[0], recep]);
 
+
+  // ---------------- clinic #1: longer history for the demo owner's pets (weight trend) + home weights ----------------
+  /** a completed past visit with weight (and optionally a vaccine given at it + a paid invoice) in the current clinic */
+  let qSeq = 50;
+  const pastVisit = async (o: {
+    pet: number; owner: number; daysAgo: number; weight: number; complaint: string; diagnosis: string; vet: number; by: number;
+    advice?: string; vaccine?: { med: number; name: string; dose: number; dueIn: number | null; price: number };
+  }) => {
+    const v = await one(
+      `INSERT INTO visits (pet_id, doctor_id, visit_date, queue_no, status, chief_complaint, weight_kg, check_in_at, called_at, treated_at, completed_at, created_by)
+       VALUES ($1,$2, CURRENT_DATE - $3::int, $4, 'COMPLETED', $5, $6,
+         (CURRENT_DATE - $3::int) + time '10:00', (CURRENT_DATE - $3::int) + time '10:10',
+         (CURRENT_DATE - $3::int) + time '10:30', (CURRENT_DATE - $3::int) + time '10:45', $7)
+       RETURNING visit_id, visit_date::text AS vd`,
+      [o.pet, o.vet, o.daysAgo, ++qSeq, o.complaint, o.weight, o.by],
+    );
+    const t = await one(
+      `INSERT INTO treatments (visit_id, vet_id, weight_kg, temperature_c, heart_rate, symptoms, examination, diagnosis, plan, advice, created_at)
+       VALUES ($1,$2,$3,38.5,120,$4,'ร่างกายทั่วไปปกติ',$5,$6,$7,(CURRENT_DATE - $8::int) + time '10:30') RETURNING treatment_id`,
+      [v.visit_id, o.vet, o.weight, o.complaint, o.diagnosis, o.vaccine ? "ฉีดวัคซีนตามโปรแกรม" : "ดูแลตามคำแนะนำ", o.advice ?? null, o.daysAgo],
+    );
+    const items: [string, string, number | null, number][] = [["exam", "ค่าตรวจรักษาทั่วไป", null, 300]];
+    if (o.vaccine) {
+      await q(
+        `INSERT INTO vaccinations (pet_id, treatment_id, medicine_id, vaccine_name, dose_no, vaccinated_at, next_due_date, vet_id)
+         VALUES ($1,$2,$3,$4,$5, CURRENT_DATE - $6::int, CASE WHEN $7::int IS NULL THEN NULL ELSE CURRENT_DATE + $7::int END, $8)`,
+        [o.pet, t.treatment_id, o.vaccine.med, o.vaccine.name, o.vaccine.dose, o.daysAgo, o.vaccine.dueIn, o.vet],
+      );
+      items.push(["vaccine", o.vaccine.name, o.vaccine.med, o.vaccine.price]);
+    }
+    const total = items.reduce((s, it) => s + it[3], 0);
+    const inv = await one(
+      `INSERT INTO invoices (invoice_no, owner_id, visit_id, status, subtotal, total, payment_method, paid_amount, paid_at, received_by, created_at)
+       VALUES ($1,$2,$3,'paid',$4,$4,'qr',$4,(CURRENT_DATE - $5::int) + time '11:00',$6,(CURRENT_DATE - $5::int) + time '10:45') RETURNING invoice_id`,
+      [invNo(v.vd), o.owner, v.visit_id, total, o.daysAgo, o.by],
+    );
+    for (const it of items)
+      await q(
+        `INSERT INTO invoice_items (invoice_id, item_type, description, medicine_id, visit_id, quantity, unit_price, amount) VALUES ($1,$2,$3,$4,$5,1,$6,$6)`,
+        [inv.invoice_id, it[0], it[1], it[2], v.visit_id, it[3]],
+      );
+  };
+  const homeWeight = (pet: number, daysAgo: number, kg: number, note: string | null) =>
+    q(`INSERT INTO pet_weights (pet_id, weight_kg, measured_on, note, recorded_by) VALUES ($1,$2, CURRENT_DATE - $3::int, $4, $5)`, [pet, kg, daysAgo, note, ownerUser]);
+
+  // ข้าวปั้น (dog) & มะลิ (cat) of the demo owner
+  await pastVisit({ pet: petIds[0], owner: ownerIds[0], daysAgo: 320, weight: 2.8, complaint: "ตรวจสุขภาพ ฉีดวัคซีน", diagnosis: "สุขภาพแข็งแรง", vet: vet1, by: recep,
+    vaccine: { med: medIds["VAC-RAB"], name: "วัคซีนพิษสุนัขบ้า", dose: 1, dueIn: null, price: 250 } });
+  await pastVisit({ pet: petIds[0], owner: ownerIds[0], daysAgo: 190, weight: 3.0, complaint: "ท้องเสีย 2 วัน", diagnosis: "ลำไส้อักเสบเฉียบพลัน", vet: vet2, by: recep,
+    advice: "งดอาหารมัน ให้อาหารอ่อน 3 วัน ถ้าถ่ายเป็นเลือดให้กลับมาทันที" });
+  await pastVisit({ pet: petIds[0], owner: ownerIds[0], daysAgo: 75, weight: 3.25, complaint: "ตรวจสุขภาพ", diagnosis: "สุขภาพแข็งแรง น้ำหนักเพิ่มเล็กน้อย", vet: vet1, by: recep,
+    advice: "ลดขนมระหว่างมื้อ" });
+  await pastVisit({ pet: petIds[1], owner: ownerIds[0], daysAgo: 260, weight: 3.6, complaint: "ฉีดวัคซีน", diagnosis: "สุขภาพแข็งแรง", vet: vet1, by: recep,
+    vaccine: { med: medIds["VAC-FVRCP"], name: "วัคซีนรวมแมว FVRCP", dose: 1, dueIn: null, price: 500 } });
+  await pastVisit({ pet: petIds[1], owner: ownerIds[0], daysAgo: 120, weight: 3.95, complaint: "จามบ่อย น้ำมูกใส", diagnosis: "หวัดแมว (URI)", vet: vet2, by: recep,
+    advice: "เช็ดน้ำมูก ให้ดื่มน้ำมาก ๆ" });
+  await homeWeight(petIds[0], 30, 3.3, "ชั่งที่บ้าน");
+  await homeWeight(petIds[0], 6, 3.2, null);
+  await homeWeight(petIds[1], 14, 4.05, "หลังอาบน้ำ");
+
+  // =====================================================================
+  // clinic #2 — a second clinic the same owner account is linked to
+  // =====================================================================
+  await q(`INSERT INTO clinics (clinic_id, name, clinic_type, phone, email, address, province, status, activated_at)
+           VALUES (2, 'คลินิกรักษ์สัตว์ นนทบุรี', 'no_overnight', '02-951-2345', 'contact@rakpet.local',
+                   '45/1 ถ.รัตนาธิเบศร์ ต.บางกระสอ อ.เมืองนนทบุรี จ.นนทบุรี 11000', 'นนทบุรี', 'active', now())`);
+  await q(`SELECT setval('clinics_clinic_id_seq', 2)`);
+  await q(`SELECT set_config('app.clinic_id', '2', false)`);
+
+  const c2mgr = await mkUser("c2-manager@vet.local", "อรอุมา รักษ์ดี", "MANAGER", "082-000-0001");
+  const c2recep = await mkUser("c2-reception@vet.local", "จิราพร ต้อนรับ", "RECEPTIONIST", "082-000-0002");
+  const c2vet = await mkUser("c2-vet@vet.local", "สพ.ญ. พิมพ์ชนก ใส่ใจ", "VET", "082-000-0003");
+  await mkUser("c2-nurse@vet.local", "สมหญิง เอาใจใส่", "NURSE", "082-000-0004");
+
+  await q(`INSERT INTO services (code, name, category, price) VALUES
+    ('EXAM','ค่าตรวจรักษาทั่วไป','exam',350),('VAC-INJ','ค่าบริการฉีดวัคซีน','procedure',150),
+    ('WOUND','ทำแผล','procedure',200),('CBC','ตรวจเลือด CBC','lab',500),('NAIL','ตัดเล็บ','grooming',120)`);
+  const medIds2: Record<string, number> = {};
+  for (const m of meds) {
+    const r = await one(
+      `INSERT INTO medicines (code, name, category, unit, indications, unit_price, reorder_level) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING medicine_id`, m);
+    medIds2[m[0]] = r.medicine_id;
+  }
+  for (const [code, strength] of [["MED-AMX250", 250], ["MED-MTZ200", 200], ["MED-MLX1", 1], ["MED-PRED5", 5]] as const)
+    await one(`UPDATE medicines SET strength_mg = $2 WHERE code = $1 AND clinic_id = 2 RETURNING medicine_id`, [code, strength]);
+  for (const [code, lotNo, exp, qty, cost] of [
+    ["MED-AMX250", "A2-001", 300, 400, 3], ["MED-MTZ200", "M2-001", 250, 200, 2], ["MED-MLX1", "L2-001", 200, 100, 5],
+    ["MED-PRED5", "P2-001", 280, 200, 1.5], ["MED-NEX", "N2-001", 300, 30, 290], ["MED-EAR", "E2-001", 350, 15, 220],
+    ["VAC-DHPPL", "D2-001", 180, 30, 210], ["VAC-RAB", "R2-001", 220, 40, 90], ["VAC-FVRCP", "F2-001", 160, 30, 240], ["SUP-SYR3", "S2-001", 700, 500, 2],
+  ] as const) {
+    const r = await one(
+      `INSERT INTO stock_lots (medicine_id, lot_number, mfg_date, exp_date, cost_per_unit, qty_received, qty_remaining, received_by)
+       VALUES ($1,$2, CURRENT_DATE - 200, CURRENT_DATE + $3::int, $4, $5, $5, $6) RETURNING lot_id`,
+      [medIds2[code], lotNo, exp, cost, qty, c2mgr],
+    );
+    await q(`INSERT INTO stock_movements (lot_id, change_qty, reason, ref_type, created_by) VALUES ($1,$2,'receive','manual',$3)`, [r.lot_id, qty, c2mgr]);
+  }
+  // per-species dose presets for both clinics' medicines
+  await client.query(readFileSync(join(__dirname, "demo-dose-presets.sql"), "utf8"));
+
+  const owners2: [string, string, string | null, string, number | null][] = [
+    ["วิภาวดี ศรีสุข", "089-123-4567", "owner@vet.local", "12/3 ถ.สุขุมวิท กรุงเทพฯ", ownerUser],
+    ["ธีรวัฒน์ ใจงาม", "087-456-7890", null, "77 ถ.งามวงศ์วาน นนทบุรี", null],
+    ["นภัสสร บุญมา", "094-321-6543", "napas@example.com", "5/12 ม.2 ต.ท่าทราย นนทบุรี", null],
+  ];
+  const own2: number[] = [];
+  for (const o of owners2)
+    own2.push((await one(`INSERT INTO owners (full_name, phone, email, address, user_id) VALUES ($1,$2,$3,$4,$5) RETURNING owner_id`, o)).owner_id);
+  const pets2: [number, string, string, string, string, string, number, string | null, string | null][] = [
+    [0, "โมจิ", "cat", "Scottish Fold", "female", "2022-04-02", 5.5, null, "900000101"],
+    [1, "ขนุน", "dog", "Beagle", "male", "2020-08-18", 12.4, "แพ้ Cephalexin", "900000102"],
+    [2, "ส้มโอ", "cat", "Domestic Short Hair", "female", "2023-06-10", 3.4, null, null],
+  ];
+  const pet2: number[] = [];
+  for (const p of pets2)
+    pet2.push((await one(
+      `INSERT INTO pets (owner_id, name, species, breed, sex, birth_date, weight_kg, allergies, microchip, neutered)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,true) RETURNING pet_id`,
+      [own2[p[0]], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8]],
+    )).pet_id);
+
+  // โมจิ — the weight-history example (clinic weights at each visit + home weights)
+  await pastVisit({ pet: pet2[0], owner: own2[0], daysAgo: 380, weight: 4.6, complaint: "ฉีดวัคซีนเข็มแรก", diagnosis: "สุขภาพแข็งแรง", vet: c2vet, by: c2recep,
+    vaccine: { med: medIds2["VAC-FVRCP"], name: "วัคซีนรวมแมว FVRCP", dose: 1, dueIn: null, price: 500 } });
+  await pastVisit({ pet: pet2[0], owner: own2[0], daysAgo: 355, weight: 5.0, complaint: "ฉีดวัคซีน", diagnosis: "สุขภาพแข็งแรง", vet: c2vet, by: c2recep,
+    vaccine: { med: medIds2["VAC-RAB"], name: "วัคซีนพิษสุนัขบ้า", dose: 1, dueIn: 10, price: 250 } });
+  await pastVisit({ pet: pet2[0], owner: own2[0], daysAgo: 140, weight: 6.7, complaint: "น้ำหนักขึ้นเร็ว", diagnosis: "ภาวะน้ำหนักเกิน", vet: c2vet, by: c2recep,
+    advice: "เปลี่ยนเป็นอาหารควบคุมน้ำหนัก ให้ตามปริมาณบนถุง เล่นวันละ 15 นาที" });
+  await pastVisit({ pet: pet2[0], owner: own2[0], daysAgo: 45, weight: 6.0, complaint: "ติดตามน้ำหนัก", diagnosis: "น้ำหนักลดลงตามแผน", vet: c2vet, by: c2recep,
+    advice: "คุมอาหารต่อ ชั่งน้ำหนักทุก 2 สัปดาห์", vaccine: { med: medIds2["VAC-FVRCP"], name: "วัคซีนรวมแมว FVRCP", dose: 2, dueIn: 320, price: 500 } });
+  await homeWeight(pet2[0], 28, 5.8, "ชั่งที่บ้าน");
+  await homeWeight(pet2[0], 12, 5.6, null);
+  await homeWeight(pet2[0], 2, 5.5, "หลังอาหารเช้า");
+  await q(`UPDATE pets SET weight_kg = 6.0 WHERE pet_id = $1`, [pet2[0]]);
+  // other patients
+  await pastVisit({ pet: pet2[1], owner: own2[1], daysAgo: 60, weight: 12.1, complaint: "คันหู สะบัดหัว", diagnosis: "หูอักเสบ", vet: c2vet, by: c2recep });
+  await pastVisit({ pet: pet2[1], owner: own2[1], daysAgo: 20, weight: 12.4, complaint: "ติดตามหูอักเสบ", diagnosis: "หายดี", vet: c2vet, by: c2recep });
+  await pastVisit({ pet: pet2[2], owner: own2[2], daysAgo: 9, weight: 3.4, complaint: "ฉีดวัคซีน", diagnosis: "สุขภาพแข็งแรง", vet: c2vet, by: c2recep,
+    vaccine: { med: medIds2["VAC-FVRCP"], name: "วัคซีนรวมแมว FVRCP", dose: 1, dueIn: 21, price: 500 } });
+  for (let d = 7; d >= 1; d--)
+    await pastVisit({ pet: pet2[d % 2 ? 1 : 2], owner: own2[d % 2 ? 1 : 2], daysAgo: d, weight: d % 2 ? 12.4 : 3.4, complaint: "ตรวจอาการทั่วไป", diagnosis: "อาการดีขึ้น", vet: c2vet, by: c2recep });
+
+  // clinic #2: upcoming (staff-booked, confirmed) + today's queue
+  for (const [pet, day, time, type, reason] of [[1, 1, "10:00", "followup", "ติดตามอาการหู"], [2, 4, "15:00", "vaccine", "วัคซีนเข็มกระตุ้น"]] as const)
+    await q(`INSERT INTO appointments (pet_id, doctor_id, appointment_at, type, reason, status, created_by)
+             VALUES ($1,$2,(CURRENT_DATE + $3::int) + $4::time,$5,$6,'confirmed',$7)`, [pet2[pet], c2vet, day, time, type, reason, c2recep]);
+  await q(`INSERT INTO visits (pet_id, queue_no, status, chief_complaint, created_by) VALUES ($1, 1, 'WAITING', 'เกาตัว ขนร่วง', $2)`, [pet2[1], c2recep]);
+
+  await q(`SELECT set_config('app.clinic_id', '1', false)`);
+
   await q("COMMIT");
   await client.end();
   console.log("✓ seed complete");
   console.log(`  demo password for all accounts: ${DEMO_PASSWORD}`);
-  console.log("  manager@vet.local | reception@vet.local | vet@vet.local | vet2@vet.local | owner@vet.local");
+  console.log("  clinic 1 โรงพยาบาลสัตว์ เพ็ทแคร์: manager@vet.local | reception@vet.local | vet@vet.local | vet2@vet.local | nurse@vet.local");
+  console.log("  clinic 2 คลินิกรักษ์สัตว์ นนทบุรี: c2-manager@vet.local | c2-reception@vet.local | c2-vet@vet.local | c2-nurse@vet.local");
+  console.log("  owner (both clinics): owner@vet.local · then run `npm run db:demo` (dev server on) for requests / referrals / notifications");
 }
 
 main().catch((e) => {

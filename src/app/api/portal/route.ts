@@ -11,6 +11,7 @@ export const GET = route(["OWNER"], async ({ user }) => {
   const [pets, appointments, vaccinations, invoices] = await Promise.all([
     query(
       `SELECT p.*, date_part('year', age(p.birth_date))::int AS age_years,
+              (SELECT floor(extract(epoch FROM ph.updated_at) * 1000)::bigint FROM pet_photos ph WHERE ph.pet_id = p.pet_id) AS photo_version,
               (SELECT max(visit_date) FROM visits v WHERE v.pet_id = p.pet_id AND v.status <> 'CANCELLED') AS last_visit,
               (SELECT min(next_due_date) FROM vaccinations va WHERE va.pet_id = p.pet_id AND va.next_due_date IS NOT NULL
                   AND NOT EXISTS (SELECT 1 FROM vaccinations v2 WHERE v2.pet_id = va.pet_id AND v2.vaccine_name = va.vaccine_name

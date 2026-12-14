@@ -1,20 +1,24 @@
 "use client";
 import { useState } from "react";
-import { APPT_STATUS, APPT_TYPE, BOARDING_STATUS, fmtDate, fmtDateTime, SEX_LABEL, SPECIES_EMOJI, SPECIES_LABEL } from "@/lib/client";
+import { APPT_STATUS, APPT_TYPE, BOARDING_STATUS, fmtDate, fmtDateTime, SEX_LABEL, SPECIES_LABEL } from "@/lib/client";
 import { Icon } from "./icons";
+import { PetAvatar } from "./PetPhoto";
 import { Badge, Card, Empty, Tabs } from "./ui";
+import { WeightHistoryModal } from "./weights";
 
 /** Pet header + medical history / vaccines / appointments tabs. Shared by staff & owner portal. */
-/** `media` (staff page only) adds a medical images tab; the owner portal does not pass it. */
-export function PetProfile({ pet, actions, compact, media }: { pet: any; actions?: React.ReactNode; compact?: boolean; media?: React.ReactNode }) {
+/** `media` adds a medical images tab. `ownerView` = pet-owner portal: may record home weights. */
+export function PetProfile({ pet, actions, compact, media, ownerView, onPhotoChanged }: {
+  pet: any; actions?: React.ReactNode; compact?: boolean; media?: React.ReactNode; ownerView?: boolean; onPhotoChanged?: () => void;
+}) {
   const [tab, setTab] = useState<"history" | "media" | "vaccines" | "appointments" | "boarding">("history");
+  const [photoVersion, setPhotoVersion] = useState<string | number | null | undefined>(undefined);
+  const [weights, setWeights] = useState(false);
   return (
     <div className="space-y-6">
       <Card>
         <div className="flex flex-wrap items-start gap-5">
-          <div className="grid size-20 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-teal-50 to-amber-50 text-5xl ring-1 ring-slate-200">
-            {SPECIES_EMOJI[pet.species]}
-          </div>
+          <PetAvatar pet={{ ...pet, photo_version: photoVersion === undefined ? pet.photo_version : photoVersion }} size={88} editable onChanged={(v) => { setPhotoVersion(v); onPhotoChanged?.(); }} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold text-slate-900">{pet.name}</h1>
@@ -24,6 +28,9 @@ export function PetProfile({ pet, actions, compact, media }: { pet: any; actions
             <p className="mt-1 text-sm text-slate-600">
               {pet.breed ?? "-"} · {SEX_LABEL[pet.sex]} · {pet.age_years != null ? `${pet.age_years} ปี ${pet.age_months ?? 0} เดือน` : "ไม่ทราบอายุ"} · {pet.weight_kg ? `${pet.weight_kg} กก.` : "-"}
             </p>
+            <button onClick={() => setWeights(true)} className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-700 ring-1 ring-teal-200 hover:bg-teal-100">
+              <Icon name="chart" size={14} /> ประวัติน้ำหนัก
+            </button>
             {!compact && (
               <p className="mt-1 text-sm text-slate-500">
                 เจ้าของ: <span className="text-slate-700">{pet.owner_name}</span> ({pet.hn}) · {pet.owner_phone}
@@ -43,6 +50,7 @@ export function PetProfile({ pet, actions, compact, media }: { pet: any; actions
           </div>
         )}
       </Card>
+      <WeightHistoryModal open={weights} pet={pet} canAdd={ownerView} onClose={() => setWeights(false)} />
 
       <div className="overflow-x-auto">
         <Tabs

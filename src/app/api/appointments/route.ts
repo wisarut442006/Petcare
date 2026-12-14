@@ -1,5 +1,6 @@
 import { badRequest, body, conflict, isStaff, oneOf, optStr, reqInt, reqStr, route } from "@/lib/api";
 import { query, queryOne } from "@/lib/db";
+import { appointmentChangedByClinic, appointmentChangedByOwner } from "@/lib/services/ownerNotify";
 import { assertPetAccess } from "@/lib/services/pets";
 
 const TYPES = ["checkup", "vaccine", "followup", "surgery", "grooming"] as const;
@@ -55,11 +56,15 @@ export const POST = route(
       if (clash) throw conflict("แพทย์มีนัดหมายอื่นในช่วงเวลานี้แล้ว");
     }
 
-    return queryOne(
+    const row = await queryOne<{ appointment_id: number }>(
       `INSERT INTO appointments (pet_id, doctor_id, appointment_at, duration_min, type, reason, status, created_by)
        VALUES ($1, $2, $3::timestamp AT TIME ZONE 'Asia/Bangkok', $4, $5, $6, $7, $8) RETURNING *`,
       [petId, doctorId, at, duration, type, optStr(b.reason), isStaff(user) ? "confirmed" : "pending", user.userId],
     );
+    // staff booking → the owner's app; owner request → the clinic's staff
+    if (isStaff(user)) await appointmentChangedByClinic(row!.appointment_id, "created");
+    else await appointmentChangedByOwner(row!.appointment_id, "requested");
+    return row;
   },
   { status: 201 },
 );

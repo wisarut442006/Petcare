@@ -12,7 +12,8 @@
     "test:api": "tsx --test tests/backend.test.ts",
     "dev:https": "next dev --experimental-https --port 3100",
     "test:api:https": "node --use-system-ca --import tsx --test tests/backend.test.ts",
-    "db:migrate": "tsx db/migrate.ts"
+    "db:migrate": "tsx db/migrate.ts",
+    "db:demo": "tsx db/demo.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
