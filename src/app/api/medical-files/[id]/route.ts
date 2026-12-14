@@ -29,9 +29,20 @@ export const GET = route<P>(["RECEPTIONIST", "VET", "NURSE", "MANAGER"], async (
   });
 });
 
-/** PATCH /api/medical-files/:id — nurse / vet / manager: fix category, label, caption, date */
+/**
+ * PATCH /api/medical-files/:id — nurse / vet / manager: fix category, label, caption, date;
+ * { owner_visible } alone shows / hides the file to the owner (app, portal, referrals).
+ */
 export const PATCH = route<P>(["VET", "NURSE", "MANAGER"], async ({ req, params }) => {
   const b = await body(req);
+  if (typeof b.owner_visible === "boolean" && b.category === undefined) {
+    const r = await queryOne(
+      `UPDATE medical_files SET owner_visible = $2 WHERE file_id = $1 AND deleted_at IS NULL RETURNING file_id, owner_visible`,
+      [reqInt(params.id, "file_id"), b.owner_visible],
+    );
+    if (!r) throw notFound("ไม่พบไฟล์");
+    return r;
+  }
   const row = await queryOne(
     `UPDATE medical_files SET category = $2, label = $3, caption = $4, taken_at = $5
       WHERE file_id = $1 AND deleted_at IS NULL

@@ -10,14 +10,16 @@ export const GET = route<P>("any", async ({ user, params }) => {
   await assertPetAccess(user, id);
   const pet = await queryOne(
     `SELECT p.*, o.full_name AS owner_name, o.phone AS owner_phone, o.hn, o.email AS owner_email, o.address AS owner_address,
-            date_part('year', age(p.birth_date))::int AS age_years, date_part('month', age(p.birth_date))::int AS age_months
+            date_part('year', age(p.birth_date))::int AS age_years, date_part('month', age(p.birth_date))::int AS age_months,
+            (SELECT floor(extract(epoch FROM ph.updated_at) * 1000)::bigint FROM pet_photos ph WHERE ph.pet_id = p.pet_id) AS photo_version
        FROM pets p JOIN owners o ON o.owner_id = p.owner_id WHERE p.pet_id = $1`,
     [id],
   );
   if (!pet) throw notFound();
-  // clinical working notes (HPI, differentials, internal note…) are for staff only — never in the owner view
+  // clinical working notes (HPI, differentials, internal note…) are for staff only — never in the owner view;
+  // advice (คำแนะนำสำหรับเจ้าของ) and vitals are for the owner too
   const staffCols = isStaff(user)
-    ? `t.respiratory_rate, t.hpi, t.differential_diagnoses, t.advice, t.internal_note, v.triaged_at,
+    ? `t.hpi, t.differential_diagnoses, t.internal_note, v.triaged_at,
        (SELECT count(*)::int FROM medical_files mf WHERE mf.visit_id = v.visit_id AND mf.deleted_at IS NULL) AS file_count,`
     : "";
   // structured prescription fields for "repeat last prescription" in the OPD (staff only)
@@ -25,7 +27,8 @@ export const GET = route<P>("any", async ({ user, params }) => {
   const [history, vaccinations, appointments, boardings] = await Promise.all([
     query(
       `SELECT v.visit_id, v.visit_date, v.status, v.chief_complaint, d.full_name AS doctor_name,
-              t.treatment_id, t.symptoms, t.examination, t.diagnosis, t.procedures, t.plan, t.weight_kg, t.temperature_c, t.heart_rate, ${staffCols}
+              t.treatment_id, t.symptoms, t.examination, t.diagnosis, t.procedures, t.plan, t.advice, t.weight_kg, t.temperature_c, t.heart_rate,
+              t.respiratory_rate, ${staffCols}
               COALESCE((SELECT json_agg(json_build_object('name', m.name, 'quantity', pr.quantity, 'unit', m.unit, 'dosage', pr.dosage, 'route', pr.route, 'frequency', pr.frequency, 'duration_days', pr.duration_days${rxStaff}) ORDER BY pr.prescription_id)
                           FROM prescriptions pr JOIN medicines m ON m.medicine_id = pr.medicine_id
                          WHERE pr.treatment_id = t.treatment_id), '[]') AS prescriptions

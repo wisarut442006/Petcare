@@ -30,6 +30,7 @@ export const NAV: NavItem[] = [
   { href: "/queue", label: "คิวตรวจรายวัน", icon: "queue", roles: STAFF },
   { href: "/opd", label: "บันทึกการตรวจรักษา", icon: "stethoscope", roles: ["VET", "MANAGER"] },
   { href: "/vaccines", label: "ตารางวัคซีน", icon: "syringe", roles: STAFF },
+  { href: "/referrals", label: "ใบส่งตัว / รับประวัติ", icon: "arrowRight", roles: STAFF },
   { href: "/inventory", label: "คลังยาแยกล็อต", icon: "pill", roles: ["RECEPTIONIST", "VET", "NURSE", "MANAGER"] },
   { href: "/hotel", label: "รับฝากเลี้ยง", icon: "home", roles: ["RECEPTIONIST", "MANAGER"] },
   { href: "/billing", label: "คิดเงินและใบเสร็จ", icon: "receipt", roles: ["RECEPTIONIST", "MANAGER"] },

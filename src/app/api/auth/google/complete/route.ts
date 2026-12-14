@@ -3,11 +3,12 @@ import { readCookie, SIGNUP_COOKIE, verifySignupTicket } from "@/lib/auth";
 import { withTransaction } from "@/lib/db";
 import { createOwnerAccount, issueSession, loadAuthUser } from "@/lib/services/session";
 
-// POST /api/auth/google/complete — Public: finish a Google sign-up (name + phone) → OWNER account, signed in
+// POST /api/auth/google/complete — Public: finish a Google sign-up (name + phone) → OWNER account, signed in.
+// The ticket comes from the web cookie, or from the body (signup_ticket) for the mobile app.
 export const POST = publicRoute(async ({ req }) => {
-  const t = await verifySignupTicket(readCookie(req, SIGNUP_COOKIE));
-  if (!t) throw new ApiError(401, "หมดเวลาการสมัครด้วย Google กรุณาเริ่มใหม่");
   const b = await body(req);
+  const t = await verifySignupTicket(readCookie(req, SIGNUP_COOKIE) ?? (typeof b.signup_ticket === "string" ? b.signup_ticket : null));
+  if (!t) throw new ApiError(401, "หมดเวลาการสมัครด้วย Google กรุณาเริ่มใหม่");
   const fullName = reqStr(b.full_name, "ชื่อ-นามสกุล");
   const phone = reqPhone(b.phone);
 

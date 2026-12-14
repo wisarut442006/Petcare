@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
+import { query, queryOne } from "../db";
 
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -57,10 +58,23 @@ export async function exchangeCode(req: Request, code: string, verifier: string)
   const data = (await res.json().catch(() => ({}))) as { id_token?: string; error?: string };
   if (!res.ok || !data.id_token) throw new Error(`google token exchange failed: ${data.error ?? res.status}`);
 
-  const { payload } = await jwtVerify(data.id_token, JWKS, {
+  return verifyIdToken(data.id_token, [process.env.GOOGLE_CLIENT_ID!]);
+}
+
+/** Client IDs a mobile app's Google Sign-In may use (Android / iOS), besides the web client. */
+export const mobileClientIds = () =>
+  [process.env.GOOGLE_CLIENT_ID, ...(process.env.GOOGLE_MOBILE_CLIENT_IDS ?? "").split(",")].map((s) => s?.trim()).filter((s): s is string => !!s);
+
+/** Verifies a Google ID token (signature, issuer, audience, verified e-mail). */
+export async function verifyIdToken(idToken: string, audience: string[]): Promise<GoogleProfile> {
+  const { payload } = await jwtVerify(idToken, JWKS, {
     issuer: ["https://accounts.google.com", "accounts.google.com"],
-    audience: process.env.GOOGLE_CLIENT_ID!,
+    audience,
   });
+  return profileOf(payload);
+}
+
+function profileOf(payload: JWTPayload): GoogleProfile {
   if (!payload.sub || typeof payload.email !== "string" || payload.email_verified !== true) {
     throw new Error("google account e-mail is not verified");
   }
@@ -69,4 +83,21 @@ export async function exchangeCode(req: Request, code: string, verifier: string)
     email: payload.email.toLowerCase(),
     name: (payload.name as string | undefined) ?? payload.email.split("@")[0],
   };
+}
+
+export type GoogleUser = { user_id: number; google_sub: string | null; is_active: boolean };
+
+/**
+ * 1) account already linked to this Google account  2) same verified e-mail → link it now
+ * 3) null → new person (finish sign-up). "other_account" when the e-mail belongs to another Google login.
+ */
+export async function findGoogleUser(profile: GoogleProfile): Promise<GoogleUser | null | "other_account"> {
+  let row = await queryOne<GoogleUser>(`SELECT user_id, google_sub, is_active FROM users WHERE google_sub = $1`, [profile.sub]);
+  if (row) return row;
+  row = await queryOne<GoogleUser>(`SELECT user_id, google_sub, is_active FROM users WHERE lower(email) = $1`, [profile.email]);
+  if (row?.google_sub && row.google_sub !== profile.sub) return "other_account";
+  if (row) {
+    await query(`UPDATE users SET google_sub = $2, email_verified_at = COALESCE(email_verified_at, now()) WHERE user_id = $1`, [row.user_id, profile.sub]);
+  }
+  return row;
 }

@@ -12,7 +12,7 @@ export const GET = route(
       queryOne(`SELECT user_id, email, full_name, phone, last_login_at FROM users WHERE user_id = $1`, [user.userId]),
     );
     const clinic = user.clinicId == null ? null : await queryOne(`SELECT c.clinic_id, c.name, c.status, c.clinic_type,
-                (SELECT (extract(epoch FROM l.updated_at) * 1000)::bigint FROM clinic_logos l WHERE l.clinic_id = c.clinic_id) AS logo_version
+                (SELECT floor(extract(epoch FROM l.updated_at) * 1000)::bigint FROM clinic_logos l WHERE l.clinic_id = c.clinic_id) AS logo_version
            FROM clinics c WHERE c.clinic_id = $1`, [user.clinicId]);
     const clinics = user.roles.includes("OWNER") ? await ownerLinks(user.userId) : undefined;
     return { ...profile, roles: user.roles, owner_id: user.ownerId, clinic, clinics };

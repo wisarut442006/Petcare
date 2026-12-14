@@ -755,6 +755,281 @@ test("CLINIC logo: optional; manager uploads (re-encoded to WebP), public image,
   assert.equal((await call("GET", "/auth/me", mgr)).body.clinic.logo_version, null);
 });
 
+const createdReferralIds: number[] = [];
+
+test("REFERRAL owner transfers from the app (path A) / clinic issues (path B); receiving clinic claims by code, accepts or rejects", async () => {
+  const sharp = (await import("sharp")).default;
+  const uniq = String(Date.now()).slice(-7);
+  const phone = `09${uniq.slice(0, 1)}-${uniq.slice(1, 4)}-${uniq.slice(4)}`;
+  const chip = `900${uniq}12345`.slice(0, 15);
+
+  // the owner's app account, linked to clinic #1 by e-mail; one pet with history there
+  const { email } = await newAccount("ref");
+  const own = await call("POST", "/auth/login", undefined, { email, password: "Secret123" }).then((r) => r.body.access_token as string);
+  const o1 = await call("POST", "/owners", recep, { full_name: "เจ้าของ ย้ายประวัติ", phone, email });
+  assert.equal(o1.body.has_portal, true);
+  const pet = await call("POST", "/pets", recep, { owner_id: o1.body.owner_id, name: "ส้มโอ", species: "cat", microchip: chip, allergies: "แพ้ Penicillin", notes: "NOTE-INTERNAL" });
+  assert.equal(pet.status, 201, JSON.stringify(pet.body));
+  const petId = pet.body.pet_id;
+  const vetId = (await db.query(`SELECT user_id FROM users WHERE email = 'vet@vet.local'`)).rows[0].user_id;
+  const visit = (await db.query(
+    `INSERT INTO visits (clinic_id, pet_id, queue_no, status, chief_complaint) VALUES (1, $1, $2, 'COMPLETED', 'ไม่กินอาหาร') RETURNING visit_id`,
+    [petId, 9000 + Math.floor(Math.random() * 900000)],
+  )).rows[0].visit_id;
+  await db.query(
+    `INSERT INTO treatments (clinic_id, visit_id, vet_id, symptoms, diagnosis, plan, advice, hpi, internal_note)
+     VALUES (1, $1, $2, 'ซึม ไม่กินอาหาร 2 วัน', 'Gastritis', 'ให้น้ำเกลือ', 'ให้อาหารอ่อน', 'HPI-SECRET', 'INTERNAL-SECRET')`,
+    [visit, vetId],
+  );
+  await db.query(`INSERT INTO vaccinations (clinic_id, pet_id, vaccine_name, vaccinated_at) VALUES (1, $1, 'FVRCP', CURRENT_DATE)`, [petId]);
+  const img = new Uint8Array(await sharp({ create: { width: 400, height: 300, channels: 3, background: "#7c3aed" } }).jpeg().toBuffer());
+  const shown = await uploadMedical(vet, { pet_id: String(petId), category: "lab", label: "CBC" }, img, "cbc.jpg");
+  const hidden = await uploadMedical(vet, { pet_id: String(petId), category: "lab", label: "HIDDEN" }, img, "hidden.jpg");
+  assert.equal(shown.status, 201);
+  assert.equal((await call("PATCH", `/medical-files/${shown.body.file_id}`, vet, { owner_visible: true })).body.owner_visible, true);
+
+  // owner sees records across clinics, shared images only
+  const rec = await call("GET", "/portal/records", own);
+  assert.equal(rec.status, 200, JSON.stringify(rec.body));
+  const c1 = rec.body.clinics.find((c: any) => c.clinic_id === 1);
+  const rp = c1.pets.find((p: any) => p.pet_id === petId);
+  assert.equal(rp.visits[0].advice, "ให้อาหารอ่อน");
+  assert.ok(!("internal_note" in rp.visits[0]) && !("hpi" in rp.visits[0]));
+  assert.deepEqual(rp.files.map((f: any) => f.file_id), [shown.body.file_id]);
+  const ft = await fetch(`${BASE}/portal/files/${shown.body.file_id}?clinic_id=1&variant=thumb`, { headers: { Authorization: `Bearer ${own}` } });
+  assert.equal(ft.status, 200);
+  assert.equal((await fetch(`${BASE}/portal/files/${hidden.body.file_id}?clinic_id=1`, { headers: { Authorization: `Bearer ${own}` } })).status, 404);
+  assert.equal((await call("GET", `/portal/files?clinic_id=999999`, own)).status, 403, "not linked to that clinic");
+
+  // receiving clinic #2 (active) with its own copy of the same cat (same microchip, same owner phone)
+  const c2 = (await db.query(`INSERT INTO clinics (name, status, activated_at) VALUES ($1, 'active', now()) RETURNING clinic_id`, [`${TEST_CLINIC_PREFIX} ref`])).rows[0].clinic_id;
+  const m2email = `refmgr${Date.now()}@example.com`;
+  const m2 = (await db.query(
+    `INSERT INTO users (clinic_id, email, password_hash, full_name) SELECT $1, $2, password_hash, 'ผู้จัดการ รับ' FROM users WHERE email = 'manager@vet.local' RETURNING user_id`,
+    [c2, m2email],
+  )).rows[0].user_id;
+  await db.query(`INSERT INTO user_roles (user_id, role_id) SELECT $1, role_id FROM roles WHERE code = 'MANAGER'`, [m2]);
+  const mgr2 = await login(m2email);
+  const o2 = await call("POST", "/owners", mgr2, { full_name: "เจ้าของ ที่คลินิกสอง", phone });
+  const p2 = await call("POST", "/pets", mgr2, { owner_id: o2.body.owner_id, name: "ส้มโอ", species: "cat", microchip: chip });
+  assert.equal(p2.status, 201, JSON.stringify(p2.body));
+
+  // --- path A: the owner issues from the app; the source clinic is notified, nothing to approve
+  assert.equal((await call("POST", "/portal/referrals", own, { pet_id: p2.body.pet_id, clinic_id: 1 })).status, 404, "not the owner's pet there");
+  const a = await call("POST", "/portal/referrals", own, { pet_id: petId, clinic_id: 1 });
+  assert.equal(a.status, 201, JSON.stringify(a.body));
+  createdReferralIds.push(a.body.referral_id);
+  assert.match(a.body.code, /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/);
+  assert.match(a.body.verify_url, new RegExp(`/verify/${a.body.code}$`));
+  const n1 = await call("GET", "/notifications", recep);
+  assert.ok(n1.body.items.some((n: any) => n.kind === "referral_out" && n.ref_id === a.body.referral_id), "source clinic told");
+  assert.equal((await call("GET", "/portal/referrals", own)).body[0].status, "pending");
+
+  // snapshot = what the owner can see: no internal notes, no HPI, no pet notes, only shared images, no storage keys
+  const snap = (await call("GET", `/referrals/${a.body.referral_id}`, own)).body.snapshot;
+  const text = JSON.stringify(snap);
+  for (const secret of ["INTERNAL-SECRET", "HPI-SECRET", "NOTE-INTERNAL", "HIDDEN", "storage_key", "medical/"]) assert.ok(!text.includes(secret), `snapshot leaks ${secret}`);
+  assert.equal(snap.pet.allergies, "แพ้ Penicillin");
+  assert.equal(snap.visits[0].diagnosis, "Gastritis");
+  assert.equal(snap.files.length, 1);
+
+  const pdf = await fetch(`${BASE}/referrals/${a.body.referral_id}/pdf`, { headers: { Authorization: `Bearer ${own}` } });
+  assert.equal(pdf.status, 200);
+  assert.equal(pdf.headers.get("content-type"), "application/pdf");
+  assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), "%PDF-");
+  assert.equal((await call("GET", `/referrals/${a.body.referral_id}/pdf`, mgr2)).status, 404, "other clinics cannot read it before claiming");
+
+  const ver = await call("GET", `/referrals/verify/${a.body.code}`);
+  assert.equal(ver.body.valid, true);
+  assert.equal(ver.body.pet_name, "ส้มโอ");
+  assert.equal(ver.body.status, "pending");
+  assert.equal((await call("GET", "/referrals/verify/AAAA-AAAA")).body.valid, false);
+
+  // --- receiving clinic enters the code (any case / dash; look-alike O→0 handled)
+  assert.equal((await call("POST", "/referrals/claim", recep, { code: a.body.code })).status, 400, "own clinic's referral");
+  assert.equal((await call("POST", "/referrals/claim", mgr2, { code: "ZZZZ-ZZZZ" })).status, 404);
+  const cl = await call("POST", "/referrals/claim", mgr2, { code: a.body.code.toLowerCase().replace("-", " ") });
+  assert.equal(cl.status, 200, JSON.stringify(cl.body));
+  assert.equal(cl.body.referral_id, a.body.referral_id);
+  assert.equal((await call("POST", "/referrals/claim", mgr2, { code: a.body.code })).body.already, true);
+  const n2 = await call("GET", "/notifications", mgr2);
+  assert.ok(n2.body.items.some((n: any) => n.kind === "referral_incoming" && n.ref_id === a.body.referral_id), "receiving clinic told");
+
+  const d = await call("GET", `/referrals/${a.body.referral_id}`, mgr2);
+  assert.equal(d.body.direction, "in");
+  assert.equal(d.body.source_clinic_name.length > 0, true);
+  assert.equal(d.body.suggestions[0].pet_id, p2.body.pet_id);
+  assert.equal(d.body.suggestions[0].reason, "microchip", "microchip match first");
+
+  // source clinic never learns where it went
+  const out = (await call("GET", "/referrals?dir=out", recep)).body.find((r: any) => r.referral_id === a.body.referral_id);
+  assert.ok(out && !("claimed_clinic_name" in out) && !("claimed_clinic_id" in out));
+  const srcDetail = (await call("GET", `/referrals/${a.body.referral_id}`, recep)).body;
+  assert.ok(!JSON.stringify(srcDetail).includes(`${TEST_CLINIC_PREFIX} ref`), "source detail has no receiving clinic");
+  assert.ok(!("snapshot" in srcDetail));
+
+  const fl = await fetch(`${BASE}/referrals/${a.body.referral_id}/files/1?variant=thumb`, { headers: { Authorization: `Bearer ${mgr2}` } });
+  assert.equal(fl.status, 200);
+  assert.equal(fl.headers.get("content-type"), "image/webp");
+
+  // accept → linked, read-only "รับมาจาก…", owner told, source shows "transferred"
+  const acc = await call("POST", `/referrals/${a.body.referral_id}/accept`, mgr2, { pet_id: p2.body.pet_id });
+  assert.equal(acc.status, 200, JSON.stringify(acc.body));
+  assert.equal((await call("POST", `/referrals/${a.body.referral_id}/accept`, mgr2, { pet_id: p2.body.pet_id })).status, 409, "only once");
+  const imp = await call("GET", `/pets/${p2.body.pet_id}/imported`, mgr2);
+  assert.equal(imp.body.length, 1);
+  assert.equal(imp.body[0].snapshot.visits[0].diagnosis, "Gastritis");
+  assert.equal((await call("GET", `/pets/${p2.body.pet_id}/imported`, recep)).status, 404, "clinic #1 cannot see clinic #2's pet");
+  assert.equal((await call("GET", "/referrals?dir=out", recep)).body.find((r: any) => r.referral_id === a.body.referral_id).status, "transferred");
+  const ownN = await call("GET", "/notifications", own);
+  assert.ok(ownN.body.items.some((n: any) => n.kind === "referral_accepted"));
+  const ownList = (await call("GET", "/portal/referrals", own)).body.find((r: any) => r.referral_id === a.body.referral_id);
+  assert.equal(ownList.status, "accepted");
+  assert.equal(ownList.claimed_clinic_name, `${TEST_CLINIC_PREFIX} ref`, "the owner sees where it went");
+
+  // same unchanged history again → blocked as a double import
+  const again = await call("POST", "/portal/referrals", own, { pet_id: petId, clinic_id: 1 });
+  createdReferralIds.push(again.body.referral_id);
+  assert.equal((await call("POST", "/referrals/claim", mgr2, { code: again.body.code })).status, 409, "same set already imported");
+
+  // --- path B: clinic #1 issues; it lands in the owner's app; clinic #2 rejects with a reason
+  const b = await call("POST", "/referrals", recep, { pet_id: petId });
+  assert.equal(b.status, 201, JSON.stringify(b.body));
+  createdReferralIds.push(b.body.referral_id);
+  await db.query(`INSERT INTO vaccinations (clinic_id, pet_id, vaccine_name, vaccinated_at) VALUES (1, $1, 'Rabies', CURRENT_DATE)`, [petId]);
+  assert.equal((await call("POST", "/referrals", owner, { pet_id: petId })).status, 403, "owners use /portal/referrals");
+  const ownN2 = await call("GET", "/notifications", own);
+  assert.ok(ownN2.body.items.some((n: any) => n.kind === "referral_received" && n.ref_id === b.body.referral_id), "lands in the owner's app");
+  assert.equal((await call("GET", "/portal/referrals", own)).body.find((r: any) => r.referral_id === b.body.referral_id).issued_via, "clinic");
+  // a snapshot is frozen at issue: the vaccine added afterwards is not in it
+  assert.equal((await call("GET", `/referrals/${b.body.referral_id}`, own)).body.snapshot.vaccinations.length, 1);
+  const cb = await call("POST", "/referrals/claim", mgr2, { code: b.body.code });
+  assert.equal(cb.status, 409, "path B with the same history is also a double import");
+  await db.query(`UPDATE referrals SET snapshot_sha256 = md5(random()::text) || md5(random()::text) WHERE referral_id = $1`, [b.body.referral_id]);
+  assert.equal((await call("POST", "/referrals/claim", mgr2, { code: b.body.code })).status, 200);
+  const rej = await call("POST", `/referrals/${b.body.referral_id}/reject`, mgr2, { reason: "ไม่ใช่สัตว์ตัวนี้" });
+  assert.equal(rej.status, 200, JSON.stringify(rej.body));
+  assert.ok((await call("GET", "/notifications", own)).body.items.some((n: any) => n.kind === "referral_rejected"));
+  assert.equal((await call("GET", "/portal/referrals", own)).body.find((r: any) => r.referral_id === b.body.referral_id).reject_reason, "ไม่ใช่สัตว์ตัวนี้");
+
+  // --- expiry: 30 days, then it shows as expired and cannot be claimed
+  const e = await call("POST", "/referrals", recep, { pet_id: petId });
+  createdReferralIds.push(e.body.referral_id);
+  const days = (await db.query(`SELECT round(extract(epoch FROM expires_at - created_at) / 86400)::int AS d FROM referrals WHERE referral_id = $1`, [e.body.referral_id])).rows[0].d;
+  assert.equal(days, 30);
+  await db.query(`UPDATE referrals SET expires_at = now() - interval '1 minute' WHERE referral_id = $1`, [e.body.referral_id]);
+  assert.equal((await call("GET", `/referrals/verify/${e.body.code}`)).body.status, "expired");
+  assert.equal((await call("POST", "/referrals/claim", mgr2, { code: e.body.code })).status, 410);
+  const events = (await db.query(`SELECT event FROM referral_events WHERE referral_id = $1 ORDER BY event_id`, [a.body.referral_id])).rows.map((r) => r.event);
+  assert.deepEqual(events.filter((x) => x !== "verified"), ["issued", "claimed", "accepted"], "audit log");
+
+  // --- notifications: mark all read
+  assert.equal((await call("POST", "/notifications", own, {})).status, 200);
+  assert.equal((await call("GET", "/notifications", own)).body.unread, 0);
+
+  // --- guessing codes is rate-limited per user
+  let limited = false;
+  for (let i = 0; i < 12 && !limited; i++) limited = (await call("POST", "/referrals/claim", mgr2, { code: `ZZZZ-ZZ${String(i).padStart(2, "0")}` })).status === 429;
+  assert.ok(limited, "429 after repeated wrong codes");
+});
+
+test("OWNER APP settings, password change, appointment notifications both ways, reminders, cancel from the app", async () => {
+  const { email } = await newAccount("app");
+  let own = await call("POST", "/auth/login", undefined, { email, password: "Secret123" }).then((r) => r.body.access_token as string);
+  const o = await call("POST", "/owners", recep, { full_name: "เจ้าของ แอป", phone: `08${String(Date.now()).slice(-8)}`, email });
+  assert.equal(o.body.has_portal, true);
+  const pet = (await call("POST", "/pets", recep, { owner_id: o.body.owner_id, name: "แอปเปิ้ล", species: "dog" })).body.pet_id;
+  own = await call("POST", "/auth/login", undefined, { email, password: "Secret123" }).then((r) => r.body.access_token as string);
+  const kinds = async (tok: string) => (await call("GET", "/notifications", tok)).body.items as any[];
+  const bkk = (ms: number) => new Date(Date.now() + ms).toLocaleString("sv-SE", { timeZone: "Asia/Bangkok" }).replace(" ", "T").slice(0, 16);
+
+  // settings: defaults, validation, profile edit
+  const s0 = await call("GET", "/portal/settings", own);
+  assert.equal(s0.status, 200, JSON.stringify(s0.body));
+  assert.deepEqual(s0.body.prefs, { appointment_updates: true, appointment_reminder: true, reminder_hours: 24, vaccine_reminder: true, push: true });
+  assert.equal(s0.body.profile.has_password, true);
+  assert.equal(s0.body.clinics[0].clinic_id, 1);
+  assert.equal((await call("PATCH", "/portal/settings", own, { prefs: { reminder_hours: 5 } })).status, 400);
+  assert.equal((await call("PATCH", "/portal/settings", own, { prefs: { push: "yes" } })).status, 400);
+  assert.equal((await call("PATCH", "/portal/settings", own, { phone: "abc" })).status, 400);
+  const s1 = await call("PATCH", "/portal/settings", own, { full_name: "ชื่อ ใหม่", phone: "081-222-3333", prefs: { reminder_hours: 3, vaccine_reminder: false } });
+  assert.equal(s1.status, 200);
+  assert.equal(s1.body.profile.full_name, "ชื่อ ใหม่");
+  assert.equal(s1.body.prefs.reminder_hours, 3);
+  assert.equal(s1.body.prefs.vaccine_reminder, false);
+  assert.equal(s1.body.prefs.appointment_updates, true, "other settings kept");
+  assert.equal((await call("GET", "/portal/settings", recep)).status, 403, "owners only");
+
+  // password: wrong current → 400; change signs out other devices
+  assert.equal((await call("POST", "/auth/change-password", own, { current_password: "nope", new_password: "NewPass123" })).status, 400);
+  const oldRefresh = (await call("POST", "/auth/login", undefined, { email, password: "Secret123" })).body.refresh_token;
+  const ch = await call("POST", "/auth/change-password", own, { current_password: "Secret123", new_password: "NewPass123" });
+  assert.equal(ch.status, 200, JSON.stringify(ch.body));
+  own = ch.body.access_token;
+  assert.equal((await call("POST", "/auth/refresh", undefined, { refresh_token: oldRefresh })).status, 401, "other sessions revoked");
+  assert.equal((await call("POST", "/auth/login", undefined, { email, password: "NewPass123" })).status, 200);
+
+  // owner requests → clinic told; clinic confirms → owner told
+  const req1 = await call("POST", "/appointments", own, { pet_id: pet, appointment_at: bkk(3 * 864e5), type: "checkup" });
+  assert.equal(req1.status, 201, JSON.stringify(req1.body));
+  assert.equal(req1.body.status, "pending");
+  assert.ok((await kinds(recep)).some((n) => n.kind === "appointment_request" && n.ref_id === req1.body.appointment_id));
+  assert.equal((await call("PATCH", `/appointments/${req1.body.appointment_id}/status`, recep, { status: "confirmed" })).status, 200);
+  assert.ok((await kinds(own)).some((n) => n.kind === "appointment_confirmed" && n.ref_id === req1.body.appointment_id));
+
+  // reminders: 3 h lead → an appointment in 2 h is reminded once; one in 5 h is not yet
+  const soon = await call("POST", "/appointments", recep, { pet_id: pet, appointment_at: bkk(2 * 36e5), type: "followup" });
+  const later = await call("POST", "/appointments", recep, { pet_id: pet, appointment_at: bkk(5 * 36e5), type: "followup" });
+  assert.equal(soon.status, 201, JSON.stringify(soon.body));
+  let n = await kinds(own);
+  assert.ok(n.some((x) => x.kind === "appointment_created" && x.ref_id === soon.body.appointment_id), "staff booking → owner told");
+  assert.equal(n.filter((x) => x.kind === "appointment_reminder" && x.ref_id === soon.body.appointment_id).length, 1);
+  assert.ok(!n.some((x) => x.kind === "appointment_reminder" && x.ref_id === later.body.appointment_id), "outside the 3 h lead");
+  n = await kinds(own);
+  assert.equal(n.filter((x) => x.kind === "appointment_reminder" && x.ref_id === soon.body.appointment_id).length, 1, "sent once");
+
+  // vaccine reminder follows the setting
+  const vac = (await db.query(
+    `INSERT INTO vaccinations (clinic_id, pet_id, vaccine_name, vaccinated_at, next_due_date) VALUES (1, $1, 'DHPPi', CURRENT_DATE - 300, CURRENT_DATE + 3) RETURNING vaccine_record_id`,
+    [pet],
+  )).rows[0].vaccine_record_id;
+  assert.ok(!(await kinds(own)).some((x) => x.kind === "vaccine_due"), "vaccine reminders off");
+  await call("PATCH", "/portal/settings", own, { prefs: { vaccine_reminder: true } });
+  assert.ok((await kinds(own)).some((x) => x.kind === "vaccine_due" && x.ref_id === vac));
+
+  // owner cancels from the app → clinic told; only own, only upcoming, only once
+  const cx = await call("POST", `/portal/appointments/${req1.body.appointment_id}/cancel`, own, { reason: "ติดธุระ" });
+  assert.equal(cx.status, 200, JSON.stringify(cx.body));
+  assert.equal(cx.body.status, "cancelled");
+  assert.ok((await kinds(recep)).some((x) => x.kind === "appointment_owner_cancelled" && x.ref_id === req1.body.appointment_id && x.body.includes("ติดธุระ")));
+  assert.equal((await call("POST", `/portal/appointments/${req1.body.appointment_id}/cancel`, own, {})).status, 409);
+  const others = (await db.query(`SELECT a.appointment_id FROM appointments a JOIN pets p ON p.pet_id = a.pet_id WHERE p.owner_id <> $1 AND a.clinic_id = 1 LIMIT 1`, [o.body.owner_id])).rows[0];
+  if (others) assert.equal((await call("POST", `/portal/appointments/${others.appointment_id}/cancel`, own, {})).status, 404);
+
+  // updates switched off → a clinic cancellation is not sent
+  await call("PATCH", "/portal/settings", own, { prefs: { appointment_updates: false } });
+  assert.equal((await call("PATCH", `/appointments/${later.body.appointment_id}/status`, recep, { status: "cancelled" })).status, 200);
+  assert.ok(!(await kinds(own)).some((x) => x.kind === "appointment_cancelled" && x.ref_id === later.body.appointment_id));
+});
+
+test("APP push device tokens + mobile Google sign-in endpoint", async () => {
+  const { session } = await newAccount("dev");
+  const tok = session.access_token as string;
+  const token = `fcm-test-${Date.now()}-${"x".repeat(40)}`;
+  assert.equal((await call("POST", "/devices", tok, { token, platform: "symbian" })).status, 400);
+  assert.equal((await call("POST", "/devices", tok, { token, platform: "android" })).status, 200);
+  assert.equal((await call("POST", "/devices", tok, { token, platform: "android" })).status, 200, "idempotent");
+  assert.equal((await db.query(`SELECT count(*)::int n FROM device_tokens WHERE token = $1`, [token])).rows[0].n, 1);
+  assert.equal((await call("DELETE", "/devices", tok, { token })).status, 200);
+  assert.equal((await db.query(`SELECT count(*)::int n FROM device_tokens WHERE token = $1`, [token])).rows[0].n, 0);
+  assert.equal((await call("POST", "/devices", undefined, { token, platform: "ios" })).status, 401);
+
+  const g = await call("POST", "/auth/google/token", undefined, { id_token: "not-a-jwt" });
+  assert.ok([401, 503].includes(g.status), `bad Google token rejected (got ${g.status})`);
+  const t = await call("POST", "/auth/google/complete", undefined, { signup_ticket: "bogus", full_name: "x", phone: "0812345678" });
+  assert.equal(t.status, 401, "body ticket is verified too");
+});
+
 test.after(async () => {
   // remove clinics created by these tests (and everything in them); clinic #1 / demo data stay
   // medical files uploaded by the tests: rows and stored objects
@@ -762,6 +1037,9 @@ test.after(async () => {
   const mediaRoot = process.env.MEDIA_DIR ?? path.join(process.cwd(), ".media");
   for (const k of createdKeys) await rm(path.join(mediaRoot, k), { force: true });
   const ids = (await db.query(`SELECT clinic_id FROM clinics WHERE name LIKE $1`, [`${TEST_CLINIC_PREFIX}%`])).rows.map((r) => r.clinic_id);
+  // referrals issued by these tests (clinic #1's notifications about them too)
+  await db.query(`DELETE FROM notifications WHERE ref_type = 'referral' AND ref_id = ANY($1)`, [createdReferralIds]);
+  await db.query(`DELETE FROM referrals WHERE referral_id = ANY($1) OR source_clinic_id = ANY($2) OR claimed_clinic_id = ANY($2)`, [createdReferralIds, ids]);
   if (ids.length) {
     for (const t of ["medicine_dose_presets", "medical_files", "invoice_items", "invoices", "boarding_logs", "boardings", "stock_movements", "vaccinations", "prescriptions", "treatments",
                      "visits", "appointments", "pets", "owners", "stock_lots", "medicines", "services", "cages", "clinic_documents", "clinic_license_checks"])
@@ -771,4 +1049,121 @@ test.after(async () => {
     await db.query(`DELETE FROM clinics WHERE clinic_id = ANY($1)`, [ids]);
   }
   await db.end();
+});
+
+test("PET PHOTO + WEIGHTS owner uploads a photo, sees clinic weights, records home weights (doses keep the clinic weight)", async () => {
+  const { email } = await newAccount("wt");
+  const o = await call("POST", "/owners", recep, { full_name: "เจ้าของ น้ำหนัก", phone: `08${String(Date.now()).slice(-8)}`, email });
+  const pet = (await call("POST", "/pets", recep, { owner_id: o.body.owner_id, name: "โมจิ", species: "cat", weight_kg: 5 })).body.pet_id;
+  const own = await call("POST", "/auth/login", undefined, { email, password: "Secret123" }).then((r) => r.body.access_token as string);
+
+  // clinic weight from triage
+  const v = await call("POST", "/visits", recep, { pet_id: pet, chief_complaint: "ตรวจสุขภาพ" });
+  assert.equal(v.status, 201, JSON.stringify(v.body));
+  assert.equal((await call("PUT", `/visits/${v.body.visit_id}/triage`, recep, { weight_kg: 5.5 })).status, 200);
+
+  // owner records a home weight; validation; other owners and staff cannot add
+  assert.equal((await call("POST", `/pets/${pet}/weights`, own, { weight_kg: 0 })).status, 400);
+  assert.equal((await call("POST", `/pets/${pet}/weights`, own, { weight_kg: 5, measured_on: "2999-01-01" })).status, 400);
+  assert.equal((await call("POST", `/pets/${pet}/weights`, owner, { weight_kg: 5 })).status, 403, "not your pet");
+  assert.equal((await call("POST", `/pets/${pet}/weights`, recep, { weight_kg: 5 })).status, 403, "owners only");
+  const w = await call("POST", `/pets/${pet}/weights`, own, { weight_kg: 5.237, note: "ชั่งที่บ้าน" });
+  assert.equal(w.status, 201, JSON.stringify(w.body));
+  assert.equal(Number(w.body.weight_kg), 5.24);
+
+  const h = await call("GET", `/pets/${pet}/weights`, own);
+  assert.equal(h.status, 200, JSON.stringify(h.body));
+  assert.deepEqual(h.body.map((p: any) => [p.source, p.weight_kg]), [["clinic", 5.5], ["owner", 5.24]]);
+  assert.equal(h.body[1].mine, true);
+  assert.equal((await call("GET", `/pets/${pet}/weights`, vet)).body.length, 2, "staff see home weights too");
+  assert.equal((await call("GET", `/pets/${pet}/weights`, owner)).status, 403);
+  assert.equal(Number((await call("GET", `/pets/${pet}`, recep)).body.weight_kg), 5.5, "home weight does not change the dosing weight");
+  assert.equal((await call("DELETE", `/pets/${pet}/weights/${w.body.weight_id}`, owner)).status, 403);
+  assert.equal((await call("DELETE", `/pets/${pet}/weights/${w.body.weight_id}`, own)).status, 200);
+  assert.equal((await call("GET", `/pets/${pet}/weights`, own)).body.length, 1);
+
+  // photo: upload (any image → square webp), private to the owner + clinic
+  const sharp = (await import("sharp")).default;
+  const png = await sharp({ create: { width: 900, height: 600, channels: 3, background: "#e8a060" } }).png().toBuffer();
+  const put = async (tok: string, bytes: Uint8Array, name = "cat.png") => {
+    const fd = new FormData();
+    fd.set("file", new Blob([new Uint8Array(bytes)]), name);
+    const r = await fetch(`${BASE}/pets/${pet}/photo`, { method: "PUT", headers: { Authorization: `Bearer ${tok}` }, body: fd });
+    return { status: r.status, body: await r.json() };
+  };
+  assert.equal((await put(own, Buffer.from("not an image"), "x.png")).status, 400);
+  assert.equal((await put(owner, png)).status, 403, "not your pet");
+  const up = await put(own, png);
+  assert.equal(up.status, 200, JSON.stringify(up.body));
+  assert.ok(up.body.photo_version > 0);
+  const img = await fetch(`${BASE}/pets/${pet}/photo`, { headers: { Authorization: `Bearer ${own}` } });
+  assert.equal(img.headers.get("content-type"), "image/webp");
+  const meta = await sharp(Buffer.from(await img.arrayBuffer())).metadata();
+  assert.deepEqual([meta.width, meta.height], [640, 640]);
+  assert.equal((await fetch(`${BASE}/pets/${pet}/photo`, { headers: { Authorization: `Bearer ${owner}` } })).status, 403);
+  assert.equal((await fetch(`${BASE}/pets/${pet}/photo`, { headers: { Authorization: `Bearer ${vet}` } })).status, 200, "clinic staff see it");
+  assert.equal(String((await call("GET", `/pets/${pet}`, own)).body.photo_version), String(up.body.photo_version));
+  assert.ok((await call("GET", "/portal", own)).body.pets.some((p: any) => p.pet_id === pet && p.photo_version), "portal list carries the photo");
+  assert.equal((await call("DELETE", `/pets/${pet}/photo`, own)).status, 200);
+  assert.equal((await call("GET", `/pets/${pet}`, own)).body.photo_version, null);
+});
+
+test("APPOINTMENT REQUESTS staff see owner requests, confirm as asked, change time and confirm, or decline — owner told each time", async () => {
+  const { email } = await newAccount("rq");
+  const o = await call("POST", "/owners", recep, { full_name: "เจ้าของ ขอนัด", phone: `08${String(Date.now()).slice(-8)}`, email });
+  const pet = (await call("POST", "/pets", recep, { owner_id: o.body.owner_id, name: "ขอนัด", species: "cat" })).body.pet_id;
+  const own = await call("POST", "/auth/login", undefined, { email, password: "Secret123" }).then((r) => r.body.access_token as string);
+  const bkk = (days: number, hm: string) => `${new Date(Date.now() + days * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" })}T${hm}`;
+  const ask = async (days: number, hm: string) => {
+    const r = await call("POST", "/appointments", own, { pet_id: pet, appointment_at: bkk(days, hm), type: "checkup", reason: "ไอ" });
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+    assert.equal(r.body.status, "pending");
+    return r.body.appointment_id as number;
+  };
+  const ownerKinds = async () => ((await call("GET", "/notifications", own)).body.items as any[]);
+  const [a1, a2, a3] = [await ask(20, "10:00"), await ask(21, "11:00"), await ask(22, "13:00")];
+
+  // the staff notification opens the request directly
+  const staffN = (await call("GET", "/notifications", recep)).body.items as any[];
+  assert.ok(staffN.some((n) => n.kind === "appointment_request" && n.link === `/appointments?request=${a1}`));
+
+  // list: pending only, any date, oldest request first, with clash hints; staff only
+  const list = await call("GET", "/appointments/requests", recep);
+  assert.equal(list.status, 200, JSON.stringify(list.body));
+  const mine = list.body.filter((r: any) => [a1, a2, a3].includes(r.appointment_id)).map((r: any) => r.appointment_id);
+  assert.deepEqual(mine, [a1, a2, a3]);
+  assert.equal(typeof list.body[0].overlapping, "number");
+  assert.equal((await call("GET", "/appointments/requests", own)).status, 403);
+  assert.equal((await call("POST", `/appointments/${a1}/review`, own, { action: "confirm" })).status, 403, "owners cannot confirm");
+
+  // 1) confirm as asked
+  const c1 = await call("POST", `/appointments/${a1}/review`, recep, { action: "confirm" });
+  assert.equal(c1.status, 200, JSON.stringify(c1.body));
+  assert.equal(c1.body.status, "confirmed");
+  assert.equal(c1.body.rescheduled, false);
+  assert.equal((await call("POST", `/appointments/${a1}/review`, recep, { action: "reject" })).status, 409, "answered once");
+
+  // 2) change the time → confirmed at once, owner told the new and old time
+  assert.equal((await call("POST", `/appointments/${a2}/review`, recep, { action: "confirm", appointment_at: bkk(-1, "10:00") })).status, 400, "not in the past");
+  const c2 = await call("POST", `/appointments/${a2}/review`, recep, { action: "confirm", appointment_at: bkk(21, "15:30"), type: "followup", duration_min: 45 });
+  assert.equal(c2.status, 200, JSON.stringify(c2.body));
+  assert.equal(c2.body.status, "confirmed");
+  assert.equal(c2.body.rescheduled, true);
+  assert.equal(c2.body.type, "followup");
+  assert.equal(c2.body.duration_min, 45);
+  const moved = (await ownerKinds()).find((n) => n.kind === "appointment_rescheduled" && n.ref_id === a2);
+  assert.ok(moved, "owner told about the new time");
+  assert.match(moved.body, /15:30/);
+  assert.match(moved.body, /เปลี่ยนจาก/);
+
+  // 3) decline with a reason
+  const r3 = await call("POST", `/appointments/${a3}/review`, recep, { action: "reject", reason: "วันนั้นคลินิกปิด" });
+  assert.equal(r3.status, 200, JSON.stringify(r3.body));
+  assert.equal(r3.body.status, "cancelled");
+  assert.equal(r3.body.cancel_reason, "วันนั้นคลินิกปิด");
+  const n = await ownerKinds();
+  assert.ok(n.some((x) => x.kind === "appointment_confirmed" && x.ref_id === a1));
+  assert.ok(n.some((x) => x.kind === "appointment_rejected" && x.ref_id === a3 && /คลินิกปิด/.test(x.body)));
+  const left = (await call("GET", "/appointments/requests", recep)).body.map((r: any) => r.appointment_id);
+  assert.ok(![a1, a2, a3].some((id) => left.includes(id)), "answered requests leave the list");
 });

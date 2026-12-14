@@ -6,6 +6,7 @@ import { PetModal } from "@/components/forms";
 import { Icon } from "@/components/icons";
 import { MedicalFiles } from "@/components/medical";
 import { PetProfile } from "@/components/PetProfile";
+import { ImportedHistory, IssueReferralButton } from "@/components/referrals";
 import { Button, ErrorBox, Loading, useToast } from "@/components/ui";
 import { api, useApi } from "@/lib/client";
 
@@ -13,6 +14,7 @@ export default function PetDetailPage({ params }: { params: Promise<{ id: string
   const { id } = use(params);
   const { data: pet, error, reload } = useApi<any>(`/pets/${id}`);
   const canQueue = useHasRole("RECEPTIONIST", "MANAGER");
+  const canRefer = useHasRole("RECEPTIONIST", "VET", "MANAGER");
   const [edit, setEdit] = useState(false);
   const toast = useToast();
 
@@ -34,6 +36,7 @@ export default function PetDetailPage({ params }: { params: Promise<{ id: string
         actions={
           <>
             <Button variant="secondary" size="sm" onClick={() => setEdit(true)}>แก้ไข</Button>
+            {canRefer && <IssueReferralButton petId={pet.pet_id} petName={pet.name} />}
             {canQueue && (
               <Button
                 size="sm"
@@ -53,6 +56,7 @@ export default function PetDetailPage({ params }: { params: Promise<{ id: string
           </>
         }
       />
+      <div className="mt-6"><ImportedHistory petId={pet.pet_id} /></div>
       <PetModal open={edit} pet={pet} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); reload(); }} />
     </>
   );

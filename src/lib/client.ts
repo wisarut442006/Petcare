@@ -142,4 +142,13 @@ export const ITEM_TYPE: Record<string, string> = {
 };
 export const PAY_METHOD: Record<string, string> = { cash: "เงินสด", card: "บัตร", transfer: "โอนเงิน", qr: "QR PromptPay" };
 
+/** referral status as the receiving clinic / owner see it ("transferred" = source clinic's view of accepted) */
+export const REFERRAL_STATUS: Record<string, { label: string; tone: Tone }> = {
+  pending: { label: "รอรับ", tone: "amber" },
+  accepted: { label: "รับแล้ว", tone: "emerald" },
+  transferred: { label: "ย้ายออกแล้ว", tone: "emerald" },
+  rejected: { label: "ปฏิเสธ", tone: "rose" },
+  expired: { label: "หมดอายุ", tone: "slate" },
+};
+
 export type Tone = "teal" | "amber" | "emerald" | "slate" | "rose" | "violet" | "sky";
