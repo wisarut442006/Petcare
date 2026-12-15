@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { logout, useMe } from "@/components/auth";
+import { GoogleLogo } from "@/components/AuthLayout";
 import { Badge, Button, cx, ErrorBox, Field, Input, Loading, Modal, useToast } from "@/components/ui";
 import { api, useApi } from "@/lib/client";
 import { Switch } from "../parts";
@@ -82,7 +83,7 @@ export default function PortalSettings() {
               <Button size="sm" variant="secondary" onClick={() => setPw(true)}>{data.profile.has_password ? "เปลี่ยนรหัสผ่าน" : "ตั้งรหัสผ่าน"}</Button>
             </li>
             <li className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-              <span className="text-slate-800">บัญชี Google</span>
+              <span className="flex items-center gap-2.5 text-slate-800"><GoogleLogo /> บัญชี Google</span>
               <Badge tone={data.profile.google_linked ? "emerald" : "slate"}>{data.profile.google_linked ? "เชื่อมแล้ว" : "ยังไม่เชื่อม"}</Badge>
             </li>
             <li className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
@@ -109,7 +110,8 @@ export default function PortalSettings() {
               ))}
             </div>
           </div>
-          <Switch label="เตือนวัคซีน" hint="เมื่อใกล้ถึงกำหนด (7 วัน) หรือเลยกำหนด" checked={p.vaccine_reminder} onChange={(v) => savePrefs({ vaccine_reminder: v })} />
+          <Switch label="เตือนวัคซีน" hint="เมื่อใกล้ถึงกำหนด (ตามที่คลินิกตั้งไว้ ปกติ 7 วัน) หรือเลยกำหนด" checked={p.vaccine_reminder} onChange={(v) => savePrefs({ vaccine_reminder: v })} />
+          <Switch label="ส่งเตือนทางอีเมลด้วย" hint={`อัปเดตนัด เตือนนัด และเตือนวัคซีน ไปที่ ${data.profile.email}`} checked={p.email} onChange={(v) => savePrefs({ email: v })} />
           <Switch label="ส่งแจ้งเตือนเข้ามือถือ" hint="สำหรับแอปมือถือ · รายการในเว็บยังเก็บไว้เสมอ" checked={p.push} onChange={(v) => savePrefs({ push: v })} />
         </div>
       </Section>

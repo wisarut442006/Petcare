@@ -10,11 +10,15 @@ const MEDICINE_LIST_SQL = `
          COALESCE((SELECT json_agg(json_build_object('species', dp.species, 'dose_mg_per_kg', dp.dose_mg_per_kg, 'max_dose_mg', dp.max_dose_mg,
                                                      'route', dp.route, 'frequency', dp.frequency, 'timing', dp.timing,
                                                      'duration_days', dp.duration_days, 'note', dp.note) ORDER BY dp.species)
-                     FROM medicine_dose_presets dp WHERE dp.medicine_id = m.medicine_id), '[]') AS presets
+                     FROM medicine_dose_presets dp WHERE dp.medicine_id = m.medicine_id), '[]') AS presets,
+         COALESCE((SELECT json_agg(json_build_object('species', vp.species, 'min_age_weeks', vp.min_age_weeks, 'primary_doses', vp.primary_doses,
+                                                     'primary_interval_days', vp.primary_interval_days,
+                                                     'booster_interval_days', vp.booster_interval_days, 'note', vp.note) ORDER BY vp.species)
+                     FROM vaccine_protocols vp WHERE vp.medicine_id = m.medicine_id), '[]') AS protocols
     FROM medicines m
     LEFT JOIN stock_lots l ON l.medicine_id = m.medicine_id`;
 
-// GET /api/medicines?q=&category= — medicines, unit, total remaining (non-expired lots), per-species dose presets
+// GET /api/medicines?q=&category= — medicines, unit, total remaining (non-expired lots), per-species dose presets / vaccine programmes
 export const GET = route(["RECEPTIONIST", "VET", "NURSE", "MANAGER"], async ({ url }) => {
   const q = url.searchParams.get("q")?.trim() ?? "";
   const category = url.searchParams.get("category");

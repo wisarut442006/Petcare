@@ -135,3 +135,65 @@ export function allergyHit(allergies: string | null | undefined, medicineName: s
   const key = medicineName.trim().split(/[\s(]/)[0].toLowerCase();
   return key.length >= 4 && allergies.toLowerCase().includes(key);
 }
+
+// ---------------------------------------------------------------------
+// Vaccine programme per species (vaccine_protocols) → dose number + next due date
+// ---------------------------------------------------------------------
+export type VaccineProtocol = {
+  species: string;
+  min_age_weeks?: number | null;
+  primary_doses: number;
+  primary_interval_days?: number | null;
+  booster_interval_days?: number | null;
+  note?: string | null;
+};
+type VaccinationLike = { medicine_id?: number | null; vaccine_name?: string | null; vaccinated_at: string; dose_no?: number | null; next_due_date?: string | null };
+
+const addDays = (ymd: string, days: number) => {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
+
+/** "เข็มที่ 2/3 (ชุดแรก)" / "เข็มกระตุ้น" for a dose number under a protocol */
+export function vaccineStageLabel(p: VaccineProtocol, doseNo: number) {
+  return doseNo <= p.primary_doses ? `ชุดแรก เข็มที่ ${doseNo}/${p.primary_doses}` : "เข็มกระตุ้น";
+}
+
+/** "3 เข็ม ห่าง 21 วัน · กระตุ้นทุก 365 วัน · เริ่มอายุ 8 สัปดาห์" */
+export function vaccineProtocolSummary(p: VaccineProtocol) {
+  return [
+    p.primary_doses > 1 ? `${p.primary_doses} เข็ม ห่าง ${p.primary_interval_days} วัน` : "1 เข็ม",
+    p.booster_interval_days ? `กระตุ้นทุก ${p.booster_interval_days} วัน` : "ไม่มีเข็มกระตุ้น",
+    p.min_age_weeks != null ? `เริ่มอายุ ${p.min_age_weeks} สัปดาห์` : null,
+  ].filter(Boolean).join(" · ");
+}
+
+/**
+ * Plan the dose given today from the pet's earlier doses of the same vaccine (matched by medicine_id,
+ * else by name): dose number = latest dose number + 1; next due = today + primary interval while the
+ * first series is not complete, then + booster interval (null = no further dose).
+ * Warnings: pet younger than the programme's starting age, or the previous dose's due date still far ahead.
+ */
+export function planVaccineDose(
+  p: VaccineProtocol | undefined,
+  vaccine: { medicine_id: number; name: string },
+  history: VaccinationLike[],
+  today: string,
+  birthDate?: string | null,
+) {
+  const same = history
+    .filter((h) => (h.medicine_id != null ? Number(h.medicine_id) === Number(vaccine.medicine_id) : h.vaccine_name === vaccine.name))
+    .sort((a, b) => b.vaccinated_at.localeCompare(a.vaccinated_at));
+  const last = same[0];
+  const doseNo = last ? Math.max(Number(last.dose_no) || same.length, same.length) + 1 : 1;
+  const warnings: string[] = [];
+  if (last?.next_due_date && daysBetween(today, last.next_due_date) > 14)
+    warnings.push(`ยังไม่ถึงกำหนด — เข็มก่อนหน้า (${last.vaccinated_at}) นัดเข็มถัดไปไว้ ${last.next_due_date}`);
+  if (!p) return { doseNo, nextDue: null as string | null, stage: null as string | null, warnings };
+  if (p.min_age_weeks != null && birthDate && daysBetween(birthDate, today) < p.min_age_weeks * 7)
+    warnings.push(`อายุยังไม่ถึง ${p.min_age_weeks} สัปดาห์ตามโปรแกรมวัคซีน`);
+  const gap = doseNo < p.primary_doses ? p.primary_interval_days : p.booster_interval_days;
+  return { doseNo, nextDue: gap ? addDays(today, gap) : null, stage: vaccineStageLabel(p, doseNo), warnings };
+}

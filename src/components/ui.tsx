@@ -293,3 +293,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     </ToastCtx.Provider>
   );
 }
+
+/** On/off row: label + hint on the left, toggle on the right. */
+export function Switch({ checked, onChange, label, hint, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string; disabled?: boolean }) {
+  return (
+    <label className={cx("flex items-center justify-between gap-4 py-3", disabled && "opacity-50")}>
+      <span>
+        <span className="block text-sm font-medium text-slate-900">{label}</span>
+        {hint && <span className="block text-xs text-slate-500">{hint}</span>}
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className={cx("relative h-6 w-11 shrink-0 rounded-full transition-colors", checked ? "bg-teal-600" : "bg-slate-300")}
+      >
+        <span className={cx("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
+      </button>
+    </label>
+  );
+}

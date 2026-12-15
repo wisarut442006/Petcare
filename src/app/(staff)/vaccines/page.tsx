@@ -3,15 +3,18 @@ import { useState } from "react";
 import { useHasRole } from "@/components/auth";
 import { PetPicker } from "@/components/PetPicker";
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Modal, PageHeader, Select, Stat, Table, Tabs, Td, useToast } from "@/components/ui";
-import { api, bkkDate, fmtDate, SPECIES_EMOJI, useApi } from "@/lib/client";
+import Link from "next/link";
+import { api, bkkDate, fmtDate, SPECIES_EMOJI, SPECIES_LABEL, useApi } from "@/lib/client";
+import { type VaccineProtocol, vaccineProtocolSummary } from "@/lib/medical";
 
 export default function VaccinesPage() {
   const isVet = useHasRole("VET");
   const toast = useToast();
-  const [tab, setTab] = useState<"due" | "history">("due");
+  const [tab, setTab] = useState<"due" | "history" | "programme">("due");
   const [days, setDays] = useState("30");
   const due = useApi<any[]>(tab === "due" ? `/vaccinations?view=due&days=${days}` : null);
   const history = useApi<any[]>(tab === "history" ? "/vaccinations?view=history" : null);
+  const vaccines = useApi<any[]>(tab === "programme" ? "/medicines?category=vaccine" : null);
   const [book, setBook] = useState<any>(null);
   const [record, setRecord] = useState(false);
 
@@ -41,7 +44,7 @@ export default function VaccinesPage() {
       )}
       <Card pad={false}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
-          <Tabs value={tab} onChange={setTab} tabs={[{ value: "due", label: "กำหนดการฉีด" }, { value: "history", label: "ประวัติการฉีด" }]} />
+          <Tabs value={tab} onChange={setTab} tabs={[{ value: "due", label: "กำหนดการฉีด" }, { value: "history", label: "ประวัติการฉีด" }, { value: "programme", label: "โปรแกรมวัคซีน" }]} />
           {tab === "due" && (
             <div className="flex flex-wrap items-center gap-2">
             <Tabs value={filter} onChange={setFilter} tabs={[
@@ -87,6 +90,7 @@ export default function VaccinesPage() {
             )}
           </>
         )}
+        {tab === "programme" && <Programme vaccines={vaccines.data} error={vaccines.error} />}
         {tab === "history" && (
           <>
             {!history.data ? <Loading /> : !history.data.length ? <Empty /> : (
@@ -111,6 +115,42 @@ export default function VaccinesPage() {
       <BookVaccine item={book} onClose={() => setBook(null)} onSaved={() => { setBook(null); toast("สร้างนัดฉีดวัคซีนแล้ว"); }} />
       <RecordVaccine open={record} onClose={() => setRecord(false)} onSaved={() => { setRecord(false); toast("บันทึกวัคซีนแล้ว"); due.reload(); history.reload(); }} />
     </>
+  );
+}
+
+/** Vaccine programme per species (set per vaccine in the inventory page; used by the OPD for dose no. + next due date). */
+function Programme({ vaccines, error }: { vaccines: any[] | null | undefined; error: string | null }) {
+  if (error) return <ErrorBox error={error} />;
+  if (!vaccines) return <Loading />;
+  const active = vaccines.filter((v) => v.is_active);
+  const species = ["dog", "cat", "rabbit", "bird", "other"].filter((sp) => active.some((v) => (v.protocols ?? []).some((p: VaccineProtocol) => p.species === sp)));
+  const without = active.filter((v) => !(v.protocols ?? []).length);
+  return (
+    <div className="space-y-6 p-4">
+      <p className="text-sm text-slate-500">
+        หน้า OPD ใช้โปรแกรมนี้นับเข็มจากประวัติของสัตว์และตั้งวันนัดเข็มถัดไปให้อัตโนมัติ · แก้ไขได้ที่ <Link href="/inventory" className="font-medium text-teal-700 hover:underline">คลังยา</Link> (เปิดรายการวัคซีน)
+      </p>
+      {!species.length && <Empty text="ยังไม่ได้ตั้งโปรแกรมวัคซีน" icon="syringe" />}
+      {species.map((sp) => (
+        <div key={sp}>
+          <h3 className="mb-2 font-semibold text-slate-900">{SPECIES_EMOJI[sp]} {SPECIES_LABEL[sp]}</h3>
+          <Table head={["วัคซีน", "เริ่มอายุ", "ชุดแรก", "เข็มกระตุ้น", "หมายเหตุ"]}>
+            {active.flatMap((v) => (v.protocols ?? []).filter((p: VaccineProtocol) => p.species === sp).map((p: VaccineProtocol) => (
+              <tr key={v.medicine_id} className="hover:bg-slate-50">
+                <Td><span className="font-medium text-slate-900">{v.name}</span><span className="block text-xs text-slate-500">{vaccineProtocolSummary(p)}</span></Td>
+                <Td>{p.min_age_weeks != null ? `${p.min_age_weeks} สัปดาห์` : "-"}</Td>
+                <Td>{p.primary_doses > 1 ? `${p.primary_doses} เข็ม ห่างกัน ${p.primary_interval_days} วัน` : "1 เข็ม"}</Td>
+                <Td>{p.booster_interval_days ? `ทุก ${p.booster_interval_days} วัน` : "ไม่มี"}</Td>
+                <Td>{p.note ?? "-"}</Td>
+              </tr>
+            )))}
+          </Table>
+        </div>
+      ))}
+      {without.length > 0 && (
+        <p className="text-xs text-slate-500">ยังไม่มีโปรแกรม: {without.map((v) => v.name).join(", ")}</p>
+      )}
+    </div>
   );
 }
 

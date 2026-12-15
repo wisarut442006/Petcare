@@ -7,7 +7,7 @@ import { Icon } from "@/components/icons";
 import { MedicalFiles, rangeHint, VitalFlags } from "@/components/medical";
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageHeader, Select, Textarea, cx, useToast } from "@/components/ui";
 import { api, baht, bkkDate, fmtDate, fmtTime, SEX_LABEL, SPECIES_EMOJI, SPECIES_LABEL, useApi, VISIT_STATUS } from "@/lib/client";
-import { allergyHit, type DosePreset, DOSE_UNITS, dosageLabel, FREQUENCY_LABEL, presetDose, ROUTE_LABEL, suggestQuantity, TIMING_LABEL } from "@/lib/medical";
+import { allergyHit, type DosePreset, DOSE_UNITS, dosageLabel, FREQUENCY_LABEL, planVaccineDose, presetDose, ROUTE_LABEL, suggestQuantity, TIMING_LABEL, type VaccineProtocol, vaccineProtocolSummary } from "@/lib/medical";
 
 export default function OpdPage() {
   return (
@@ -98,7 +98,9 @@ function doseUnitFor(m: any): string {
 }
 const nz = (s: string) => (s.trim() === "" ? null : Number(s));
 const structured = (r: Rx) => ({ dose_amount: nz(r.dose_amount), dose_unit: r.dose_unit || null, route: r.route || null, frequency: r.frequency || null, timing: r.timing || null, duration_days: nz(r.duration_days) });
-type Vx = { medicine_id: string; dose_no: string; next_due_date: string };
+/** plan: what the species programme suggested when the vaccine was picked (null = no programme for this species) */
+type Vx = { medicine_id: string; dose_no: string; next_due_date: string; plan?: { stage: string | null; summary: string | null; warnings: string[] } };
+const protocolFor = (m: any, species: string): VaccineProtocol | undefined => (m?.protocols ?? []).find((p: VaccineProtocol) => p.species === species);
 
 const numStr = (x: unknown) => (x == null || x === "" ? "" : String(Number(x)));
 /** Rebuild an editable row from a stored prescription. The stored `dosage` is the full label, so strip the generated part to get the vet's note back. */
@@ -158,6 +160,19 @@ function VisitWorkspace({ id, onDone }: { id: string; onDone: () => void }) {
     (services ?? []).filter((s) => svc.includes(s.service_id)).reduce((t, s) => t + Number(s.price), 0) +
     rx.reduce((t, r) => t + (Number(medById[r.medicine_id]?.unit_price) || 0) * (Number(r.quantity) || 0), 0) +
     vx.reduce((t, r) => t + (Number(medById[r.medicine_id]?.unit_price) || 0), 0);
+
+  /** Picking a vaccine fills dose no. from the pet's history and the next due date from the species programme. */
+  function pickVaccine(row: Vx, medicineId: string): Vx {
+    const m = medById[medicineId];
+    if (!m || !v) return { ...row, medicine_id: medicineId, plan: undefined };
+    const p = protocolFor(m, v.species);
+    const plan = planVaccineDose(p, { medicine_id: m.medicine_id, name: m.name }, pet?.vaccinations ?? [], bkkDate(0), pet?.birth_date ?? null);
+    return {
+      ...row, medicine_id: medicineId, dose_no: String(plan.doseNo),
+      next_due_date: p ? (plan.nextDue ?? "") : row.next_due_date,
+      plan: { stage: plan.stage, summary: p ? vaccineProtocolSummary(p) : null, warnings: plan.warnings },
+    };
+  }
 
   // most recent earlier visit that had a prescription (staff history includes medicine_id + structured fields)
   const lastRx = (pet?.history ?? []).find((h: any) => h.treatment_id && v && h.visit_id !== v.visit_id && h.prescriptions?.some((p: any) => p.medicine_id != null));
@@ -510,7 +525,7 @@ function VisitWorkspace({ id, onDone }: { id: string; onDone: () => void }) {
           {vx.map((r, i) => (
             <div key={i} className="grid items-end gap-2 sm:grid-cols-[1fr_100px_180px_auto]">
               <Field label="วัคซีน">
-                <Select value={r.medicine_id} onChange={(e) => setVx(vx.map((x, j) => (j === i ? { ...x, medicine_id: e.target.value } : x)))}>
+                <Select value={r.medicine_id} onChange={(e) => setVx(vx.map((x, j) => (j === i ? pickVaccine(x, e.target.value) : x)))}>
                   <option value="">— เลือกวัคซีน —</option>
                   {vaccines.map((d) => <option key={d.medicine_id} value={d.medicine_id} disabled={d.total_qty === 0}>{d.name} (คงเหลือ {d.total_qty})</option>)}
                 </Select>
@@ -518,6 +533,16 @@ function VisitWorkspace({ id, onDone }: { id: string; onDone: () => void }) {
               <Field label="เข็มที่"><Input type="number" min={1} value={r.dose_no} onChange={(e) => setVx(vx.map((x, j) => (j === i ? { ...x, dose_no: e.target.value } : x)))} /></Field>
               <Field label="นัดเข็มถัดไป"><Input type="date" value={r.next_due_date} onChange={(e) => setVx(vx.map((x, j) => (j === i ? { ...x, next_due_date: e.target.value } : x)))} /></Field>
               <Button variant="ghost" size="sm" className="h-10" onClick={() => setVx(vx.filter((_, j) => j !== i))} aria-label="ลบ"><Icon name="trash" size={16} /></Button>
+              {r.plan && (
+                <div className="space-y-1 sm:col-span-4">
+                  {r.plan.summary ? (
+                    <p className="text-xs text-slate-600"><Badge tone="teal">{r.plan.stage}</Badge> <span className="ml-1">โปรแกรม{SPECIES_LABEL[v.species]}: {r.plan.summary}</span></p>
+                  ) : (
+                    <p className="text-xs text-slate-500">ยังไม่ได้ตั้งโปรแกรมวัคซีนนี้สำหรับ{SPECIES_LABEL[v.species]} (ตั้งได้ที่หน้าคลังยา) — กรุณากำหนดวันนัดเข็มถัดไปเอง</p>
+                  )}
+                  {r.plan.warnings.map((w) => <p key={w} className="flex items-start gap-1.5 text-xs text-amber-700"><Icon name="alert" size={13} /> {w}</p>)}
+                </div>
+              )}
             </div>
           ))}
         </div>
