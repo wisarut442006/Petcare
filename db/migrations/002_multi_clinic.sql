@@ -158,6 +158,12 @@ BEGIN
       ('invoice_items','visit_id','visits','visit_id'),
       ('invoice_items','boarding_id','boardings','boarding_id')
     ) v(child, col, parent, pk) LOOP
+    -- 005 dropped owners.user_id's same-clinic rule (owner accounts live outside clinics): on a
+    -- database that already has 005 (users.portal_clinic_id exists) do not put it back
+    IF r.child = 'owners' AND r.col = 'user_id' AND EXISTS (
+         SELECT 1 FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'portal_clinic_id') THEN
+      CONTINUE;
+    END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = r.child || '_' || r.col || '_same_clinic') THEN
       EXECUTE format('ALTER TABLE %I ADD CONSTRAINT %I FOREIGN KEY (clinic_id, %I) REFERENCES %I (clinic_id, %I)',
                      r.child, r.child || '_' || r.col || '_same_clinic', r.col, r.parent, r.pk);

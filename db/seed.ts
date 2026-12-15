@@ -1,8 +1,9 @@
 // Usage: npm run db:reset   (applies schema.sql then seeds demo data)
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { Client } from "pg";
 import bcrypt from "bcryptjs";
+import { runMigrations } from "./runMigrations";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 else if (existsSync(".env")) process.loadEnvFile(".env");
@@ -54,12 +55,7 @@ async function main() {
   const schema = readFileSync(join(__dirname, "schema.sql"), "utf8");
   await q(schema.charCodeAt(0) === 0xfeff ? schema.slice(1) : schema);
   // schema.sql is the base; migrations add the rest (multi-clinic, RLS, ...)
-  const migDir = join(__dirname, "migrations");
-  for (const f of readdirSync(migDir).filter((n) => n.endsWith(".sql")).sort()) {
-    console.log(`→ applying migrations/${f}`);
-    const sql = readFileSync(join(migDir, f), "utf8");
-    await q(sql.charCodeAt(0) === 0xfeff ? sql.slice(1) : sql);
-  }
+  await runMigrations(client, (m) => console.log(`→ applied migrations/${m.replace(/^✓ /, "")}`));
   // demo data belongs to clinic #1 (clinic_id columns default to app.clinic_id)
   await q(`SELECT set_config('app.clinic_id', '1', false)`);
 
