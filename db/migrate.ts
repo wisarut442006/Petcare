@@ -1,7 +1,7 @@
-// Usage: npm run db:migrate — applies db/migrations/*.sql in name order (each file is idempotent)
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+// Usage: npm run db:migrate — applies the db/migrations/*.sql files not applied yet (recorded in schema_migrations)
+import { existsSync } from "node:fs";
 import { Client } from "pg";
+import { runMigrations } from "./runMigrations";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 else if (existsSync(".env")) process.loadEnvFile(".env");
@@ -9,13 +9,11 @@ else if (existsSync(".env")) process.loadEnvFile(".env");
 async function main() {
   const client = new Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
-  const dir = join(__dirname, "migrations");
-  for (const f of readdirSync(dir).filter((n) => n.endsWith(".sql")).sort()) {
-    const sql = readFileSync(join(dir, f), "utf8");
-    await client.query(sql.charCodeAt(0) === 0xfeff ? sql.slice(1) : sql);
-    console.log(`✓ ${f}`);
+  try {
+    await runMigrations(client);
+  } finally {
+    await client.end();
   }
-  await client.end();
 }
 main().catch((e) => {
   console.error(e);

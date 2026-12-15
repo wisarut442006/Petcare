@@ -1,6 +1,6 @@
 -- Upgrade an existing database (fresh installs get this from schema.sql).
 -- Run: npm run db:migrate
-BEGIN;
+-- (runs inside one transaction: db/runMigrations.ts wraps every file)
 DELETE FROM otp_codes;                                   -- old rows were only marked consumed
 ALTER TABLE otp_codes DROP COLUMN IF EXISTS consumed_at;
 DROP INDEX IF EXISTS idx_otp_lookup;
@@ -23,4 +23,3 @@ CREATE TABLE IF NOT EXISTS login_throttle (
   last_failed_at TIMESTAMPTZ,
   locked_until   TIMESTAMPTZ
 );
-COMMIT;
