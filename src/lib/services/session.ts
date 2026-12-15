@@ -86,6 +86,12 @@ function setSessionCookies(res: NextResponse, t: { accessToken: string; refreshT
   return res;
 }
 
+/** Replaces only the access-token cookie (identity changed mid-session; the refresh token stays as it is). */
+export async function renewAccessCookie(res: NextResponse, user: AuthUser) {
+  const secure = process.env.NODE_ENV === "production";
+  res.cookies.set(ACCESS_COOKIE, await signAccessToken(user), { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: ACCESS_TTL_SEC });
+}
+
 /** Issues a new session as JSON (tokens in body + httpOnly cookies). */
 export async function issueSession(user: AuthUser) {
   const t = await createTokens(user);
