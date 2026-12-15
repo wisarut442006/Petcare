@@ -1,8 +1,9 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { extractAccessToken, verifyAccessToken, type AuthUser } from "./auth";
+import { ACCESS_COOKIE, extractAccessToken, verifyAccessToken, type AuthUser } from "./auth";
 import { getClinicStatus } from "./clinicStatus";
 import { runAsClinic } from "./db";
+import { loadAuthUser, renewAccessCookie } from "./services/session";
 import type { Role } from "./roles";
 
 export class ApiError extends Error {
@@ -42,6 +43,13 @@ function wrapResult(result: unknown, status = 200) {
   return NextResponse.json(result ?? { ok: true }, { status });
 }
 
+function sameIdentity(a: AuthUser, b: AuthUser) {
+  return (
+    a.userId === b.userId && a.email === b.email && a.name === b.name && a.ownerId === b.ownerId && a.clinicId === b.clinicId &&
+    [...a.roles].sort().join() === [...b.roles].sort().join()
+  );
+}
+
 /**
  * RBAC + tenant middleware for route handlers.
  * - no/invalid token → 401
@@ -60,8 +68,15 @@ export function route<P = Record<string, string>>(
   return async (req: Request, segment: { params: Promise<P> }) => {
     try {
       const token = extractAccessToken(req);
-      const user = token ? await verifyAccessToken(token) : null;
-      if (!user) return NextResponse.json({ error: "กรุณาเข้าสู่ระบบ" }, { status: 401 });
+      const claimed = token ? await verifyAccessToken(token) : null;
+      if (!claimed) return NextResponse.json({ error: "กรุณาเข้าสู่ระบบ" }, { status: 401 });
+      // The token is a 30-minute snapshot. Read the identity again on every request so changes made since
+      // (account linked at the counter, roles or name changed, account switched off) apply on the next
+      // reload instead of the next sign-in. An owner stays on the clinic the token is looking at.
+      const fresh = await loadAuthUser(claimed.userId, claimed.clinicId);
+      if (!fresh?.isActive) return NextResponse.json({ error: "กรุณาเข้าสู่ระบบ" }, { status: 401 });
+      const user: AuthUser = { userId: fresh.userId, email: fresh.email, name: fresh.name, roles: fresh.roles, ownerId: fresh.ownerId, clinicId: fresh.clinicId };
+      const renewed = !sameIdentity(claimed, user);
       if (roles !== "any" && !user.roles.some((r) => roles.includes(r))) throw forbidden();
       if (user.clinicId == null) {
         if (!opts.noClinic) throw new ApiError(403, "บัญชีนี้ยังไม่ได้ผูกกับคลินิก — แจ้งอีเมลหรือเบอร์โทรที่ใช้สมัครกับเคาน์เตอร์คลินิก", { code: "NO_CLINIC" });
@@ -72,7 +87,10 @@ export function route<P = Record<string, string>>(
       }
       const params = (await segment?.params) ?? ({} as P);
       const result = await runAsClinic(user.clinicId ?? 0, () => handler({ req, user, params, url: new URL(req.url) }));
-      return wrapResult(result, opts.status);
+      const res = wrapResult(result, opts.status);
+      // later requests carry the new identity (switch-clinic, logout … set their own cookies: leave those alone)
+      if (renewed && res instanceof NextResponse && !res.cookies.get(ACCESS_COOKIE)) await renewAccessCookie(res, user);
+      return res;
     } catch (err) {
       return toResponse(err);
     }
