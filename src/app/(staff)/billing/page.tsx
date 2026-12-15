@@ -71,6 +71,7 @@ function InvoicePanel({ id, onPaid }: { id: number; onPaid: () => void }) {
   const [busy, setBusy] = useState(false);
   const [paid, setPaid] = useState<any>(null);
   const [printing, setPrinting] = useState(false);
+  const [mailing, setMailing] = useState(false);
 
   if (error) return <ErrorBox error={error} />;
   if (!inv) return <Loading />;
@@ -103,13 +104,30 @@ function InvoicePanel({ id, onPaid }: { id: number; onPaid: () => void }) {
       const r = await api("/invoices/pay", { body: { invoice_id: id, payment_method: method, discount: Number(discount) || 0, paid_amount: method === "cash" ? Number(received) || total : total } });
       setPaid(r);
       setPrinting(true); // receipt print dialog pops up right away — no tab switching
-      toast(`รับชำระ ${baht(r.total)} บาท เรียบร้อย`);
+      toast(`รับชำระ ${baht(r.total)} บาท เรียบร้อย${r.receipt_email ? ` · ส่งใบเสร็จไปที่ ${r.receipt_email}` : ""}`);
       reload();
       onPaid();
     } catch (e) {
       toast((e as Error).message, "err");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function sendEmail(to?: string) {
+    setMailing(true);
+    try {
+      const r = await api(`/invoices/${id}/email`, { body: to ? { to } : {} });
+      toast(r.sent ? `ส่งอีเมลไปที่ ${r.to} แล้ว` : `บันทึกการส่งถึง ${r.to} แล้ว (ยังไม่ได้ตั้งค่า SMTP — อีเมลยังไม่ถูกส่งจริง)`);
+      reload();
+    } catch (e) {
+      const msg = (e as Error).message;
+      if (to || !msg.includes("ยังไม่มีอีเมล")) return toast(msg, "err");
+      // no e-mail on file → ask for one
+      const addr = window.prompt(`${msg}\n\nส่งไปที่อีเมล:`, "");
+      if (addr?.trim()) await sendEmail(addr.trim());
+    } finally {
+      setMailing(false);
     }
   }
 
@@ -126,7 +144,9 @@ function InvoicePanel({ id, onPaid }: { id: number; onPaid: () => void }) {
           <Badge tone={isPending ? "amber" : "emerald"}>{isPending ? "รอชำระ" : "ชำระแล้ว"}</Badge>
           {!isPending && <Button size="sm" variant="secondary" icon="printer" onClick={() => setPrinting(true)}>พิมพ์ใบเสร็จ</Button>}
           <a href={`/api/invoices/${id}/pdf`} target="_blank" className="inline-flex h-8 items-center gap-1 rounded-lg px-3 text-sm text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"><Icon name="download" size={16} /> PDF</a>
+          <Button size="sm" variant="secondary" icon="mail" disabled={mailing} onClick={() => sendEmail()}>ส่งอีเมล</Button>
         </div>
+        {inv.emailed_at && <p className="w-full text-xs text-slate-500">ส่งอีเมลล่าสุดถึง {inv.emailed_to} · {fmtDateTime(inv.emailed_at)}</p>}
       </div>
       <Table head={["รายการ", "ประเภท", "จำนวน", "ราคา/หน่วย", "จำนวนเงิน", ""]}>
         {inv.items.map((it: any) => (

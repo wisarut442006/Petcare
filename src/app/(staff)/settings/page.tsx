@@ -3,20 +3,21 @@ import { useState } from "react";
 import { useMe } from "@/components/auth";
 import { clinicLogoUrl } from "@/components/AppShell";
 import { ClinicLogoField, uploadClinicLogo } from "@/components/ClinicLogoField";
-import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Modal, PageHeader, Select, Table, Tabs, Td, cx, useToast } from "@/components/ui";
+import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Modal, PageHeader, Select, Switch, Table, Tabs, Td, cx, useToast } from "@/components/ui";
 import Link from "next/link";
 import { api, baht, fmtDate, fmtDateTime, useApi } from "@/lib/client";
 import { ALL_ROLES, NAV, ROLE_LABEL, type Role } from "@/lib/roles";
 
 export default function SettingsPage() {
-  const [tab, setTab] = useState<"clinic" | "users" | "roles" | "services" | "cages">("clinic");
+  const [tab, setTab] = useState<"clinic" | "mail" | "users" | "roles" | "services" | "cages">("clinic");
   return (
     <>
       <PageHeader title="ผู้ใช้งานและการตั้งค่าระบบ" subtitle="จัดการบัญชี สิทธิ์การเข้าถึง (RBAC) ค่าบริการ และห้องพัก" />
       <div className="mb-4 overflow-x-auto">
-        <Tabs value={tab} onChange={setTab} tabs={[{ value: "clinic", label: "ข้อมูลคลินิก" }, { value: "users", label: "บัญชีผู้ใช้" }, { value: "roles", label: "บทบาทและสิทธิ์" }, { value: "services", label: "ค่าบริการ" }, { value: "cages", label: "ห้องพัก/กรง" }]} />
+        <Tabs value={tab} onChange={setTab} tabs={[{ value: "clinic", label: "ข้อมูลคลินิก" }, { value: "mail", label: "อีเมลแจ้งเตือน" }, { value: "users", label: "บัญชีผู้ใช้" }, { value: "roles", label: "บทบาทและสิทธิ์" }, { value: "services", label: "ค่าบริการ" }, { value: "cages", label: "ห้องพัก/กรง" }]} />
       </div>
       {tab === "clinic" && <ClinicSettings />}
+      {tab === "mail" && <MailSettings />}
       {tab === "users" && <Users />}
       {tab === "roles" && <Roles />}
       {tab === "services" && <Services />}
@@ -244,6 +245,108 @@ function Cages() {
 const DOC_LABEL: Record<string, string> = { SS3: "แบบ สส.๓ (ใบอนุญาตให้ตั้ง)", SS4: "แบบ สส.๔ (ใบอนุญาตให้ดำเนินการ)", VET_LICENSE: "ใบอนุญาตประกอบวิชาชีพ" };
 
 /** Clinic profile, PromptPay receiving account and the licence verification on record. */
+const PROVIDER_LABEL: Record<string, string> = { smtp: "SMTP", resend: "Resend", brevo: "Brevo" };
+
+/** Clinic e-mail settings: how owner e-mails look and which go out. The sending service is system-wide. */
+function MailSettings() {
+  const toast = useToast();
+  const { data, error, reload } = useApi<any>("/clinic/mail-settings");
+  const [f, setF] = useState<{ mail_sender_name: string; mail_reply_to: string; vaccine_remind_days: string } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState(false);
+  if (error) return <ErrorBox error={error} />;
+  if (!data) return <Loading />;
+  const s = data.settings;
+  const svc = data.service;
+  const form = f ?? { mail_sender_name: s.mail_sender_name ?? "", mail_reply_to: s.mail_reply_to ?? "", vaccine_remind_days: String(s.vaccine_remind_days) };
+  const dirty = f !== null;
+
+  async function patch(b: Record<string, unknown>, msg = "บันทึกแล้ว") {
+    try {
+      await api("/clinic/mail-settings", { method: "PATCH", body: b });
+      setErr(null);
+      toast(msg);
+      reload();
+      return true;
+    } catch (e) {
+      setErr((e as Error).message);
+      return false;
+    }
+  }
+  async function save() {
+    setBusy(true);
+    if (await patch({ ...form, vaccine_remind_days: Number(form.vaccine_remind_days) })) setF(null);
+    setBusy(false);
+  }
+  async function test() {
+    const to = window.prompt("ส่งอีเมลทดสอบไปที่ (เว้นว่าง = อีเมลของคุณ):", "");
+    if (to === null) return;
+    setTesting(true);
+    try {
+      const r = await api("/clinic/mail-settings/test", { body: to.trim() ? { to: to.trim() } : {} });
+      toast(r.sent ? `ส่งอีเมลทดสอบไปที่ ${r.to} แล้ว — ตรวจกล่องจดหมาย (และโฟลเดอร์สแปม)` : `ยังไม่ได้เชื่อมบริการส่งอีเมล — ระบบแค่บันทึกไว้ใน log ของเซิร์ฟเวอร์`);
+    } catch (e) {
+      toast((e as Error).message, "err");
+    } finally {
+      setTesting(false);
+    }
+  }
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...form, [k]: e.target.value });
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="space-y-6">
+        <Card title="ผู้ส่งอีเมล">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <ErrorBox error={err} />
+            <Field label="ชื่อผู้ส่งที่เจ้าของเห็น" hint={`เว้นว่าง = ใช้ชื่อคลินิก (${s.name})`}>
+              <Input value={form.mail_sender_name} onChange={set("mail_sender_name")} placeholder={s.name} maxLength={100} />
+            </Field>
+            <Field label="อีเมลสำหรับตอบกลับ" hint="เจ้าของกด 'ตอบกลับ' แล้วจะส่งมาที่อีเมลนี้ · เว้นว่าง = ไม่รับการตอบกลับ">
+              <Input type="email" value={form.mail_reply_to} onChange={set("mail_reply_to")} placeholder="clinic@example.com" />
+            </Field>
+            <Field label="เตือนวัคซีนล่วงหน้า (วัน)" hint="ใช้กับทั้งการแจ้งเตือนในแอปและอีเมล · 1–60 วัน">
+              <Input type="number" min={1} max={60} value={form.vaccine_remind_days} onChange={set("vaccine_remind_days")} />
+            </Field>
+            <div className="flex items-end justify-end gap-2">
+              {dirty && <Button variant="secondary" onClick={() => { setF(null); setErr(null); }}>ยกเลิก</Button>}
+              <Button loading={busy} disabled={!dirty} onClick={save}>บันทึก</Button>
+            </div>
+          </div>
+        </Card>
+        <Card title="อีเมลที่ส่งให้เจ้าของสัตว์">
+          <div className="divide-y divide-slate-100">
+            <Switch label="ส่งใบเสร็จอัตโนมัติเมื่อรับชำระ" hint="แนบ PDF ไปที่อีเมลของเจ้าของ · ปุ่ม 'ส่งอีเมล' ในหน้าคิดเงินยังใช้ได้เสมอ"
+              checked={s.mail_receipts} onChange={(v) => patch({ mail_receipts: v }, v ? "เปิดส่งใบเสร็จอัตโนมัติ" : "ปิดส่งใบเสร็จอัตโนมัติ")} />
+            <Switch label="อีเมลเรื่องนัดหมาย" hint="เมื่อคลินิกสร้าง ยืนยัน เปลี่ยนเวลา ยกเลิก หรือปฏิเสธนัด และเตือนก่อนถึงนัด (ล่วงหน้าตามที่เจ้าของตั้ง 1 วัน / 3 ชม. — ไม่มีบัญชี 1 วัน)"
+              checked={s.mail_appointment_reminders} onChange={(v) => patch({ mail_appointment_reminders: v }, v ? "เปิดอีเมลเรื่องนัดหมาย" : "ปิดอีเมลเรื่องนัดหมาย")} />
+            <Switch label="เตือนวัคซีนทางอีเมล" hint={`ก่อนถึงกำหนด ${s.vaccine_remind_days} วัน และเมื่อเลยกำหนด (ไม่เกิน 30 วัน)`}
+              checked={s.mail_vaccine_reminders} onChange={(v) => patch({ mail_vaccine_reminders: v }, v ? "เปิดเตือนวัคซีนทางอีเมล" : "ปิดเตือนวัคซีนทางอีเมล")} />
+          </div>
+          <p className="mt-3 text-xs text-slate-500">ปิดแล้วจะหยุดเฉพาะอีเมล การแจ้งเตือนในแอปของเจ้าของยังทำงานตามปกติ · เจ้าของที่มีบัญชีปิดอีเมลของตัวเองได้ในหน้าตั้งค่าของเขา</p>
+        </Card>
+      </div>
+      <Card title="บริการส่งอีเมล" action={svc.configured ? <Badge tone="emerald">เชื่อมต่อแล้ว</Badge> : <Badge tone="amber">ยังไม่ได้เชื่อม</Badge>}>
+        <div className="space-y-3 text-sm text-slate-600">
+          {svc.configured ? (
+            <>
+              <p>ส่งผ่าน <span className="font-medium text-slate-900">{PROVIDER_LABEL[svc.provider] ?? svc.provider}</span>{svc.from_email && <> จาก <span className="font-medium text-slate-900">{svc.from_email}</span></>}</p>
+              <p className="text-xs text-slate-500">บริการนี้ตั้งครั้งเดียวโดยผู้ดูแลระบบ และใช้ร่วมกันทุกคลินิก คลินิกตั้งเฉพาะชื่อผู้ส่ง อีเมลตอบกลับ และอีเมลที่จะส่ง</p>
+            </>
+          ) : (
+            <>
+              <p>ระบบยังไม่ได้เชื่อมบริการส่งอีเมล ตอนนี้อีเมลจะถูกบันทึกไว้ใน log ของเซิร์ฟเวอร์เท่านั้น ยังไม่ถึงมือเจ้าของ</p>
+              <p className="text-xs text-slate-500">ผู้ดูแลระบบตั้งค่าครั้งเดียว (SMTP หรือ API key ของ Resend / Brevo) แล้วทุกคลินิกจะส่งได้ทันที</p>
+            </>
+          )}
+          <Button variant="secondary" icon="mail" loading={testing} onClick={test}>ส่งอีเมลทดสอบ</Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 function ClinicSettings() {
   const toast = useToast();
   const { data, reload } = useApi<any>("/clinic");

@@ -946,7 +946,7 @@ test("OWNER APP settings, password change, appointment notifications both ways, 
   // settings: defaults, validation, profile edit
   const s0 = await call("GET", "/portal/settings", own);
   assert.equal(s0.status, 200, JSON.stringify(s0.body));
-  assert.deepEqual(s0.body.prefs, { appointment_updates: true, appointment_reminder: true, reminder_hours: 24, vaccine_reminder: true, push: true });
+  assert.deepEqual(s0.body.prefs, { appointment_updates: true, appointment_reminder: true, reminder_hours: 24, vaccine_reminder: true, push: true, email: true });
   assert.equal(s0.body.profile.has_password, true);
   assert.equal(s0.body.clinics[0].clinic_id, 1);
   assert.equal((await call("PATCH", "/portal/settings", own, { prefs: { reminder_hours: 5 } })).status, 400);

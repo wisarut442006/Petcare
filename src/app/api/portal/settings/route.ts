@@ -21,7 +21,7 @@ export const GET = route(["OWNER"], async ({ user }) => settings(user.userId), {
 
 /**
  * PATCH /api/portal/settings { full_name?, phone?, prefs? } — pet owner: edit profile and/or notification settings.
- * prefs keys: appointment_updates, appointment_reminder, reminder_hours (3 | 24), vaccine_reminder, push.
+ * prefs keys: appointment_updates, appointment_reminder, reminder_hours (3 | 24), vaccine_reminder, push, email.
  * The e-mail is the sign-in identity and cannot be changed here.
  */
 export const PATCH = route(
@@ -39,7 +39,7 @@ export const PATCH = route(
       if (!b.prefs || typeof b.prefs !== "object") throw badRequest("prefs ไม่ถูกต้อง");
       const p = b.prefs as Record<string, unknown>;
       const patch: Partial<NotifyPrefs> = {};
-      for (const k of ["appointment_updates", "appointment_reminder", "vaccine_reminder", "push"] as const) {
+      for (const k of ["appointment_updates", "appointment_reminder", "vaccine_reminder", "push", "email"] as const) {
         if (p[k] === undefined) continue;
         if (typeof p[k] !== "boolean") throw badRequest(`${k} ต้องเป็น true/false`);
         patch[k] = p[k] as boolean;

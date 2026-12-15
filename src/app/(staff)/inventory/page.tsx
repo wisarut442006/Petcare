@@ -17,6 +17,18 @@ const toRow = (species: string, p?: any): PresetRow => ({
   duration_days: p?.duration_days != null ? String(p.duration_days) : "", note: p?.note ?? "",
 });
 
+/** species shown in the vaccine programme table */
+const VAX_ROWS = ["dog", "cat", "rabbit"] as const;
+type VaxRow = { species: string; on: boolean; min_age_weeks: string; primary_doses: string; primary_interval_days: string; booster_interval_days: string; note: string };
+const toVaxRow = (species: string, p?: any): VaxRow => ({
+  species, on: !!p,
+  min_age_weeks: p?.min_age_weeks != null ? String(p.min_age_weeks) : "",
+  primary_doses: p ? String(p.primary_doses) : "1",
+  primary_interval_days: p?.primary_interval_days != null ? String(p.primary_interval_days) : "21",
+  booster_interval_days: p ? (p.booster_interval_days != null ? String(p.booster_interval_days) : "") : "365",
+  note: p?.note ?? "",
+});
+
 const CAT: Record<string, string> = { medicine: "ยา", vaccine: "วัคซีน", supply: "เวชภัณฑ์" };
 
 export default function InventoryPage() {
@@ -230,6 +242,7 @@ function MedicineModal({ med, onClose, onSaved }: { med: any | null; onClose: ()
   const [f, setF] = useState<any>({});
   const [err, setErr] = useState<string | null>(null);
   const [pr, setPr] = useState<PresetRow[]>([]);
+  const [vp, setVp] = useState<VaxRow[]>([]);
   const [last, setLast] = useState<any>(undefined);
   if (med !== last) {
     setLast(med);
@@ -238,6 +251,9 @@ function MedicineModal({ med, onClose, onSaved }: { med: any | null; onClose: ()
       const existing: any[] = med.presets ?? [];
       setPr([...PRESET_ROWS.map((sp) => toRow(sp, existing.find((p) => p.species === sp))),
              ...existing.filter((p) => !(PRESET_ROWS as readonly string[]).includes(p.species)).map((p) => toRow(p.species, p))]);
+      const prot: any[] = med.protocols ?? [];
+      setVp([...VAX_ROWS.map((sp) => toVaxRow(sp, prot.find((p) => p.species === sp))),
+             ...prot.filter((p) => !(VAX_ROWS as readonly string[]).includes(p.species)).map((p) => toVaxRow(p.species, p))]);
       setErr(null);
     }
     return null;
@@ -253,6 +269,14 @@ function MedicineModal({ med, onClose, onSaved }: { med: any | null; onClose: ()
           duration_days: r.duration_days ? Number(r.duration_days) : null,
         }));
         await api(`/medicines/${saved.medicine_id}/presets`, { method: "PUT", body: { presets } });
+      }
+      if (f.category === "vaccine") {
+        const n = (x: string) => (x.trim() === "" ? null : Number(x));
+        const protocols = vp.filter((r) => r.on).map((r) => ({
+          species: r.species, min_age_weeks: n(r.min_age_weeks), primary_doses: n(r.primary_doses) ?? 1,
+          primary_interval_days: n(r.primary_interval_days), booster_interval_days: n(r.booster_interval_days), note: r.note,
+        }));
+        await api(`/medicines/${saved.medicine_id}/protocols`, { method: "PUT", body: { protocols } });
       }
       toast("บันทึกข้อมูลยาแล้ว");
       onSaved();
@@ -311,6 +335,38 @@ function MedicineModal({ med, onClose, onSaved }: { med: any | null; onClose: ()
               </div>
             </div>
           </>
+        )}
+        {f.category === "vaccine" && (
+          <div className="sm:col-span-2">
+            <p className="text-sm font-medium text-slate-700">โปรแกรมวัคซีน แยกตามชนิดสัตว์</p>
+            <p className="mb-2 text-xs text-slate-500">
+              หน้า OPD จะนับเข็มจากประวัติของสัตว์ แล้วตั้งวันนัดเข็มถัดไปให้อัตโนมัติ: ระหว่างชุดแรกใช้ระยะห่างระหว่างเข็ม เมื่อครบชุดแล้วใช้ระยะเข็มกระตุ้น ·
+              เว้นระยะเข็มกระตุ้นว่าง = ไม่มีเข็มกระตุ้น · ตรวจสอบค่าตามแนวทางของคลินิก
+            </p>
+            <div className="overflow-x-auto rounded-lg ring-1 ring-slate-200">
+              <table className="w-full min-w-[720px] text-sm">
+                <thead className="bg-slate-50 text-xs text-slate-500">
+                  <tr>{["ใช้กับ", "เริ่มอายุ (สัปดาห์)", "ชุดแรก (เข็ม)", "ห่างกัน (วัน)", "กระตุ้นทุก (วัน)", "หมายเหตุ"].map((h) => <th key={h} className="px-2 py-2 text-left font-medium">{h}</th>)}</tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {vp.map((r, i) => {
+                    const up = (k: keyof VaxRow) => (e: React.ChangeEvent<HTMLInputElement>) => setVp(vp.map((x, j) => (j === i ? { ...x, [k]: k === "on" ? e.target.checked : e.target.value } : x)));
+                    const off = !r.on;
+                    return (
+                      <tr key={r.species} className={off ? "bg-slate-50/60" : ""}>
+                        <td className="whitespace-nowrap px-2 py-1.5"><label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-teal-600" checked={r.on} onChange={up("on")} /> {SPECIES_EMOJI[r.species]} {SPECIES_LABEL[r.species]}</label></td>
+                        <td className="px-1 py-1.5"><Input className="w-20" type="number" min={0} value={r.min_age_weeks} onChange={up("min_age_weeks")} disabled={off} aria-label="อายุเริ่มฉีด" /></td>
+                        <td className="px-1 py-1.5"><Input className="w-20" type="number" min={1} max={6} value={r.primary_doses} onChange={up("primary_doses")} disabled={off} aria-label="จำนวนเข็มชุดแรก" /></td>
+                        <td className="px-1 py-1.5"><Input className="w-20" type="number" min={7} value={r.primary_interval_days} onChange={up("primary_interval_days")} disabled={off || Number(r.primary_doses) <= 1} aria-label="ระยะห่างระหว่างเข็ม" /></td>
+                        <td className="px-1 py-1.5"><Input className="w-24" type="number" min={30} value={r.booster_interval_days} onChange={up("booster_interval_days")} disabled={off} placeholder="ไม่มี" aria-label="ระยะเข็มกระตุ้น" /></td>
+                        <td className="px-1 py-1.5"><Input className="w-48" value={r.note} onChange={up("note")} disabled={off} placeholder="เช่น ห่างกัน 3–4 สัปดาห์" aria-label="หมายเหตุ" /></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
         <Field label="ข้อบ่งใช้" className="sm:col-span-2"><Textarea rows={2} value={f.indications ?? ""} onChange={set("indications")} /></Field>
       </div>

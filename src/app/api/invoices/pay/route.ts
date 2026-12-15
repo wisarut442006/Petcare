@@ -1,10 +1,12 @@
 import { badRequest, body, conflict, notFound, oneOf, optNum, reqInt, route } from "@/lib/api";
 import { withTransaction } from "@/lib/db";
+import { autoReceiptsOn, emailInvoice, receiptAddress } from "@/lib/services/invoiceMail";
 
 /**
  * POST /api/invoices/pay — record payment & close the bill (single transaction)
- * body: { invoice_id, payment_method: cash|card|transfer|qr, paid_amount?, discount? }
- * Side effects: every visit on the bill in DISPENSING → COMPLETED.
+ * body: { invoice_id, payment_method: cash|card|transfer|qr, paid_amount?, discount?, email_receipt? (default true) }
+ * Side effects: every visit on the bill in DISPENSING → COMPLETED; the receipt PDF is e-mailed to the
+ * owner in the background when they have an e-mail and the clinic has automatic receipts on (→ receipt_email: the address, or null).
  */
 export const POST = route(["RECEPTIONIST", "MANAGER"], async ({ req, user }) => {
   const b = await body(req);
@@ -13,7 +15,7 @@ export const POST = route(["RECEPTIONIST", "MANAGER"], async ({ req, user }) => 
   const discount = optNum(b.discount) ?? 0;
   if (discount < 0) throw badRequest("ส่วนลดไม่ถูกต้อง");
 
-  return withTransaction(async (c) => {
+  const result = await withTransaction(async (c) => {
     const inv = (await c.query(`SELECT * FROM invoices WHERE invoice_id = $1 FOR UPDATE`, [invoiceId])).rows[0];
     if (!inv) throw notFound("ไม่พบใบแจ้งหนี้");
     if (inv.status !== "pending") throw conflict("บิลนี้ชำระแล้วหรือถูกยกเลิก");
@@ -39,4 +41,8 @@ export const POST = route(["RECEPTIONIST", "MANAGER"], async ({ req, user }) => 
     );
     return { ...r.rows[0], change: Math.round((paid - total) * 100) / 100, completed_visits: visits.rows.map((v) => v.visit_id) };
   });
+
+  const to = b.email_receipt === false || !(await autoReceiptsOn()) ? null : await receiptAddress(invoiceId);
+  if (to) emailInvoice(invoiceId, to).catch((e) => console.error("[mail] receipt failed", e));
+  return { ...result, receipt_email: to };
 });

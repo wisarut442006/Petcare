@@ -165,6 +165,7 @@ async function main() {
   for (const [code, strength] of [["MED-AMX250", 250], ["MED-MTZ200", 200], ["MED-MLX1", 1], ["MED-PRED5", 5]] as const)
     await one(`UPDATE medicines SET strength_mg = $2 WHERE code = $1 RETURNING medicine_id`, [code, strength]);
   await client.query(readFileSync(join(__dirname, "demo-dose-presets.sql"), "utf8"));
+  await client.query(readFileSync(join(__dirname, "demo-vaccine-protocols.sql"), "utf8"));
   const lot = async (code: string, lotNo: string, expDays: number, qty: number, remaining: number, cost: number) => {
     const r = await one(
       `INSERT INTO stock_lots (medicine_id, lot_number, mfg_date, exp_date, cost_per_unit, qty_received, qty_remaining, received_by)
@@ -422,6 +423,7 @@ async function main() {
   }
   // per-species dose presets for both clinics' medicines
   await client.query(readFileSync(join(__dirname, "demo-dose-presets.sql"), "utf8"));
+  await client.query(readFileSync(join(__dirname, "demo-vaccine-protocols.sql"), "utf8"));
 
   const owners2: [string, string, string | null, string, number | null][] = [
     ["วิภาวดี ศรีสุข", "089-123-4567", "owner@vet.local", "12/3 ถ.สุขุมวิท กรุงเทพฯ", ownerUser],
