@@ -2,8 +2,10 @@
 
 ระบบบริหารจัดการโรงพยาบาลสัตว์ครบวงจร พัฒนาด้วย **Next.js 16 (App Router) + React 19 + Tailwind CSS 4 + PostgreSQL**
 
-- 4 บทบาท (RBAC): เจ้าของสัตว์, พนักงานต้อนรับ, สัตวแพทย์, ผู้จัดการ
-- 13 หน้าจอ ตามเอกสารออกแบบ (Desktop สำหรับเจ้าหน้าที่ / Mobile-first สำหรับพอร์ทัลเจ้าของสัตว์)
+- หลายคลินิกในระบบเดียว (SaaS) แยกข้อมูลด้วย PostgreSQL Row-Level Security
+- 5 บทบาท (RBAC): เจ้าของสัตว์, พนักงานต้อนรับ, พยาบาล/ผู้ช่วย, สัตวแพทย์, ผู้จัดการ
+- หน้าจอเจ้าหน้าที่ (Desktop) + พอร์ทัลเจ้าของสัตว์ (Mobile-first) — บัญชีเจ้าของสัตว์ใช้ได้กับหลายคลินิก
+- เวชระเบียน SOAP, สั่งยาตามน้ำหนัก, รูปผลตรวจ, โปรแกรมวัคซีน, ใบส่งตัวระหว่างคลินิก, แจ้งเตือนทางอีเมล
 - JWT Access Token (30 นาที) + Refresh Token (7 วัน, หมุนเวียนใช้ครั้งเดียว, เก็บ hash ใน DB) / bcrypt
 - ACID Transactions: ตัดสต็อก FEFO + Rollback, รวมบิลเดียว, ล็อกกรงป้องกันจองซ้อน
 
@@ -13,22 +15,36 @@
 npm install
 cp .env.example .env.local      # แก้ DATABASE_URL / JWT secrets ตามต้องการ
 npm run db:up                   # (ทางเลือก) เปิด PostgreSQL 17 ผ่าน Docker ที่พอร์ต 5544
-npm run db:reset                # สร้างตาราง (db/schema.sql) + ข้อมูลตัวอย่าง
+npm run db:reset                # สร้างตาราง (db/schema.sql + db/migrations) + ข้อมูลตัวอย่าง
 npm run dev                     # http://localhost:3000
+npm run db:demo                 # (ทางเลือก, ขณะ dev server เปิดอยู่) คำขอนัด / ใบส่งตัว / การแจ้งเตือนตัวอย่าง
 # หรือ HTTPS (สร้าง certificate ด้วย mkcert ให้อัตโนมัติในครั้งแรก, เก็บใน ./certificates)
 npm run dev:https               # https://localhost:3100  → ตั้ง APP_URL=https://localhost:3100
 ```
 
 ใช้ PostgreSQL ที่ติดตั้งในเครื่องก็ได้ ให้แก้ `DATABASE_URL` ใน `.env.local` ให้ชี้ไปยังฐานข้อมูลนั้น (ต้องมี extension `btree_gist` ซึ่งมาพร้อม PostgreSQL)
 
-### บัญชีทดลอง (รหัสผ่าน `password123`)
+### เว็บทดลอง
 
-| บทบาท | อีเมล |
-|---|---|
-| ผู้จัดการ / Admin | manager@vet.local |
-| พนักงานต้อนรับ | reception@vet.local |
-| สัตวแพทย์ | vet@vet.local, vet2@vet.local |
-| เจ้าของสัตว์ | owner@vet.local |
+**https://petcare-eta-plum.vercel.app** — ข้อมูลตัวอย่าง (ชั่วคราว จะถูกลบก่อนใช้งานจริง)
+ในเครื่องสร้างข้อมูลชุดเดียวกันได้ด้วย `npm run db:reset` แล้ว `npm run db:demo` (ขณะ dev server เปิดอยู่)
+
+### บัญชีทดลอง (รหัสผ่าน `password123` ทุกบัญชี)
+
+| บทบาท | คลินิก 1: โรงพยาบาลสัตว์ เพ็ทแคร์ | คลินิก 2: คลินิกรักษ์สัตว์ นนทบุรี |
+|---|---|---|
+| ผู้จัดการ / Admin | manager@vet.local | c2-manager@vet.local |
+| สัตวแพทย์ | vet@vet.local, vet2@vet.local | c2-vet@vet.local |
+| พนักงานต้อนรับ | reception@vet.local | c2-reception@vet.local |
+| พยาบาล | nurse@vet.local | c2-nurse@vet.local |
+| เจ้าของสัตว์ (ผูกกับทั้ง 2 คลินิก) | owner@vet.local | |
+
+สิ่งที่ลองดูได้:
+- **คำขอนัดหมายที่รอยืนยัน** — เข้าด้วย reception@vet.local หรือ c2-reception@vet.local
+- **ใบส่งตัว** — ข้าวปั้นย้ายประวัติไปคลินิก 2 แล้ว (ดูที่ c2-reception@vet.local) / มะลิมีใบส่งตัวรอเจ้าของรับ (ดูที่ owner@vet.local)
+- **พอร์ทัลเจ้าของสัตว์** — owner@vet.local สลับดูได้ทั้ง 2 คลินิก
+
+หมายเหตุเว็บทดลอง: อีเมลของบัญชีทดลอง (`@vet.local`) ไม่มีอยู่จริง — ฟีเจอร์ที่ส่งอีเมลจะไม่ถึงใคร
 
 ### ทดสอบระบบส่วนหลัง (ตารางที่ 6.2)
 
@@ -37,6 +53,8 @@ npm run db:reset && npm run dev        # terminal 1
 npm run test:api                       # terminal 2  (ใช้ BASE_URL หรือ APP_URL, ค่าเริ่มต้น http://localhost:3000)
 npm run test:api:https                 # เมื่อรันด้วย dev:https (เชื่อถือ certificate ของ mkcert)
 ```
+
+ให้รันเทสต์กับเซิร์ฟเวอร์ที่**ไม่ได้ตั้งค่าส่งอีเมล** — เทสต์อ่าน OTP จากหน้าจอโหมดพัฒนา (ถ้าตั้ง SMTP ไว้ OTP จะถูกส่งเป็นอีเมลจริงไปยังที่อยู่ทดสอบ และเทสต์ที่ใช้ OTP จะไม่ผ่าน)
 
 ครอบคลุม TC-BE-01 … TC-BE-06 และกรณีเพิ่มเติม: การจองกรงพร้อมกัน (double booking), การนำ refresh token เก่ามาใช้ซ้ำ, เจ้าของสัตว์ดูข้อมูลสัตว์ของผู้อื่น, สมัครสมาชิก + OTP, ลืมรหัสผ่าน, OTP ผิดเกินกำหนด, Google OAuth state
 
@@ -55,7 +73,12 @@ npm run test:api:https                 # เมื่อรันด้วย de
 
 อัปเกรดฐานข้อมูลเดิมโดยไม่ลบข้อมูล: `npm run db:migrate` (ไฟล์ใน `db/migrations`)
 
-**ส่งอีเมล:** ตั้งค่า `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` ใน `.env.local` (Gmail: `smtp.gmail.com` พอร์ต 465 + App Password). ถ้าไม่ตั้งค่า ระบบจะพิมพ์ OTP ใน console ของเซิร์ฟเวอร์และแสดงบนหน้าจอ (เฉพาะโหมดพัฒนา)
+**ส่งอีเมล:** เลือกอย่างใดอย่างหนึ่งใน `.env.local` (ตัวแรกที่ตั้งไว้จะถูกใช้) + `MAIL_FROM`
+- `RESEND_API_KEY` — Resend HTTP API
+- `BREVO_API_KEY` — Brevo HTTP API (ใช้ได้แม้โฮสต์บล็อกพอร์ต SMTP)
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` — SMTP ใดก็ได้ (Gmail App Password, Brevo SMTP relay …)
+
+ถ้าไม่ตั้งค่า ระบบจะพิมพ์อีเมลใน console ของเซิร์ฟเวอร์ และแสดง OTP บนหน้าจอ (เฉพาะโหมดพัฒนา). ผู้ให้บริการแบบ API ต้องยืนยันโดเมนผู้ส่งก่อน
 
 **Google:** Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID (Web application) → Authorized redirect URI: `<APP_URL>/api/auth/google/callback` ให้ตรงทุกตัวอักษร เช่น `https://localhost:3100/api/auth/google/callback` (ลงทะเบียนได้หลาย URI) → ใส่ `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` ใน `.env.local` แล้วรีสตาร์ท `npm run dev`
 
@@ -65,7 +88,21 @@ npm run test:api:https                 # เมื่อรันด้วย de
 - กฎตรวจสอบ + Gatekeeper: `src/lib/license.ts` · วิเคราะห์เอกสาร/Regex/กฎ: `docs/clinic-license-verification.md` · JSON Schema: `docs/license-extraction.schema.json`
 - แยกข้อมูลแต่ละคลินิกด้วย PostgreSQL Row-Level Security (`db/migrations/002_multi_clinic.sql`, `src/lib/db.ts` → `runAsClinic`) — ข้อมูลเดิมและบัญชีทดลองอยู่ในคลินิก #1
 - QR พร้อมเพย์ในหน้าคิดเงิน: ตั้งเลขพร้อมเพย์ที่ ผู้ใช้งานและสิทธิ์ → ข้อมูลคลินิก (ระบบไม่ได้รับแจ้งเมื่อเงินเข้า ต้องตรวจยอดก่อนกดปิดบิล)
-- อัปเกรดฐานข้อมูลเดิม: `npm run db:migrate`
+- บัญชีเจ้าของสัตว์ไม่ผูกกับคลินิกใด — ต้อนรับเชื่อมบัญชีกับทะเบียนเจ้าของที่เคาน์เตอร์ (หรือเชื่อมอัตโนมัติด้วยอีเมล) ได้หลายคลินิก แต่ละคลินิกเห็นเฉพาะข้อมูลของตน; เจ้าของสลับคลินิกได้ในพอร์ทัล
+- โลโก้คลินิก: ตั้งที่ ผู้ใช้งานและสิทธิ์ → ข้อมูลคลินิก (แสดงบนเมนู พอร์ทัล ใบเสร็จ และอีเมล)
+
+## ใบส่งตัว, การแจ้งเตือน, คำขอนัดหมาย
+
+- **ใบส่งตัว** (`/referrals`) — 2 ทาง: เจ้าของโอนประวัติออกจากพอร์ทัล หรือคลินิกออกใบส่งตัวให้. ได้รหัส + QR + PDF (ตรวจสอบได้ที่ `/verify/<code>`); คลินิกปลายทางกรอกรหัสเพื่อรับ แล้วกดรับ/ปฏิเสธ — ประวัติที่รับเข้ามาเป็นแบบอ่านอย่างเดียว
+- **การแจ้งเตือน** — กระดิ่งสำหรับเจ้าหน้าที่ และ `/portal/notifications` สำหรับเจ้าของ (คำขอนัด, เปลี่ยนเวลานัด, ใบส่งตัว)
+- **คำขอนัดหมาย** — เจ้าของขอนัดจากพอร์ทัล → ต้อนรับยืนยันตามเวลาที่ขอ / เปลี่ยนเวลาแล้วยืนยัน / ปฏิเสธ (เจ้าของได้รับแจ้งทุกครั้ง)
+- **รูปสัตว์และน้ำหนัก** — เจ้าของอัปโหลดรูป ดูน้ำหนักจากคลินิก และบันทึกน้ำหนักที่บ้านได้ (การคำนวณยาใช้น้ำหนักจากคลินิกเท่านั้น)
+
+## วัคซีนและอีเมลถึงเจ้าของสัตว์
+
+- **โปรแกรมวัคซีนแยกชนิดสัตว์** — ตั้งที่หน้าคลังยา (เข็มแรก/ระยะห่าง/กระตุ้น) → บันทึกวัคซีนแล้วนัดเข็มถัดไปให้อัตโนมัติ. ค่าใน `db/demo-vaccine-protocols.sql` เป็น**ตัวอย่างสำหรับเดโมเท่านั้น** ต้องให้สัตวแพทย์ตรวจสอบก่อนใช้งานจริง
+- **อีเมลถึงเจ้าของ** — เตือนนัด, เตือนวัคซีน, ใบเสร็จ PDF, แจ้งเปลี่ยน/ยกเลิกนัด. แต่ละคลินิกเปิด/ปิดได้ที่ ผู้ใช้งานและสิทธิ์ → อีเมลแจ้งเตือน (ชื่อผู้ส่ง, อีเมลตอบกลับ, จำนวนวันเตือนวัคซีนล่วงหน้า, ปุ่มส่งอีเมลทดสอบ)
+- **งานตามเวลา** (ลบ OTP หมดอายุ + ส่งอีเมลเตือน) — เซิร์ฟเวอร์ที่เปิดค้างไว้จะรันเองทุก 5 นาที. โฮสต์แบบ serverless ให้ตั้ง `INTERNAL_CRON=off` + `CRON_SECRET` แล้วเรียก `GET /api/cron/reminders` เป็นระยะ (header `Authorization: Bearer <CRON_SECRET>` หรือ `?key=<CRON_SECRET>`) — การเตือนแต่ละรายการส่งครั้งเดียวเสมอ
 
 ## เวชระเบียน: คัดกรอง, SOAP, สั่งยา, รูปผลตรวจ
 - **คัดกรอง (พยาบาล/ผู้ช่วย, role `NURSE`)** — ปุ่ม “คัดกรอง” ที่หน้าคิว: น้ำหนัก, T, HR, RR, อาการสำคัญ, HPI พร้อมเตือนค่าผิดปกติตามชนิดสัตว์ → ค่าถูกดึงไปหน้า OPD อัตโนมัติ (`PUT /api/visits/:id/triage`)
@@ -75,9 +112,34 @@ npm run test:api:https                 # เมื่อรันด้วย de
   ค่าใน `db/demo-dose-presets.sql` เป็น **ตัวอย่างสำหรับเดโมเท่านั้น**
 - **รูปผลตรวจ 5 หมวด** (Lab, Rapid test, X-ray/US, กล้องจุลทรรศน์, ติดตามอาการ) — อัปโหลดจากคัดกรอง/OPD/หน้าประวัติสัตว์, กรองตามหมวด, เทียบก่อน/หลัง.
   ระบบลบ EXIF/GPS, ทำรูปย่อ, ตรวจชนิดไฟล์จากเนื้อไฟล์, ลบแบบซ่อน (ต้องมีเหตุผล). ไฟล์เก็บที่ `.media/` (`MEDIA_DIR`) ผ่าน `src/lib/storage` — เฟส 2 จะเพิ่ม S3/R2
-- ฐานข้อมูลเดิม: `npm run db:migrate` (ใช้ซ้ำได้) แล้ว `psql … -f db/demo-dose-presets.sql` ถ้าต้องการค่าตัวอย่าง
+- ฐานข้อมูลเดิม: `npm run db:migrate` แล้ว `psql … -f db/demo-dose-presets.sql` ถ้าต้องการค่าตัวอย่าง
 
-## หน้าจอ (13)
+## ฐานข้อมูล
+
+| คำสั่ง | ใช้ทำอะไร |
+|---|---|
+| `npm run db:reset` | **ลบทุกตาราง** แล้วสร้างใหม่ + ข้อมูลตัวอย่าง (`DATABASE_URL`) — ใช้กับฐานข้อมูลทดลองเท่านั้น |
+| `npm run db:demo` | เล่น flow ตัวอย่างผ่าน API (คำขอนัด, ใบส่งตัว, การแจ้งเตือน) — หลัง `db:reset` ขณะ dev server เปิดอยู่ |
+| `npm run db:migrate` | อัปเกรดฐานข้อมูลเดิมโดยไม่ลบข้อมูล — รันเฉพาะไฟล์ใน `db/migrations` ที่ยังไม่เคยรัน (บันทึกในตาราง `schema_migrations`) |
+| `npm run db:setup` | เตรียมฐานข้อมูล production ที่**ว่างเปล่า** (`PROD_DATABASE_URL`): ตาราง + บทบาท ไม่มีข้อมูลตัวอย่าง; บน Supabase ปิดการเข้าถึงผ่าน Data API ให้ด้วย. รันซ้ำ = อัปเกรด migration ใหม่ |
+
+## Deploy (ตัวอย่าง: Vercel + Supabase)
+
+1. สร้างโปรเจกต์ Supabase → ใส่ connection string ใน `PROD_DATABASE_URL` (`.env.local`) → `npm run db:setup`
+2. Import repo ใน Vercel แล้วตั้ง Environment Variables:
+   - `DATABASE_URL` — Supabase **Transaction pooler** (พอร์ต 6543)
+   - `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CRON_SECRET` — สุ่มใหม่ ห้ามใช้ค่าเดียวกับเครื่องพัฒนา
+     (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`)
+   - `APP_URL` — URL ของเว็บ (ไม่มี `/` ท้าย), `INTERNAL_CRON=off`
+   - ค่าส่งอีเมล + `MAIL_FROM`, และ `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` ถ้าใช้
+3. Google Cloud Console: เพิ่ม redirect URI `<APP_URL>/api/auth/google/callback` และ JavaScript origin `<APP_URL>`
+4. ตั้ง Function Region ใกล้ฐานข้อมูล แล้ว Redeploy
+
+ข้อจำกัด: ไฟล์รูป (รูปผลตรวจ, รูปสัตว์, โลโก้) ยังเก็บบนดิสก์ของเซิร์ฟเวอร์ (`.media/`) — โฮสต์ที่ไม่มีดิสก์ถาวร (เช่น Vercel) อัปโหลดรูปไม่ได้จนกว่าจะเพิ่มที่เก็บไฟล์ S3/R2 (`src/lib/storage`)
+
+ห้าม commit ไฟล์ `.env*` (มี secret) — ดูชื่อตัวแปรทั้งหมดได้ที่ `.env.example`
+
+## หน้าจอ
 
 | # | หน้าจอ | Path | บทบาท |
 |---|---|---|---|
@@ -93,7 +155,12 @@ npm run test:api:https                 # เมื่อรันด้วย de
 | 10 | รับฝากเลี้ยง (Pet Hotel) | `/hotel` | Receptionist, Manager |
 | 11 | คิดเงินและออกใบเสร็จ (POS) | `/billing` | Receptionist, Manager |
 | 12 | รายงาน | `/reports` | Manager |
-| 13 | ผู้ใช้งานและสิทธิ์ | `/settings` | Manager |
+| 13 | ผู้ใช้งานและสิทธิ์ / ข้อมูลคลินิก / อีเมลแจ้งเตือน | `/settings` | Manager |
+| 14 | ใบส่งตัว | `/referrals` | Staff |
+| 15 | สมัครคลินิก + ส่งใบอนุญาต | `/register/clinic`, `/onboarding` | Public / Manager |
+| 16 | ตรวจสอบใบส่งตัว | `/verify/[code]` | Public |
+
+พอร์ทัลเจ้าของสัตว์: `/portal`, `/portal/pets`, `/portal/history`, `/portal/appointments`, `/portal/bills`, `/portal/referrals`, `/portal/notifications`, `/portal/settings`
 
 ## Workflow & State Machine
 
@@ -137,20 +204,23 @@ Pet Hotel: เลือกช่วงวันที่ → ดูกรงว�
 | GET | /invoices/:id/pdf | Receptionist, Manager, Owner |
 | GET | /reports/dashboard · /reports/low-stock | Manager |
 
-เพิ่มเติม: `/portal`, `/doctors`, `/vaccinations`, `/services`, `/cages`, `/users`, `/roles`, `/boardings/:id/logs|arrive|cancel`, `/invoices/:id/items`, `/reports/revenue`, `/reports/operations`
+เพิ่มเติม: `/auth/switch-clinic`, `/appointments/requests`, `/referrals` (+ `/claim`, `/:id/accept|reject|pdf`), `/notifications`, `/pets/:id/photo|weights`, `/medicines/:id/protocols`, `/medical-files`, `/clinic` (+ `/logo`, `/mail-settings`, `/license`), `/invoices/:id/email|qr`, `/cron/reminders`, `/portal`, `/doctors`, `/vaccinations`, `/services`, `/cages`, `/users`, `/roles`, `/boardings/:id/logs|arrive|cancel`, `/invoices/:id/items`, `/reports/revenue`, `/reports/operations`
 
 การตอบกลับข้อผิดพลาด: 400 ข้อมูลไม่ถูกต้อง/สต็อกไม่พอ · 401 ไม่ได้เข้าสู่ระบบ · 403 นอกสิทธิ์ · 404 ไม่พบ · 409 สถานะขัดแย้ง/จองซ้อน
 
 ## โครงสร้างโปรเจกต์
 
 ```
-db/schema.sql            ตารางทั้งหมด + constraints (CHECK, EXCLUDE, partial unique)
-db/seed.ts               ข้อมูลตัวอย่าง
+db/schema.sql            ตารางพื้นฐาน + constraints (CHECK, EXCLUDE, partial unique)
+db/migrations/           การเปลี่ยนแปลงตาราง 001–012 (หลายคลินิก/RLS, เวชระเบียน, ใบส่งตัว, วัคซีน …)
+db/seed.ts · db/demo.ts  ข้อมูลตัวอย่าง · flow ตัวอย่างผ่าน API
+db/setup.ts              เตรียมฐานข้อมูล production ว่าง
 src/proxy.ts             ป้องกันหน้าเว็บตามบทบาท (Next 16 "proxy" = middleware เดิม)
 src/lib/api.ts           route() wrapper: ตรวจ JWT + RBAC (403) + แปลง error
 src/lib/auth.ts          JWT sign/verify
 src/lib/db.ts            pg Pool + withTransaction()
-src/lib/services/        stock.ts (FEFO), billing.ts (รวมบิล), session.ts, ...
+src/lib/services/        stock.ts (FEFO), billing.ts (รวมบิล), referrals.ts, mail.ts, jobs.ts (งานตามเวลา), ...
+src/lib/storage/         ที่เก็บไฟล์รูป (local; S3/R2 ภายหลัง)
 src/app/api/**           RESTful route handlers
 src/app/(staff)/**       หน้าจอเจ้าหน้าที่ (sidebar)
 src/app/portal           พอร์ทัลเจ้าของสัตว์
