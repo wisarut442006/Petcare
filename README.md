@@ -135,7 +135,7 @@ npm run test:api:https                 # เมื่อรันด้วย de
 3. Google Cloud Console: เพิ่ม redirect URI `<APP_URL>/api/auth/google/callback` และ JavaScript origin `<APP_URL>`
 4. ตั้ง Function Region ใกล้ฐานข้อมูล แล้ว Redeploy
 
-ข้อจำกัด: ไฟล์รูป (รูปผลตรวจ, รูปสัตว์, โลโก้) ยังเก็บบนดิสก์ของเซิร์ฟเวอร์ (`.media/`) — โฮสต์ที่ไม่มีดิสก์ถาวร (เช่น Vercel) อัปโหลดรูปไม่ได้จนกว่าจะเพิ่มที่เก็บไฟล์ S3/R2 (`src/lib/storage`)
+ข้อจำกัด: รูปผลตรวจ (medical files) ยังเก็บบนดิสก์ของเซิร์ฟเวอร์ (`.media/`) — โฮสต์ที่ไม่มีดิสก์ถาวร (เช่น Vercel) อัปโหลดรูปผลตรวจไม่ได้จนกว่าจะเพิ่มที่เก็บไฟล์ S3/R2 (`src/lib/storage`). รูปสัตว์และโลโก้คลินิกเก็บในฐานข้อมูล จึงใช้ได้ตามปกติ
 
 ห้าม commit ไฟล์ `.env*` (มี secret) — ดูชื่อตัวแปรทั้งหมดได้ที่ `.env.example`
 
@@ -180,8 +180,8 @@ Pet Hotel: เลือกช่วงวันที่ → ดูกรงว�
 | Method | Endpoint | Roles |
 |---|---|---|
 | POST | /auth/login · /auth/refresh · /auth/logout | Public |
-| POST | /auth/register · /auth/register/verify | Public |
-| POST | /auth/forgot-password · /auth/reset-password | Public |
+| POST | /auth/register/send-otp · /auth/register/verify-otp · /auth/register · /auth/register/clinic | Public |
+| POST | /auth/forgot-password · /auth/forgot-password/verify-otp · /auth/reset-password | Public |
 | GET | /auth/google → /auth/google/callback · GET /auth/google/pending · POST /auth/google/complete | Public |
 | GET | /auth/providers | Public |
 | GET | /auth/me | ทุก Role |
@@ -206,7 +206,15 @@ Pet Hotel: เลือกช่วงวันที่ → ดูกรงว�
 
 เพิ่มเติม: `/auth/switch-clinic`, `/appointments/requests`, `/referrals` (+ `/claim`, `/:id/accept|reject|pdf`), `/notifications`, `/pets/:id/photo|weights`, `/medicines/:id/protocols`, `/medical-files`, `/clinic` (+ `/logo`, `/mail-settings`, `/license`), `/invoices/:id/email|qr`, `/cron/reminders`, `/portal`, `/doctors`, `/vaccinations`, `/services`, `/cages`, `/users`, `/roles`, `/boardings/:id/logs|arrive|cancel`, `/invoices/:id/items`, `/reports/revenue`, `/reports/operations`
 
-การตอบกลับข้อผิดพลาด: 400 ข้อมูลไม่ถูกต้อง/สต็อกไม่พอ · 401 ไม่ได้เข้าสู่ระบบ · 403 นอกสิทธิ์ · 404 ไม่พบ · 409 สถานะขัดแย้ง/จองซ้อน
+การตอบกลับข้อผิดพลาด: `{ "error": "ข้อความ", "details": ... }` — 400 ข้อมูลไม่ถูกต้อง/สต็อกไม่พอ · 401 ไม่ได้เข้าสู่ระบบ · 403 นอกสิทธิ์ · 404 ไม่พบ · 409 สถานะขัดแย้ง/จองซ้อน · 429 ทำรายการบ่อยเกินไป/บัญชีถูกล็อก
+
+### เอกสาร API (Swagger / OpenAPI 3.0)
+
+เอกสาร API ครบทุก endpoint (130 operation) อยู่ที่ [`word/swagger/`](word/swagger/) แยกจากระบบหลัก ไม่ถูก build และไม่ถูก deploy
+
+- `openapi.yaml` / `openapi.json` — นำเข้า Swagger Editor, Postman หรือ Insomnia ได้
+- `index.html` — ดับเบิลคลิกเปิดด้วยเบราว์เซอร์เพื่ออ่านเอกสารได้ทันที (ต้องต่ออินเทอร์เน็ต)
+- ทดลองยิง API จริงจากหน้า Swagger: คัดลอก `index.html` + `openapi.yaml` ไปที่ `public/swagger/` ชั่วคราว → `npm run dev` → เปิด http://localhost:3000/swagger/index.html → เสร็จแล้วลบ `public/swagger/` ทิ้ง (ห้าม commit) — ขั้นตอนเต็มอยู่ใน [`word/swagger/README.md`](word/swagger/README.md)
 
 ## โครงสร้างโปรเจกต์
 
@@ -225,7 +233,18 @@ src/app/api/**           RESTful route handlers
 src/app/(staff)/**       หน้าจอเจ้าหน้าที่ (sidebar)
 src/app/portal           พอร์ทัลเจ้าของสัตว์
 tests/backend.test.ts    integration tests
+word/                    เอกสารโครงงาน (ไม่เกี่ยวกับการ build) — ดูหัวข้อถัดไป
 ```
+
+## เอกสารโครงงาน (`word/`)
+
+| ไฟล์ / โฟลเดอร์ | เนื้อหา |
+|---|---|
+| `ระบบโรงพยาบาลสัตว์.docx` | รายงานโครงงานฉบับรวม 4 สัปดาห์: Requirement, Use Case, State Machine, ER Diagram, หน้าจอ, API Spec, Backend, Frontend + บริการภายนอก, การทดสอบ และการ deploy |
+| `ระบบโรงพยาบาลสัตว์ - สไลด์นำเสนอ.pptx` | สไลด์นำเสนอ |
+| `swagger/` | เอกสาร API แบบ OpenAPI 3.0 + Swagger UI (ดูหัวข้อ API ด้านบน) |
+| `diagrams/` | Use Case, State Machine, ER Diagram 4 กลุ่ม และสถาปัตยกรรมระบบ (PNG) |
+| `screenshots/` | ภาพหน้าจอจากเว็บทดลอง ทั้งหน้าจอคอมพิวเตอร์และมือถือ |
 
 ## โทนสี
 
