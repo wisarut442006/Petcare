@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/client";
 import type { Role } from "@/lib/roles";
+import { PrivacyGate } from "./privacy";
 import { Loading } from "./ui";
 
 export type Me = {
@@ -16,6 +17,11 @@ export type Me = {
   clinic: { clinic_id: number; name: string; status: "pending_license" | "active" | "suspended"; clinic_type: string; logo_version: number | null } | null;
   /** pet owners only: every clinic the account is linked to */
   clinics?: { clinic_id: number; owner_id: number; hn: string; clinic_name: string; province: string | null }[];
+  /** PDPA: accepted the current privacy notice (false → asked before anything else) */
+  privacy_ok: boolean;
+  privacy_version: string | null;
+  /** pet owners: consent to AI slip reading */
+  ai_scan_consent: boolean;
 };
 
 const Ctx = createContext<Me | null>(null);
@@ -32,10 +38,13 @@ export async function logout() {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
+  const [gate, setGate] = useState<Me | null>(null);
   const router = useRouter();
   useEffect(() => {
     api<Me>("/auth/me")
       .then((m) => {
+        // PDPA: the current privacy notice is accepted before any other screen (accounts from before it, or after a change)
+        if (!m.privacy_ok) return setGate(m);
         // a clinic whose licence is not verified yet only gets the onboarding screen (staff; owner
         // accounts belong to no clinic and only ever see clinics that are active)
         const staff = m.roles.some((r) => r !== "OWNER");
@@ -44,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {});
   }, [router]);
+  if (gate) return <PrivacyGate name={gate.full_name} isNew={!gate.privacy_version} onAccepted={() => window.location.reload()} onLogout={logout} />;
   if (!me) return <Loading />;
   return <Ctx.Provider value={me}>{children}</Ctx.Provider>;
 }

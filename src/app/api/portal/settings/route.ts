@@ -7,7 +7,7 @@ async function settings(userId: number) {
   const u = await runOutsideClinic(() =>
     queryOne<any>(
       `SELECT user_id, email, full_name, phone, (password_hash IS NOT NULL) AS has_password, (google_sub IS NOT NULL) AS google_linked,
-              notify_prefs, created_at
+              notify_prefs, created_at, privacy_accepted_at
          FROM users WHERE user_id = $1`,
       [userId],
     ),

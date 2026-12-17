@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { AuthLayout, GoogleButton, PasswordInput, useVerifiedEmail } from "@/components/AuthLayout";
+import { PrivacyCheckbox } from "@/components/privacy";
 import { Button, ErrorBox, Field, Input, Loading } from "@/components/ui";
 import { api, type HttpError, useApi } from "@/lib/client";
 import { homeFor, type Role } from "@/lib/roles";
@@ -50,6 +51,7 @@ function EmailSignup() {
   const providers = useApi<{ google: boolean }>("/auth/providers");
   const email = useVerifiedEmail();
   const [form, setForm] = useState({ full_name: "", phone: "", password: "", confirm: "" });
+  const [accept, setAccept] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -59,9 +61,10 @@ function EmailSignup() {
     setError(null);
     if (!email.verified) return setError("กรุณายืนยันอีเมลด้วยรหัส OTP ก่อน");
     if (form.password !== form.confirm) return setError("ยืนยันรหัสผ่านไม่ตรงกัน");
+    if (!accept) return setError("กรุณาอ่านและยอมรับนโยบายความเป็นส่วนตัวก่อนสมัคร");
     setBusy(true);
     try {
-      go(await api("/auth/register", { body: { full_name: form.full_name, phone: form.phone, password: form.password } }));
+      go(await api("/auth/register", { body: { full_name: form.full_name, phone: form.phone, password: form.password, accept_privacy: true } }));
     } catch (err) {
       const he = err as HttpError;
       setError(he.message);
@@ -87,8 +90,9 @@ function EmailSignup() {
         <Field label="ยืนยันรหัสผ่าน">
           <PasswordInput required autoComplete="new-password" value={form.confirm} onChange={set("confirm")} />
         </Field>
+        <PrivacyCheckbox checked={accept} onChange={setAccept} />
 
-        <Button type="submit" loading={busy} disabled={!email.verified} className="w-full">
+        <Button type="submit" loading={busy} disabled={!email.verified || !accept} className="w-full">
           สมัครสมาชิก
         </Button>
         {!email.verified && <p className="-mt-2 text-center text-xs text-slate-400">ยืนยันอีเมลด้วยรหัส OTP ก่อนจึงจะกดสมัครได้</p>}
@@ -106,6 +110,7 @@ function GoogleSignup() {
   const pending = useApi<{ email: string; full_name: string }>("/auth/google/pending");
   const [name, setName] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
+  const [accept, setAccept] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fullName = name ?? pending.data?.full_name ?? "";
@@ -115,7 +120,7 @@ function GoogleSignup() {
     setBusy(true);
     setError(null);
     try {
-      go(await api("/auth/google/complete", { body: { full_name: fullName, phone } }));
+      go(await api("/auth/google/complete", { body: { full_name: fullName, phone, accept_privacy: accept } }));
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -145,7 +150,8 @@ function GoogleSignup() {
           <Field label="เบอร์โทรศัพท์">
             <Input type="tel" required autoFocus autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="08x-xxx-xxxx" />
           </Field>
-          <Button type="submit" loading={busy} className="w-full">
+          <PrivacyCheckbox checked={accept} onChange={setAccept} />
+          <Button type="submit" loading={busy} disabled={!accept} className="w-full">
             สร้างบัญชี
           </Button>
         </form>

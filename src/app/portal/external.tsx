@@ -1,8 +1,10 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
+import { useMe } from "@/components/auth";
 import { Icon } from "@/components/icons";
+import { AiScanConsent } from "@/components/privacy";
 import { Badge, Button, cx, ErrorBox, Field, Input, Modal, Select, Textarea, useToast } from "@/components/ui";
-import { api, APPT_TYPE, bkkDate, fmtDate, SPECIES_LABEL } from "@/lib/client";
+import { api, APPT_TYPE, bkkDate, fmtDate, type HttpError, SPECIES_LABEL } from "@/lib/client";
 import { PetPicker, type PetChoice } from "./petGroups";
 
 // Outside-clinic appointments and vaccines, recorded by the owner (never seen by any clinic).
@@ -110,7 +112,13 @@ export function ExternalApptModal({ open, edit, suggest, linkedClinics, scanAvai
   onSaved: () => void;
 }) {
   const toast = useToast();
+  const me = useMe();
   const fileRef = useRef<HTMLInputElement>(null);
+  // PDPA: the photo goes to the AI provider only with consent, asked once before the first scan
+  const [aiOk, setAiOk] = useState(me.ai_scan_consent);
+  const [askAi, setAskAi] = useState(false);
+  const [attachOnly, setAttachOnly] = useState(false);
+  const consentSaved = useRef<Promise<unknown> | null>(null);
   const [f, setF] = useState<Form>(EMPTY);
   const [slipId, setSlipId] = useState<number | null>(null);
   const [queue, setQueue] = useState<any[]>([]);
@@ -162,10 +170,11 @@ export function ExternalApptModal({ open, edit, suggest, linkedClinics, scanAvai
       fd.append("file", await shrink(file), "slip.jpg");
       const up = await api<{ slip_id: number }>("/portal/external-slips", { body: fd });
       setSlipId(up.slip_id);
-      if (!scanAvailable) {
-        toast("แนบรูปแล้ว — ระบบอ่านอัตโนมัติยังไม่เปิด กรุณากรอกข้อมูลเอง");
+      if (!scanAvailable || attachOnly || !aiOk) {
+        toast(scanAvailable ? "แนบรูปแล้ว — กรุณากรอกข้อมูลเอง" : "แนบรูปแล้ว — ระบบอ่านอัตโนมัติยังไม่เปิด กรุณากรอกข้อมูลเอง");
         return;
       }
+      await consentSaved.current;
       setBusy("scan");
       const r = await api<{ slips: any[] }>(`/portal/external-slips/${up.slip_id}/scan`, { body: {} });
       if (!r.slips.length) {
@@ -176,11 +185,28 @@ export function ExternalApptModal({ open, edit, suggest, linkedClinics, scanAvai
       setQueue(r.slips.slice(1));
       toast(r.slips.length > 1 ? `พบใบนัด ${r.slips.length} ใบ — ตรวจและบันทึกทีละใบ` : "อ่านใบนัดแล้ว — กรุณาตรวจข้อมูลก่อนบันทึก");
     } catch (e) {
+      if ((e as HttpError).details && ((e as HttpError).details as any).code === "AI_CONSENT_REQUIRED") setAiOk(false);
       setErr((e as Error).message);
     } finally {
       setBusy("");
       if (fileRef.current) fileRef.current.value = "";
     }
+  }
+
+  function scanClick() {
+    if (scanAvailable && !aiOk && !attachOnly) return setAskAi(true);
+    fileRef.current?.click();
+  }
+  function answerAi(yes: boolean) {
+    setAskAi(false);
+    if (yes) {
+      setAiOk(true);
+      consentSaved.current = api("/auth/consent", { body: { ai_scan: true } }).catch((e) => {
+        setAiOk(false);
+        setErr((e as Error).message);
+      });
+    } else setAttachOnly(true);
+    fileRef.current?.click(); // still inside the click: the browser allows opening the file picker
   }
 
   async function save() {
@@ -230,14 +256,14 @@ export function ExternalApptModal({ open, edit, suggest, linkedClinics, scanAvai
         {!edit && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-slate-300 p-3">
             <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onPhoto(e.target.files?.[0])} />
-            <Button variant="secondary" icon="camera" loading={busy === "upload" || busy === "scan"} onClick={() => fileRef.current?.click()}>
-              {busy === "scan" ? "กำลังอ่านใบนัด…" : busy === "upload" ? "กำลังอัปโหลด…" : scanAvailable ? "สแกนใบนัด" : "แนบรูปใบนัด"}
+            <Button variant="secondary" icon="camera" loading={busy === "upload" || busy === "scan"} onClick={scanClick}>
+              {busy === "scan" ? "กำลังอ่านใบนัด…" : busy === "upload" ? "กำลังอัปโหลด…" : scanAvailable && !attachOnly ? "สแกนใบนัด" : "แนบรูปใบนัด"}
             </Button>
-            {scanAvailable ? (
+            {scanAvailable && !attachOnly ? (
               <p className="min-w-0 flex-1 text-xs text-slate-500">ถ่ายหรือเลือกรูปใบนัด ระบบจะอ่านแล้วกรอกให้ (รูปถูกส่งให้ AI ของ {scanProvider === "gemini" ? "Google (Gemini)" : "Anthropic (Claude)"} อ่าน) — ตรวจข้อมูลก่อนบันทึกทุกครั้ง</p>
             ) : (
               <p className="min-w-0 flex-1 text-xs text-slate-500">
-                <span className="font-medium text-amber-700">ระบบอ่านใบนัดอัตโนมัติยังไม่เปิดใช้งาน</span> — กรุณากรอกข้อมูลเอง รูปที่แนบจะเก็บไว้ดูภายหลัง
+                <span className="font-medium text-amber-700">{attachOnly ? "ไม่ส่งรูปให้ AI อ่าน" : "ระบบอ่านใบนัดอัตโนมัติยังไม่เปิดใช้งาน"}</span> — กรุณากรอกข้อมูลเอง รูปที่แนบจะเก็บไว้ดูภายหลัง
               </p>
             )}
             {slipId && (
@@ -246,6 +272,7 @@ export function ExternalApptModal({ open, edit, suggest, linkedClinics, scanAvai
             )}
           </div>
         )}
+        {askAi && <AiScanConsent provider={scanProvider} onAnswer={answerAi} />}
         {step && <p className="text-sm font-medium text-teal-700">ใบนัดที่ {step.i} จาก {step.n}</p>}
         <ErrorBox error={err} />
 

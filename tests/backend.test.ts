@@ -205,7 +205,7 @@ test("EXTRA owner can only read their own pets", async () => {
 
 test("AUTH register: send OTP → verify OTP (wrong code counted) → register with the ticket → OWNER account", async () => {
   const email = `reg${Date.now()}@example.com`;
-  const profile = { full_name: "สมัคร ใหม่", phone: "081-234-5678", password: "Secret123" };
+  const profile = { full_name: "สมัคร ใหม่", phone: "081-234-5678", password: "Secret123", accept_privacy: true };
 
   const sent = await call("POST", "/auth/register/send-otp", undefined, { email });
   assert.equal(sent.status, 200, JSON.stringify(sent.body));
@@ -231,8 +231,15 @@ test("AUTH register: send OTP → verify OTP (wrong code counted) → register w
 
   const ticket = ok.body.verification_token as string;
   assert.equal((await call("POST", "/auth/register", undefined, { ...profile, password: "short", verification_token: ticket })).status, 400);
+  const noConsent = await call("POST", "/auth/register", undefined, { ...profile, accept_privacy: false, verification_token: ticket });
+  assert.equal(noConsent.status, 400, "the privacy notice must be accepted");
+  assert.equal(noConsent.body.details?.code, "PRIVACY_REQUIRED");
   const reg = await call("POST", "/auth/register", undefined, { ...profile, verification_token: ticket });
   assert.equal(reg.status, 200, JSON.stringify(reg.body));
+  const pv = await db.query(`SELECT u.privacy_version, (SELECT count(*)::int FROM consent_events e WHERE e.user_id = u.user_id AND e.kind = 'privacy' AND e.granted) AS events
+                               FROM users u WHERE u.email = $1`, [email]);
+  assert.ok(pv.rows[0].privacy_version, "accepted version recorded");
+  assert.equal(pv.rows[0].events, 1, "consent kept as evidence");
   assert.deepEqual(reg.body.user.roles, ["OWNER"]);
   assert.equal(reg.body.user.email, email, "e-mail comes from the verified ticket");
   assert.equal(reg.body.user.owner_id, null, "the account belongs to no clinic until one links it");
@@ -254,6 +261,7 @@ async function newAccount(prefix: string, password = "Secret123") {
     phone: "084-444-5555",
     password,
     verification_token: v.body.verification_token,
+    accept_privacy: true,
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   return { email, session: r.body };
@@ -399,9 +407,12 @@ test("CLINIC sign-up → locked until licences pass the Gatekeeper → active; d
   const reg = await call("POST", "/auth/register/clinic", undefined, {
     verification_token: ok.body.verification_token,
     clinic: { name, clinic_type: "no_overnight", phone: "053-000-000", address: "9/9 ต.สุเทพ อ.เมือง", province: "เชียงใหม่" },
-    full_name: "ผู้จัดการ ทดสอบ", phone: "081-111-2222", password: "Secret123",
+    full_name: "ผู้จัดการ ทดสอบ", phone: "081-111-2222", password: "Secret123", accept_privacy: true,
   });
   assert.equal(reg.status, 200, JSON.stringify(reg.body));
+  const dpa = await db.query(`SELECT c.dpa_version, c.dpa_accepted_by, u.user_id, u.privacy_version FROM users u JOIN clinics c USING (clinic_id) WHERE u.email = $1`, [email]);
+  assert.ok(dpa.rows[0].dpa_version && dpa.rows[0].privacy_version, "manager accepted the notice and the clinic the processor terms");
+  assert.equal(dpa.rows[0].dpa_accepted_by, dpa.rows[0].user_id);
   assert.deepEqual(reg.body.user.roles, ["MANAGER"]);
   const mgr = reg.body.access_token as string;
   const clinicId = (await db.query(`SELECT clinic_id, status FROM users JOIN clinics USING (clinic_id) WHERE users.email = $1`, [email])).rows[0];
@@ -1446,4 +1457,44 @@ test("OWNER PETS a declined suggestion: dismiss is remembered; staff cannot use 
   assert.equal((await call("GET", "/portal/pets", own)).body.groups.length, 1);
   assert.equal((await call("GET", "/portal/pets", recep)).status, 403);
   assert.equal((await call("GET", `/portal/pets/${pk}`, vet)).status, 403);
+});
+
+test("PDPA consent: accounts from before the notice are asked first; AI slip reading needs its own consent, can be withdrawn", async () => {
+  const { email } = await newAccount("pdpa");
+  const own = await call("POST", "/auth/login", undefined, { email, password: "Secret123" }).then((r) => r.body.access_token as string);
+  assert.equal((await call("GET", "/auth/me", own)).body.privacy_ok, true, "accepted at sign-up");
+
+  // an account from before the notice (or after it changed) → privacy_ok false until accepted
+  await db.query(`UPDATE users SET privacy_version = NULL WHERE email = $1`, [email]);
+  const me = (await call("GET", "/auth/me", own)).body;
+  assert.equal(me.privacy_ok, false);
+  assert.equal(me.ai_scan_consent, false);
+  assert.equal((await call("POST", "/auth/consent", own, { privacy: false })).status, 400);
+  assert.equal((await call("POST", "/auth/consent", own, {})).status, 400);
+  const ok = await call("POST", "/auth/consent", own, { privacy: true });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.equal(ok.body.privacy_ok, true);
+
+  // AI slip reading: refused without consent (when the scan is set up), consent and withdrawal are recorded
+  const sharp = (await import("sharp")).default;
+  const jpg = await sharp({ create: { width: 300, height: 200, channels: 3, background: "#ffffff" } }).jpeg().toBuffer();
+  const fd = new FormData();
+  fd.set("file", new Blob([new Uint8Array(jpg)]), "slip.jpg");
+  const up = await fetch(`${BASE}/portal/external-slips`, { method: "POST", headers: auth(own), body: fd }).then(async (r) => ({ status: r.status, body: await r.json() }));
+  assert.equal(up.status, 201, JSON.stringify(up.body));
+  const scan = await call("POST", `/portal/external-slips/${up.body.slip_id}/scan`, own, {});
+  const available = (await call("GET", "/portal/appointments", own)).body.scan_available;
+  if (available) {
+    assert.equal(scan.status, 403, "no consent → the photo is not sent");
+    assert.equal(scan.body.details?.code, "AI_CONSENT_REQUIRED");
+  } else assert.equal(scan.status, 503);
+  assert.equal((await call("POST", "/auth/consent", own, { ai_scan: "yes" })).status, 400);
+  assert.equal((await call("POST", "/auth/consent", own, { ai_scan: true })).body.ai_scan_consent, true);
+  assert.equal((await call("POST", "/auth/consent", own, { ai_scan: false })).body.ai_scan_consent, false);
+  const ev = await db.query(`SELECT kind, granted FROM consent_events e JOIN users u USING (user_id) WHERE u.email = $1 ORDER BY event_id`, [email]);
+  assert.deepEqual(ev.rows.map((r: any) => `${r.kind}:${r.granted}`), ["privacy:true", "privacy:true", "ai_scan:true", "ai_scan:false"]);
+
+  // staff accounts accept the notice too, but AI slip consent is for pet owners only
+  assert.equal((await call("POST", "/auth/consent", vet, { ai_scan: true })).status, 403);
+  assert.equal((await call("GET", "/auth/consent", vet)).status, 200);
 });

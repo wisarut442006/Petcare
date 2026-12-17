@@ -5,6 +5,7 @@ import { ApiError as GeminiApiError, GoogleGenAI, ThinkingLevel } from "@google/
 import { z } from "zod";
 import { ApiError, notFound } from "../api";
 import { queryOne, runOutsideClinic } from "../db";
+import { assertAiScanConsent } from "./consent";
 import { getSlip, slipScanProvider } from "./externalClinics";
 
 // Reads a photo of an outside clinic's appointment slip with an AI model (vision + structured output)
@@ -186,6 +187,7 @@ export async function scanSlip(userId: number, slipId: number): Promise<{ slips:
   if (!provider) throw new ApiError(503, "ระบบสแกนใบนัดยังไม่เปิดใช้งาน — กรอกข้อมูลเองได้ตามปกติ");
   const slip = await getSlip(userId, slipId);
   if (!slip) throw notFound("ไม่พบรูปใบนัด");
+  await assertAiScanConsent(userId); // the photo leaves the system (to the AI provider, abroad) only with consent
 
   const jpeg = Buffer.from(slip.data);
   const parsed = provider === "gemini" ? await readWithGemini(jpeg) : await readWithClaude(jpeg);

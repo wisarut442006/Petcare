@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { ApiError, badRequest, body, conflict, oneOf, optStr, publicRoute, reqPassword, reqPhone, reqStr } from "@/lib/api";
 import { EMAIL_TICKET_COOKIE, readCookie, verifyEmailTicket } from "@/lib/auth";
 import { withTransaction } from "@/lib/db";
+import { acceptClinicDpaTx, acceptPrivacyTx, requirePrivacyAccepted } from "@/lib/services/consent";
 import { issueSession, loadAuthUser } from "@/lib/services/session";
 
 /**
@@ -12,7 +13,7 @@ import { issueSession, loadAuthUser } from "@/lib/services/session";
  * body: { clinic: { name, clinic_type, phone, address, province }, full_name, phone, password }
  */
 export const POST = publicRoute(async ({ req }) => {
-  const b = await body<{ clinic?: Record<string, unknown>; full_name?: unknown; phone?: unknown; password?: unknown; verification_token?: unknown }>(req);
+  const b = await body<{ clinic?: Record<string, unknown>; full_name?: unknown; phone?: unknown; password?: unknown; verification_token?: unknown; accept_privacy?: unknown }>(req);
   const token = typeof b.verification_token === "string" ? b.verification_token : readCookie(req, EMAIL_TICKET_COOKIE);
   const email = await verifyEmailTicket(token);
   if (!email) throw new ApiError(401, "กรุณายืนยันอีเมลด้วยรหัส OTP ก่อน (หรือการยืนยันหมดอายุแล้ว)");
@@ -27,6 +28,8 @@ export const POST = publicRoute(async ({ req }) => {
   const fullName = reqStr(b.full_name, "ชื่อ-นามสกุลผู้จัดการ");
   const phone = reqPhone(b.phone);
   const passwordHash = await bcrypt.hash(reqPassword(b.password), 10);
+  // the manager accepts the privacy notice for themselves and the data-processor terms for the clinic
+  requirePrivacyAccepted(b);
 
   // runs outside any clinic context (public): clinic_id is set explicitly
   const userId = await withTransaction(async (t) => {
@@ -44,6 +47,8 @@ export const POST = publicRoute(async ({ req }) => {
       [clinicId, email, passwordHash, fullName, optStr(phone)],
     );
     await t.query(`INSERT INTO user_roles (user_id, role_id) SELECT $1, role_id FROM roles WHERE code = 'MANAGER'`, [u.rows[0].user_id]);
+    await acceptPrivacyTx(t, u.rows[0].user_id);
+    await acceptClinicDpaTx(t, clinicId, u.rows[0].user_id);
     return u.rows[0].user_id;
   });
 
