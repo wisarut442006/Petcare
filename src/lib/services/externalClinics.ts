@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { ApiError, badRequest, notFound, oneOf, optStr, reqDate, reqStr } from "../api";
 import { query, queryOne, runAsClinic, runOutsideClinic } from "../db";
 import { notifyUser } from "./notifications";
+import { assertOwnPetKey, parsePetKey } from "./ownerPets";
 import { ownerLinks } from "./session";
 
 // Appointments and vaccines at clinics OUTSIDE the system, recorded by the pet owner
@@ -34,6 +35,11 @@ function optTime(v: unknown): string | null {
 function optSpecies(v: unknown) {
   return v === null || v === undefined || v === "" ? null : oneOf(v, SPECIES, "ชนิดสัตว์");
 }
+const optPetKey = (v: unknown) => (v === null || v === undefined || v === "" ? null : parsePetKey(v));
+/** A pet the record is tied to must be one of the owner's own. */
+async function checkPetKey(userId: number, key: string | null) {
+  if (key) await assertOwnPetKey(userId, key);
+}
 function vaccineList(v: unknown): string[] {
   if (v === null || v === undefined) return [];
   if (!Array.isArray(v)) throw badRequest("รายการวัคซีนไม่ถูกต้อง");
@@ -53,6 +59,7 @@ export type ExternalInput = {
   clinic_phone: string | null;
   clinic_hn: string | null;
   pet_name: string;
+  pet_key: string | null; // which of the owner's pets (p<pet_id> | h<home_pet_id>), when they picked one
   species: string | null;
   appointment_date: string;
   appointment_time: string | null;
@@ -70,6 +77,7 @@ export function parseExternal(b: Record<string, unknown>): ExternalInput {
     clinic_phone: clip(b.clinic_phone, 30, "เบอร์โทรคลินิก"),
     clinic_hn: clip(b.clinic_hn, 50, "HN"),
     pet_name: reqClip(b.pet_name, 100, "ชื่อสัตว์เลี้ยง"),
+    pet_key: optPetKey(b.pet_key),
     species: optSpecies(b.species),
     appointment_date: realDate(b.appointment_date, "วันที่นัด"),
     appointment_time: optTime(b.appointment_time),
@@ -80,7 +88,7 @@ export function parseExternal(b: Record<string, unknown>): ExternalInput {
   };
 }
 
-const APPT_COLS = `e.ext_appt_id, e.clinic_name, e.clinic_phone, e.clinic_hn, e.pet_name, e.species, e.appointment_date,
+const APPT_COLS = `e.ext_appt_id, e.clinic_name, e.clinic_phone, e.clinic_hn, e.pet_name, e.pet_key, e.species, e.appointment_date,
   to_char(e.appointment_time, 'HH24:MI') AS appointment_time, e.type, e.vaccines, e.note, e.status, e.slip_id, e.created_at,
   ((e.appointment_date + COALESCE(e.appointment_time, '00:00'::time)) AT TIME ZONE 'Asia/Bangkok') AS appointment_at`;
 
@@ -101,11 +109,12 @@ export function getExternalAppointment(userId: number, id: number) {
 
 export async function createExternalAppointment(userId: number, x: ExternalInput) {
   await assertOwnSlip(userId, x.slip_id);
+  await checkPetKey(userId, x.pet_key);
   const row = await outside(() =>
     queryOne<{ ext_appt_id: number }>(
-      `INSERT INTO external_appointments (user_id, clinic_name, clinic_phone, clinic_hn, pet_name, species, appointment_date, appointment_time, type, vaccines, note, slip_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING ext_appt_id`,
-      [userId, x.clinic_name, x.clinic_phone, x.clinic_hn, x.pet_name, x.species, x.appointment_date, x.appointment_time, x.type, x.vaccines, x.note, x.slip_id],
+      `INSERT INTO external_appointments (user_id, clinic_name, clinic_phone, clinic_hn, pet_name, species, appointment_date, appointment_time, type, vaccines, note, slip_id, pet_key)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING ext_appt_id`,
+      [userId, x.clinic_name, x.clinic_phone, x.clinic_hn, x.pet_name, x.species, x.appointment_date, x.appointment_time, x.type, x.vaccines, x.note, x.slip_id, x.pet_key],
     ),
   );
   return getExternalAppointment(userId, row!.ext_appt_id);
@@ -114,6 +123,7 @@ export async function createExternalAppointment(userId: number, x: ExternalInput
 /** Full replace of the editable fields; a changed date or time re-arms the reminder and the follow-up. */
 export async function updateExternalAppointment(userId: number, id: number, x: ExternalInput & { status?: string }) {
   await assertOwnSlip(userId, x.slip_id);
+  await checkPetKey(userId, x.pet_key);
   const status = x.status === undefined ? null : oneOf(x.status, EXT_STATUS, "สถานะ");
   const row = await outside(() =>
     queryOne(
@@ -121,9 +131,9 @@ export async function updateExternalAppointment(userId: number, id: number, x: E
               reminded_at = CASE WHEN appointment_date IS DISTINCT FROM $8::date OR appointment_time IS DISTINCT FROM $9::time THEN NULL ELSE reminded_at END,
               followup_asked_at = CASE WHEN appointment_date IS DISTINCT FROM $8::date THEN NULL ELSE followup_asked_at END,
               appointment_date = $8, appointment_time = $9, type = $10, vaccines = $11, note = $12, slip_id = $13,
-              status = COALESCE($14, status), updated_at = now()
+              status = COALESCE($14, status), pet_key = $15, updated_at = now()
         WHERE ext_appt_id = $1 AND user_id = $2 RETURNING ext_appt_id`,
-      [id, userId, x.clinic_name, x.clinic_phone, x.clinic_hn, x.pet_name, x.species, x.appointment_date, x.appointment_time, x.type, x.vaccines, x.note, x.slip_id, status],
+      [id, userId, x.clinic_name, x.clinic_phone, x.clinic_hn, x.pet_name, x.species, x.appointment_date, x.appointment_time, x.type, x.vaccines, x.note, x.slip_id, status, x.pet_key],
     ),
   );
   if (!row) throw notFound("ไม่พบนัดหมาย");
@@ -179,9 +189,9 @@ export async function recordOutcome(userId: number, id: number, b: Record<string
     for (const r of rows)
       saved.push(
         await queryOne(
-          `INSERT INTO external_vaccinations (user_id, ext_appt_id, clinic_name, pet_name, species, vaccine_name, vaccinated_at, next_due_date)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-          [userId, id, appt.clinic_name, appt.pet_name, appt.species, r.name, at, r.next],
+          `INSERT INTO external_vaccinations (user_id, ext_appt_id, clinic_name, pet_name, species, vaccine_name, vaccinated_at, next_due_date, pet_key)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+          [userId, id, appt.clinic_name, appt.pet_name, appt.species, r.name, at, r.next, appt.pet_key],
         ),
       );
     return { status: "done", vaccinations: saved };
@@ -199,12 +209,14 @@ export async function createExternalVaccination(userId: number, b: Record<string
   const at = realDate(b.vaccinated_at, "วันที่ฉีด");
   const next = b.next_due_date ? realDate(b.next_due_date, "กำหนดเข็มถัดไป") : null;
   if (next && next <= at) throw badRequest("กำหนดเข็มถัดไปต้องหลังวันที่ฉีด");
+  const petKey = optPetKey(b.pet_key);
+  await checkPetKey(userId, petKey);
   return outside(() =>
     queryOne(
-      `INSERT INTO external_vaccinations (user_id, clinic_name, pet_name, species, vaccine_name, vaccinated_at, next_due_date, note)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+      `INSERT INTO external_vaccinations (user_id, clinic_name, pet_name, species, vaccine_name, vaccinated_at, next_due_date, note, pet_key)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
       [userId, reqClip(b.clinic_name, 150, "ชื่อคลินิก"), reqClip(b.pet_name, 100, "ชื่อสัตว์เลี้ยง"), optSpecies(b.species),
-        reqClip(b.vaccine_name, 150, "ชื่อวัคซีน"), at, next, clip(b.note, 1000, "หมายเหตุ")],
+        reqClip(b.vaccine_name, 150, "ชื่อวัคซีน"), at, next, clip(b.note, 1000, "หมายเหตุ"), petKey],
     ),
   );
 }
@@ -307,6 +319,7 @@ export async function unifiedAppointments(userId: number) {
       clinic_phone: e.clinic_phone,
       clinic_hn: e.clinic_hn,
       pet_name: e.pet_name,
+      pet_key: e.pet_key,
       species: e.species,
       appointment_at: e.appointment_at,
       appointment_date: e.appointment_date,

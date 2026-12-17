@@ -183,6 +183,8 @@ function NotLinked({ email }: { email: string }) {
             ระหว่างนี้บันทึกนัดหรือวัคซีนจาก<b>คลินิกภายนอก</b>เองได้ที่{" "}
             <Link href="/portal/appointments" className="font-medium text-teal-700 hover:underline">นัดหมาย</Link> และ{" "}
             <Link href="/portal/history" className="font-medium text-teal-700 hover:underline">ประวัติการรักษา</Link>
+            {" "}และเพิ่มสัตว์เลี้ยงของคุณเองได้ที่{" "}
+            <Link href="/portal/pets" className="font-medium text-teal-700 hover:underline">สัตว์เลี้ยงของฉัน</Link>
           </p>
         </div>
       </div>

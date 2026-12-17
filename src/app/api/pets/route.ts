@@ -1,5 +1,6 @@
 import { body, reqInt, route } from "@/lib/api";
 import { query, queryOne } from "@/lib/db";
+import { notifyPetMatches } from "@/lib/services/ownerPets";
 import { petFields } from "@/lib/services/pets";
 
 // GET /api/pets?q=&owner_id= — search pets
@@ -27,11 +28,16 @@ export const POST = route(
     const b = await body(req);
     const ownerId = reqInt(b.owner_id, "owner_id");
     const f = petFields(b);
-    return queryOne(
+    const pet = await queryOne(
       `INSERT INTO pets (owner_id, name, species, breed, sex, neutered, birth_date, weight_kg, color, microchip, allergies, notes)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
       [ownerId, f.name, f.species, f.breed, f.sex, f.neutered, f.birth_date, f.weight_kg, f.color, f.microchip, f.allergies, f.notes],
     );
+    // owner has an app account → THE OWNER is asked (in the app) whether a same-name pet they already
+    // have is the same animal. The response to the clinic is the same either way.
+    const acc = await queryOne<{ user_id: number | null }>(`SELECT user_id FROM owners WHERE owner_id = $1`, [ownerId]);
+    if (pet && acc?.user_id) await notifyPetMatches(acc.user_id, [`p${pet.pet_id}`]);
+    return pet;
   },
   { status: 201 },
 );

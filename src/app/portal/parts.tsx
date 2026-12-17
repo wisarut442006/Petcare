@@ -162,4 +162,5 @@ export const NOTIF_STYLE: Record<string, { icon: string; cls: string }> = {
   referral_received: { icon: "arrowRight", cls: "bg-sky-100 text-sky-700" },
   referral_accepted: { icon: "check", cls: "bg-emerald-100 text-emerald-700" },
   referral_rejected: { icon: "x", cls: "bg-rose-100 text-rose-700" },
+  pet_match: { icon: "paw", cls: "bg-sky-100 text-sky-700" },
 };

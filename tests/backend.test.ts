@@ -15,10 +15,19 @@ if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const BASE = (process.env.BASE_URL ?? process.env.APP_URL ?? "http://localhost:3000") + "/api";
 
 type Res = { status: number; body: any };
+/**
+ * Auth headers. The demo owner (owner@vet.local) is linked to two clinics, and a session looks at one of
+ * them: requests with that token are pinned to the reception's clinic (X-Clinic-Id, as the portal does),
+ * so "your pet" / "not your pet" checks run against the clinic the test data is created in.
+ */
+const auth = (token?: string): Record<string, string> => ({
+  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  ...(token && token === owner && ownerClinic ? { "X-Clinic-Id": String(ownerClinic) } : {}),
+});
 async function call(method: string, path: string, token?: string, payload?: unknown): Promise<Res> {
   const r = await fetch(BASE + path, {
     method,
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { "Content-Type": "application/json", ...auth(token) },
     body: payload === undefined ? undefined : JSON.stringify(payload),
   });
   const text = await r.text();
@@ -34,6 +43,7 @@ const login = async (email: string) => (await call("POST", "/auth/login", undefi
 
 const db = new Client({ connectionString: process.env.DATABASE_URL });
 let recep: string, vet: string, owner: string;
+let ownerClinic: number | null = null;
 let amoxId: number;
 
 before(async () => {
@@ -44,6 +54,7 @@ before(async () => {
     login("owner@vet.local"),
   ]);
   amoxId = (await db.query(`SELECT medicine_id FROM medicines WHERE code = 'MED-AMX250'`)).rows[0].medicine_id;
+  ownerClinic = (await db.query(`SELECT clinic_id FROM users WHERE email = 'reception@vet.local'`)).rows[0].clinic_id;
 });
 
 /** Opens a queue ticket for a fresh pet and calls it in → IN_PROGRESS visit id */
@@ -184,9 +195,10 @@ test("EXTRA refresh token rotation: old refresh token cannot be reused", async (
 });
 
 test("EXTRA owner can only read their own pets", async () => {
+  // both in the clinic the owner's requests are pinned to (the account is linked to more than one)
   const mine = (await db.query(`SELECT p.pet_id FROM pets p JOIN owners o ON o.owner_id = p.owner_id JOIN users u ON u.user_id = o.user_id
-                                  WHERE u.email = 'owner@vet.local' LIMIT 1`)).rows[0].pet_id;
-  const other = (await db.query(`SELECT p.pet_id FROM pets p JOIN owners o ON o.owner_id = p.owner_id WHERE o.user_id IS NULL LIMIT 1`)).rows[0].pet_id;
+                                  WHERE u.email = 'owner@vet.local' AND o.clinic_id = $1 LIMIT 1`, [ownerClinic])).rows[0].pet_id;
+  const other = (await db.query(`SELECT p.pet_id FROM pets p JOIN owners o ON o.owner_id = p.owner_id WHERE o.user_id IS NULL AND o.clinic_id = $1 LIMIT 1`, [ownerClinic])).rows[0].pet_id;
   assert.equal((await call("GET", `/pets/${mine}`, owner)).status, 200);
   assert.equal((await call("GET", `/pets/${other}`, owner)).status, 403);
 });
@@ -1109,7 +1121,7 @@ test("PET PHOTO + WEIGHTS owner uploads a photo, sees clinic weights, records ho
   const put = async (tok: string, bytes: Uint8Array, name = "cat.png") => {
     const fd = new FormData();
     fd.set("file", new Blob([new Uint8Array(bytes)]), name);
-    const r = await fetch(`${BASE}/pets/${pet}/photo`, { method: "PUT", headers: { Authorization: `Bearer ${tok}` }, body: fd });
+    const r = await fetch(`${BASE}/pets/${pet}/photo`, { method: "PUT", headers: auth(tok), body: fd });
     return { status: r.status, body: await r.json() };
   };
   assert.equal((await put(own, Buffer.from("not an image"), "x.png")).status, 400);
@@ -1121,7 +1133,7 @@ test("PET PHOTO + WEIGHTS owner uploads a photo, sees clinic weights, records ho
   assert.equal(img.headers.get("content-type"), "image/webp");
   const meta = await sharp(Buffer.from(await img.arrayBuffer())).metadata();
   assert.deepEqual([meta.width, meta.height], [640, 640]);
-  assert.equal((await fetch(`${BASE}/pets/${pet}/photo`, { headers: { Authorization: `Bearer ${owner}` } })).status, 403);
+  assert.equal((await fetch(`${BASE}/pets/${pet}/photo`, { headers: auth(owner) })).status, 403);
   assert.equal((await fetch(`${BASE}/pets/${pet}/photo`, { headers: { Authorization: `Bearer ${vet}` } })).status, 200, "clinic staff see it");
   assert.equal(String((await call("GET", `/pets/${pet}`, own)).body.photo_version), String(up.body.photo_version));
   assert.ok((await call("GET", "/portal", own)).body.pets.some((p: any) => p.pet_id === pet && p.photo_version), "portal list carries the photo");
@@ -1328,4 +1340,110 @@ test("EXTERNAL CLINICS owner records outside appointments (clinic name required)
   // delete an appointment
   assert.equal((await call("DELETE", `/portal/external-appointments/${a.body.ext_appt_id}`, own)).status, 200);
   assert.equal((await call("GET", `/portal/external-appointments/${a.body.ext_appt_id}`, own)).status, 404);
+});
+
+test("OWNER PETS add a pet at home, clinic registers the same name → owner confirms, combined weights/records, unlink, privacy", async () => {
+  const { email } = await newAccount("hp");
+  const own = await call("POST", "/auth/login", undefined, { email, password: "Secret123" }).then((r) => r.body.access_token as string);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+
+  // not linked to any clinic yet: can still add a pet and weigh it
+  assert.equal((await call("POST", "/portal/pets", own, { name: "โมจิ", species: "fish" })).status, 400);
+  const h = await call("POST", "/portal/pets", own, { name: "โมจิ", species: "cat", breed: "เปอร์เซีย", sex: "female" });
+  assert.equal(h.status, 201, JSON.stringify(h.body));
+  const hk = h.body.pet.key as string;
+  assert.match(hk, /^h\d+$/);
+  assert.equal((await call("POST", `/portal/pets/${hk}/weights`, own, { weight_kg: 4.2, measured_on: today })).status, 201);
+  const dog = (await call("POST", "/portal/pets", own, { name: "โมจิ", species: "dog" })).body.pet.key;
+  assert.deepEqual((await call("GET", "/portal/pets", own)).body.suggestions, [], "same name, other species → no suggestion");
+
+  // the clinic registers the owner (same e-mail → linked) and a cat with the same name
+  const o = await call("POST", "/owners", recep, { full_name: "เจ้าของ โมจิ", phone: `08${String(Date.now()).slice(-8)}`, email });
+  assert.equal(o.body.has_portal, true);
+  const p = await call("POST", "/pets", recep, { owner_id: o.body.owner_id, name: " โมจิ", species: "cat", weight_kg: 4.5 });
+  assert.equal(p.status, 201, JSON.stringify(p.body));
+  const pk = `p${p.body.pet_id}`;
+  assert.ok(!("suggestions" in p.body) && !JSON.stringify(p.body).includes(hk), "the clinic learns nothing about the owner's pets");
+  const v = await call("POST", "/visits", recep, { pet_id: p.body.pet_id, chief_complaint: "ตรวจสุขภาพ" });
+  assert.equal((await call("PUT", `/visits/${v.body.visit_id}/triage`, recep, { weight_kg: 4.6 })).status, 200);
+
+  // the OWNER is asked (notification + suggestion), not the clinic
+  const n = await call("GET", "/notifications", own);
+  assert.ok(n.body.items.some((x: any) => x.kind === "pet_match" && x.link === "/portal/pets?match=1"), JSON.stringify(n.body.items));
+  const s = await call("GET", "/portal/pets", own);
+  assert.deepEqual(s.body.suggestions.map((x: any) => [x.a, x.b].sort()), [[hk, pk].sort()]);
+
+  // someone else cannot link, read or weigh these
+  assert.equal((await call("POST", "/portal/pet-links", owner, { keys: [hk, pk] })).status, 404);
+  assert.equal((await call("GET", `/portal/pets/${hk}`, owner)).status, 404);
+  assert.equal((await call("POST", `/portal/pets/${pk}/weights`, owner, { weight_kg: 1 })).status, 404);
+  assert.equal((await call("POST", "/portal/pet-links", own, { keys: [hk, dog] })).status, 400, "different species");
+
+  // yes → one animal: combined weights from the clinic and from home
+  const l = await call("POST", "/portal/pet-links", own, { keys: [hk, pk], via: "match" });
+  assert.equal(l.status, 200, JSON.stringify(l.body));
+  assert.deepEqual([...l.body.keys].sort(), [hk, pk].sort());
+  const after = (await call("GET", "/portal/pets", own)).body;
+  assert.equal(after.suggestions.length, 0);
+  assert.equal(after.groups.length, 2, "the cat (2 records) and the dog");
+  const w = await call("GET", `/portal/pets/${pk}/weights`, own);
+  assert.equal(w.status, 200, JSON.stringify(w.body));
+  assert.deepEqual(w.body.map((x: any) => [x.source, x.weight_kg]).sort(), [["clinic", 4.6], ["owner", 4.2]]);
+  assert.ok(w.body.some((x: any) => x.source === "clinic" && x.place !== "ที่บ้าน"));
+  // the clinic still sees only its own
+  const staff = await call("GET", `/pets/${p.body.pet_id}/weights`, vet);
+  assert.deepEqual(staff.body.map((x: any) => x.weight_kg), [4.6], "home record's weights never reach the clinic");
+  const leaked = await db.query(`SELECT count(*)::int AS n FROM pet_weights WHERE pet_id = $1`, [p.body.pet_id]);
+  assert.equal(leaked.rows[0].n, 0, "nothing copied into the clinic's tables");
+
+  // outside-clinic appointment tied to the pet shows on its page; someone else's pet cannot be named
+  const theirs = (await db.query(`SELECT p.pet_id FROM pets p JOIN owners o ON o.owner_id = p.owner_id WHERE o.user_id IS NULL LIMIT 1`)).rows[0].pet_id;
+  const extBody = { clinic_name: "รพ.สัตว์ข้างนอก", pet_name: "โมจิ", species: "cat", appointment_date: today, type: "vaccine", vaccines: ["วัคซีนรวมแมว"] };
+  assert.equal((await call("POST", "/portal/external-appointments", own, { ...extBody, pet_key: `p${theirs}` })).status, 404);
+  assert.equal((await call("POST", "/portal/external-appointments", own, { ...extBody, pet_key: "x1" })).status, 400);
+  const ea = await call("POST", "/portal/external-appointments", own, { ...extBody, pet_key: hk });
+  assert.equal(ea.status, 201, JSON.stringify(ea.body));
+  assert.equal(ea.body.pet_key, hk);
+  const ov = await call("GET", `/portal/pets/${pk}`, own);
+  assert.equal(ov.status, 200, JSON.stringify(ov.body));
+  assert.ok(ov.body.appointments.some((a: any) => a.external && a.ext_appt_id === ea.body.ext_appt_id));
+  assert.ok(ov.body.visits.some((x: any) => x.visit_id === v.body.visit_id && x.clinic_name));
+  // went → the vaccine is recorded against the same pet
+  const done = await call("POST", `/portal/external-appointments/${ea.body.ext_appt_id}/outcome`, own, { attended: true, vaccines: [{ vaccine_name: "วัคซีนรวมแมว" }] });
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  assert.equal(done.body.vaccinations[0].pet_key, hk);
+  assert.ok((await call("GET", `/portal/pets/${hk}`, own)).body.vaccinations.some((x: any) => x.external && x.vaccine_name === "วัคซีนรวมแมว"));
+
+  // only pets the owner added can be edited / deleted here
+  assert.equal((await call("PUT", `/portal/pets/${pk}`, own, { name: "x", species: "cat" })).status, 400);
+  assert.equal((await call("PUT", `/portal/pets/${hk}`, own, { name: "โมจิจัง", species: "cat" })).body.name, "โมจิจัง");
+
+  // not the same after all → separate, and not suggested again
+  assert.equal((await call("DELETE", `/portal/pet-links/${pk}`, own)).status, 200);
+  const split = (await call("GET", "/portal/pets", own)).body;
+  assert.equal(split.groups.length, 3);
+  await call("PUT", `/portal/pets/${hk}`, own, { name: "โมจิ", species: "cat" });
+  assert.equal((await call("GET", "/portal/pets", own)).body.suggestions.length, 0, "turned down → not asked again");
+
+  // deleting the home pet keeps the outside record, untied
+  assert.equal((await call("DELETE", `/portal/pets/${hk}`, own)).status, 200);
+  assert.equal((await call("GET", `/portal/external-appointments/${ea.body.ext_appt_id}`, own)).body.pet_key, null);
+  assert.equal((await call("GET", `/portal/pets/${hk}`, own)).status, 404);
+});
+
+test("OWNER PETS a declined suggestion: dismiss is remembered; staff cannot use the owner routes", async () => {
+  const { email } = await newAccount("hd");
+  const own = await call("POST", "/auth/login", undefined, { email, password: "Secret123" }).then((r) => r.body.access_token as string);
+  const h = (await call("POST", "/portal/pets", own, { name: "ข้าวตู", species: "dog" })).body.pet.key;
+  const o = await call("POST", "/owners", recep, { full_name: "เจ้าของ ข้าวตู", phone: `08${String(Date.now()).slice(-8)}`, email });
+  const p = await call("POST", "/pets", recep, { owner_id: o.body.owner_id, name: "ข้าวตู", species: "dog" });
+  const pk = `p${p.body.pet_id}`;
+  assert.equal((await call("GET", "/portal/pets", own)).body.suggestions.length, 1);
+  assert.equal((await call("POST", "/portal/pet-links/dismiss", own, { a: h, b: pk })).status, 200);
+  assert.equal((await call("GET", "/portal/pets", own)).body.suggestions.length, 0);
+  // the owner can still link them by hand later
+  assert.equal((await call("POST", "/portal/pet-links", own, { keys: [pk, h] })).status, 200);
+  assert.equal((await call("GET", "/portal/pets", own)).body.groups.length, 1);
+  assert.equal((await call("GET", "/portal/pets", recep)).status, 403);
+  assert.equal((await call("GET", `/portal/pets/${pk}`, vet)).status, 403);
 });
