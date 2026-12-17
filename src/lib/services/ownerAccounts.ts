@@ -1,6 +1,7 @@
 import "server-only";
 import { ApiError, conflict, notFound } from "../api";
-import { queryOne, runOutsideClinic } from "../db";
+import { query, queryOne, runOutsideClinic } from "../db";
+import { notifyPetMatches } from "./ownerPets";
 import { findOwnerAccount, type OwnerAccount } from "./session";
 
 // Linking a clinic's owners record to a pet-owner app account (accounts belong to no clinic).
@@ -20,6 +21,9 @@ async function link(ownerId: number, acc: OwnerAccount) {
   const other = await queryOne<{ hn: string }>(`SELECT hn FROM owners WHERE user_id = $1`, [acc.user_id]);
   if (other) throw conflict(`บัญชีนี้ผูกกับทะเบียน ${other.hn} ของคลินิกนี้อยู่แล้ว`);
   await queryOne(`UPDATE owners SET user_id = $2 WHERE owner_id = $1`, [ownerId, acc.user_id]);
+  // the owner (never the clinic) is asked whether same-name pets they already have are the same animal
+  const pets = await query<{ pet_id: number }>(`SELECT pet_id FROM pets WHERE owner_id = $1`, [ownerId]);
+  if (pets.length) await notifyPetMatches(acc.user_id, pets.map((p) => `p${p.pet_id}`));
 }
 
 /**

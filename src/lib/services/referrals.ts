@@ -4,6 +4,7 @@ import { ApiError, badRequest, conflict, notFound } from "../api";
 import type { AuthUser } from "../auth";
 import { query, queryOne, runAsClinic, runOutsideClinic, withTransaction } from "../db";
 import { notifyClinic, notifyUser } from "./notifications";
+import { linkReferral } from "./ownerPets";
 
 // ใบส่งตัว / ย้ายประวัติ — see db/migrations/007_referrals_notifications.sql for the model.
 // Referrals span clinics, so every query here runs outside the clinic context and filters by
@@ -435,6 +436,8 @@ export async function acceptReferral(id: number, clinicId: number, userId: numbe
   );
   if (!ok) throw conflict("ใบส่งตัวนี้ดำเนินการไปแล้ว");
   await logEvent(id, "accepted", { clinicId, userId }, { pet_id: petId, created: target.createNew });
+  // the owner's app shows both records as one animal (owner's view only; nothing goes to either clinic)
+  await linkReferral(r.source_pet_id, petId);
   if (r.owner_user_id)
     await notifyUser(r.owner_user_id, {
       kind: "referral_accepted",

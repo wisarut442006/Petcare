@@ -1,8 +1,9 @@
 "use client";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { Badge, Button, cx, ErrorBox, Field, Input, Modal, Select, Textarea, useToast } from "@/components/ui";
 import { api, APPT_TYPE, bkkDate, fmtDate, SPECIES_LABEL } from "@/lib/client";
+import { PetPicker, type PetChoice } from "./petGroups";
 
 // Outside-clinic appointments and vaccines, recorded by the owner (never seen by any clinic).
 
@@ -53,6 +54,7 @@ type Form = {
   clinic_phone: string;
   clinic_hn: string;
   pet_name: string;
+  pet_key: string | null;
   species: string;
   appointment_date: string;
   appointment_time: string;
@@ -60,7 +62,7 @@ type Form = {
   vaccines: string[];
   note: string;
 };
-const EMPTY: Form = { clinic_name: "", clinic_phone: "", clinic_hn: "", pet_name: "", species: "", appointment_date: bkkDate(1), appointment_time: "", type: "vaccine", vaccines: [], note: "" };
+const EMPTY: Form = { clinic_name: "", clinic_phone: "", clinic_hn: "", pet_name: "", pet_key: null, species: "", appointment_date: bkkDate(1), appointment_time: "", type: "vaccine", vaccines: [], note: "" };
 
 function fromItem(a: any): Form {
   return {
@@ -68,6 +70,7 @@ function fromItem(a: any): Form {
     clinic_phone: a.clinic_phone ?? "",
     clinic_hn: a.clinic_hn ?? "",
     pet_name: a.pet_name ?? "",
+    pet_key: a.pet_key ?? null,
     species: a.species ?? "",
     appointment_date: a.appointment_date ?? "",
     appointment_time: a.appointment_time ?? "",
@@ -82,6 +85,7 @@ function fromScan(s: any, keep: Form): Form {
     clinic_phone: s.clinic_phone ?? keep.clinic_phone,
     clinic_hn: s.clinic_hn ?? "",
     pet_name: s.pet_name ?? "",
+    pet_key: null, // matched to one of the owner's pets by the pet field
     species: s.species ?? "",
     appointment_date: s.appointment_date ?? "",
     appointment_time: s.appointment_time ?? "",
@@ -134,6 +138,10 @@ export function ExternalApptModal({ open, edit, suggest, linkedClinics, scanAvai
     setF((x) => ({ ...x, [k]: v }));
     setUnsure((u) => u.filter((x) => x !== k));
   };
+  const setPet = useCallback((v: PetChoice) => {
+    setF((x) => ({ ...x, ...v, species: v.species || x.species }));
+    setUnsure((u) => u.filter((x) => x !== "pet_name" && (x !== "species" || !v.species)));
+  }, []);
   const mark = (k: string) => (unsure.includes(k) ? "ring-2 ring-amber-400 bg-amber-50" : "");
   const hint = (k: string) => (unsure.includes(k) ? "อ่านจากรูปไม่ชัด — กรุณาตรวจอีกครั้ง" : undefined);
   const matchLinked = f.clinic_name.trim().length >= 3 && linkedClinics.find((c) => norm(c.clinic_name) && norm(f.clinic_name) && (norm(c.clinic_name).includes(norm(f.clinic_name)) || norm(f.clinic_name).includes(norm(c.clinic_name))));
@@ -263,15 +271,8 @@ export function ExternalApptModal({ open, edit, suggest, linkedClinics, scanAvai
           <Field label="HN ที่คลินิกนั้น" hint={hint("clinic_hn") ?? "ใช้จับคู่สัตว์เลี้ยงเมื่อสแกนใบนัดครั้งต่อไป"}>
             <Input value={f.clinic_hn} className={mark("clinic_hn")} onChange={(e) => set("clinic_hn", e.target.value)} />
           </Field>
-          <Field label="สัตว์เลี้ยง *" hint={hint("pet_name")}>
-            <Input list="ext-pets" value={f.pet_name} className={mark("pet_name")}
-              onChange={(e) => {
-                const v = e.target.value;
-                set("pet_name", v);
-                const known = suggest.pets.find((p) => p.name === v);
-                if (known?.species) set("species", known.species);
-              }} />
-            <datalist id="ext-pets">{suggest.pets.map((p) => <option key={`${p.name}|${p.species}`} value={p.name} />)}</datalist>
+          <Field label="สัตว์เลี้ยง *" hint={hint("pet_name") ?? (f.pet_key ? undefined : f.pet_name ? "ยังไม่ได้ผูกกับสัตว์เลี้ยงในบัญชี — เลือกจากรายการเพื่อให้นัดนี้ไปอยู่ในหน้าของตัวนั้น" : undefined)}>
+            <PetPicker value={{ pet_key: f.pet_key, pet_name: f.pet_name, species: f.species }} onChange={setPet} extraNames={suggest.pets} className={mark("pet_name")} />
           </Field>
           <Field label="ชนิดสัตว์" hint={hint("species")}>
             <Select value={f.species} className={mark("species")} onChange={(e) => set("species", e.target.value)}>
@@ -392,10 +393,11 @@ export function OutcomeModal({ appt, onClose, onDone }: { appt: any | null; onCl
 /** A vaccine given at an outside clinic, added directly to the owner's history (e.g. from an old vaccine book). */
 export function ExternalVaccineModal({ open, suggest, onClose, onSaved }: { open: boolean; suggest: Suggest; onClose: () => void; onSaved: () => void }) {
   const toast = useToast();
-  const blank = { clinic_name: "", pet_name: "", species: "", vaccine_name: "", vaccinated_at: bkkDate(), next_due_date: "", note: "" };
+  const blank = { clinic_name: "", pet_name: "", pet_key: null as string | null, species: "", vaccine_name: "", vaccinated_at: bkkDate(), next_due_date: "", note: "" };
   const [f, setF] = useState(blank);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const setPet = useCallback((v: PetChoice) => setF((x) => ({ ...x, ...v, species: v.species || x.species })), []);
   async function save() {
     setBusy(true);
     setErr(null);
@@ -421,11 +423,8 @@ export function ExternalVaccineModal({ open, suggest, onClose, onSaved }: { open
           <datalist id="ext-clinics-v">{suggest.clinics.map((c) => <option key={c.clinic_name} value={c.clinic_name} />)}</datalist>
         </Field>
         <Field label="สัตว์เลี้ยง *">
-          <Input list="ext-pets-v" value={f.pet_name} onChange={(e) => {
-            const known = suggest.pets.find((p) => p.name === e.target.value);
-            setF({ ...f, pet_name: e.target.value, species: known?.species ?? f.species });
-          }} />
-          <datalist id="ext-pets-v">{suggest.pets.map((p) => <option key={`${p.name}|${p.species}`} value={p.name} />)}</datalist>
+          <PetPicker value={{ pet_key: f.pet_key, pet_name: f.pet_name, species: f.species }} extraNames={suggest.pets}
+            onChange={setPet} />
         </Field>
         <Field label="ชนิดสัตว์">
           <Select value={f.species} onChange={(e) => setF({ ...f, species: e.target.value })}>

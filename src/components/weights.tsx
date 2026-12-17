@@ -12,7 +12,18 @@ export type WeightPoint = {
   note: string | null;
   weight_id: number | null;
   mine: boolean;
+  /** combined view (pet-owner portal): where the point is from — a clinic's name or "ที่บ้าน" — and its record */
+  place?: string;
+  pet_key?: string;
 };
+
+/** colours of the clinics in a combined chart (home weights are hollow dots) */
+const PLACE_COLORS = ["#0d9488", "#2563eb", "#7c3aed", "#d97706", "#e11d48", "#0891b2"];
+function placeColors(points: WeightPoint[]) {
+  const m = new Map<string, string>();
+  for (const p of points) if (p.source === "clinic" && p.place && !m.has(p.place)) m.set(p.place, PLACE_COLORS[m.size % PLACE_COLORS.length]);
+  return m;
+}
 
 const RANGES = [
   { value: "30", label: "30 วัน", days: 30 },
@@ -28,9 +39,13 @@ const dayMs = (d: string) => Date.parse(`${d}T00:00:00Z`);
 /**
  * Weight history of a pet: summary tiles, trend chart and list. Clinic weights come from visits;
  * `canAdd` (pet owner) lets the owner record weights weighed at home and delete their own.
+ * `petKey` (pet-owner portal): every record linked to the animal, at every clinic and at home, in one chart.
  */
-export function WeightHistoryModal({ open, pet, canAdd, onClose }: { open: boolean; pet: { pet_id: number; name: string }; canAdd?: boolean; onClose: () => void }) {
-  const { data, error, reload } = useApi<WeightPoint[]>(open ? `/pets/${pet.pet_id}/weights` : null);
+export function WeightHistoryModal({ open, pet, canAdd, petKey, onClose }: {
+  open: boolean; pet: { pet_id?: number; name: string }; canAdd?: boolean; petKey?: string; onClose: () => void;
+}) {
+  const base = petKey ? `/portal/pets/${petKey}/weights` : `/pets/${pet.pet_id}/weights`;
+  const { data, error, reload } = useApi<WeightPoint[]>(open ? base : null);
   const [range, setRange] = useState<(typeof RANGES)[number]["value"]>("all");
   const [adding, setAdding] = useState(false);
   const toast = useToast();
@@ -42,6 +57,7 @@ export function WeightHistoryModal({ open, pet, canAdd, onClose }: { open: boole
     return data.filter((p) => p.date >= from);
   }, [data, range]);
 
+  const colors = useMemo(() => placeColors(data ?? []), [data]);
   const last = data?.at(-1);
   const prev = data && data.length > 1 ? data[data.length - 2] : null;
   const avg = shown.length ? shown.reduce((s, p) => s + p.weight_kg, 0) / shown.length : null;
@@ -49,7 +65,7 @@ export function WeightHistoryModal({ open, pet, canAdd, onClose }: { open: boole
   async function remove(p: WeightPoint) {
     if (!confirm(`ลบน้ำหนัก ${kg(p.weight_kg)} kg วันที่ ${fmtDate(p.date)}?`)) return;
     try {
-      await api(`/pets/${pet.pet_id}/weights/${p.weight_id}`, { method: "DELETE" });
+      await api(petKey && p.pet_key ? `/portal/pets/${p.pet_key}/weights/${p.weight_id}` : `${base}/${p.weight_id}`, { method: "DELETE" });
       reload();
     } catch (e) {
       toast((e as Error).message, "err");
@@ -63,7 +79,7 @@ export function WeightHistoryModal({ open, pet, canAdd, onClose }: { open: boole
           {canAdd && !adding && (
             <Button size="sm" icon="plus" onClick={() => setAdding(true)}>บันทึกน้ำหนัก</Button>
           )}
-          {canAdd && adding && <AddWeight petId={pet.pet_id} onCancel={() => setAdding(false)} onSaved={() => { setAdding(false); reload(); }} />}
+          {canAdd && adding && <AddWeight url={base} onCancel={() => setAdding(false)} onSaved={() => { setAdding(false); reload(); }} />}
 
           <div className="grid grid-cols-3 gap-2">
             <Stat label="ปัจจุบัน" value={last ? kg(last.weight_kg) : "-"} />
@@ -84,10 +100,14 @@ export function WeightHistoryModal({ open, pet, canAdd, onClose }: { open: boole
                 ))}
               </div>
             </div>
-            {shown.length ? <WeightChart points={shown} /> : <Empty text="ไม่มีข้อมูลน้ำหนักในช่วงนี้" />}
-            {shown.some((p) => p.source === "owner") && (
-              <p className="mt-2 flex items-center gap-4 text-xs text-slate-500">
-                <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-teal-600" /> คลินิกชั่ง</span>
+            {shown.length ? <WeightChart points={shown} colors={colors} /> : <Empty text="ไม่มีข้อมูลน้ำหนักในช่วงนี้" />}
+            {(colors.size > 1 || shown.some((p) => p.source === "owner")) && (
+              <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                {colors.size > 1
+                  ? [...colors].map(([place, c]) => (
+                      <span key={place} className="flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: c }} /> {place}</span>
+                    ))
+                  : <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-teal-600" /> คลินิกชั่ง</span>}
                 <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border-2 border-teal-600 bg-white" /> ชั่งเองที่บ้าน</span>
               </p>
             )}
@@ -104,7 +124,7 @@ export function WeightHistoryModal({ open, pet, canAdd, onClose }: { open: boole
                       <div className="min-w-0">
                         <p className="text-base font-semibold text-slate-900">{kg(p.weight_kg)} kg</p>
                         <p className="text-xs text-slate-500">
-                          {p.source === "clinic" ? "บันทึกจากคลินิก" : "ชั่งเองที่บ้าน"}{p.note ? ` (${p.note})` : ""}
+                          {p.source === "clinic" ? (p.place ? `บันทึกจาก ${p.place}` : "บันทึกจากคลินิก") : "ชั่งเองที่บ้าน"}{p.note ? ` (${p.note})` : ""}
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
@@ -141,7 +161,7 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
   );
 }
 
-function AddWeight({ petId, onCancel, onSaved }: { petId: number; onCancel: () => void; onSaved: () => void }) {
+function AddWeight({ url, onCancel, onSaved }: { url: string; onCancel: () => void; onSaved: () => void }) {
   const toast = useToast();
   const [f, setF] = useState({ weight_kg: "", measured_on: bkkDate(), note: "" });
   const [err, setErr] = useState<string | null>(null);
@@ -150,7 +170,7 @@ function AddWeight({ petId, onCancel, onSaved }: { petId: number; onCancel: () =
     setBusy(true);
     setErr(null);
     try {
-      await api(`/pets/${petId}/weights`, { body: { weight_kg: Number(f.weight_kg), measured_on: f.measured_on, note: f.note } });
+      await api(url, { body: { weight_kg: Number(f.weight_kg), measured_on: f.measured_on, note: f.note } });
       toast("บันทึกน้ำหนักแล้ว");
       onSaved();
     } catch (e) {
@@ -175,8 +195,11 @@ function AddWeight({ petId, onCancel, onSaved }: { petId: number; onCancel: () =
   );
 }
 
-/** Single-series line chart over real dates; filled dot = clinic, hollow dot = home. Hover shows the value. */
-function WeightChart({ points }: { points: WeightPoint[] }) {
+/**
+ * Single-series line chart over real dates; filled dot = clinic (coloured per clinic in a combined
+ * chart), hollow dot = home. Hover shows the value.
+ */
+function WeightChart({ points, colors }: { points: WeightPoint[]; colors: Map<string, string> }) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(480);
   const [hover, setHover] = useState<number | null>(null);
@@ -222,10 +245,13 @@ function WeightChart({ points }: { points: WeightPoint[] }) {
         ))}
         <path d={smooth(pts)} fill="none" stroke="#0d9488" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {h && <line x1={h.x} x2={h.x} y1={T} y2={H - B} stroke="#94a3b8" strokeWidth={1} />}
-        {pts.map((q, i) => (
-          <circle key={q.p.id} cx={q.x} cy={q.y} r={hover === i ? 5.5 : 4}
-            fill={q.p.source === "owner" ? "#fff" : "#0d9488"} stroke={q.p.source === "owner" ? "#0d9488" : "#fff"} strokeWidth={2} />
-        ))}
+        {pts.map((q, i) => {
+          const c = (q.p.place && colors.get(q.p.place)) || "#0d9488";
+          return (
+            <circle key={q.p.id} cx={q.x} cy={q.y} r={hover === i ? 5.5 : 4}
+              fill={q.p.source === "owner" ? "#fff" : c} stroke={q.p.source === "owner" ? "#0d9488" : "#fff"} strokeWidth={2} />
+          );
+        })}
         <text x={pts[0].x} y={H - 6} textAnchor={pts.length > 1 ? "start" : "middle"} className="fill-slate-500 text-[11px]">{fmtDate(points[0].date)}</text>
         {pts.length > 1 && points.at(-1)!.date !== points[0].date && (
           <text x={pts.at(-1)!.x} y={H - 6} textAnchor="end" className="fill-slate-500 text-[11px]">{fmtDate(points.at(-1)!.date)}</text>
@@ -235,7 +261,7 @@ function WeightChart({ points }: { points: WeightPoint[] }) {
         <div className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow-lg"
           style={{ left: Math.min(Math.max(h.x, 70), w - 70), top: Math.max(0, h.y - 52) }}>
           <p className="font-semibold">{kg(h.p.weight_kg)} kg</p>
-          <p className="text-slate-300">{fmtDate(h.p.date)} · {h.p.source === "clinic" ? "คลินิก" : "ชั่งเอง"}</p>
+          <p className="text-slate-300">{fmtDate(h.p.date)} · {h.p.source === "clinic" ? h.p.place ?? "คลินิก" : "ชั่งเอง"}</p>
         </div>
       )}
     </div>

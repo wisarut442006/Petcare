@@ -87,7 +87,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
   const unread = notif.data?.unread ?? 0;
   const current = ALL.find((n) => isActive(n, path));
   // pet detail: breadcrumb "สัตว์เลี้ยงของฉัน / <name>"
-  const petId = path.match(/^\/portal\/pets\/(\d+)/)?.[1];
+  const petId = path.match(/^\/portal\/pets\/(h?\d+)/)?.[1];
   const petName = petId ? data?.pets?.find((p: any) => String(p.pet_id) === petId)?.name : null;
   const title = petId ? petName ?? "ข้อมูลสัตว์เลี้ยง" : current?.label ?? "PetCare";
   const subtitle = petId ? null : current ? SUBTITLE[current.href] : null;

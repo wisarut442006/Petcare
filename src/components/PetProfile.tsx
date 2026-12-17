@@ -8,8 +8,10 @@ import { WeightHistoryModal } from "./weights";
 
 /** Pet header + medical history / vaccines / appointments tabs. Shared by staff & owner portal. */
 /** `media` adds a medical images tab. `ownerView` = pet-owner portal: may record home weights. */
-export function PetProfile({ pet, actions, compact, media, ownerView, onPhotoChanged }: {
+export function PetProfile({ pet, actions, compact, media, ownerView, petKey, onPhotoChanged }: {
   pet: any; actions?: React.ReactNode; compact?: boolean; media?: React.ReactNode; ownerView?: boolean; onPhotoChanged?: () => void;
+  /** pet-owner portal: the weight chart combines every record linked to this animal */
+  petKey?: string;
 }) {
   const [tab, setTab] = useState<"history" | "media" | "vaccines" | "appointments" | "boarding">("history");
   const [photoVersion, setPhotoVersion] = useState<string | number | null | undefined>(undefined);
@@ -50,7 +52,7 @@ export function PetProfile({ pet, actions, compact, media, ownerView, onPhotoCha
           </div>
         )}
       </Card>
-      <WeightHistoryModal open={weights} pet={pet} canAdd={ownerView} onClose={() => setWeights(false)} />
+      <WeightHistoryModal open={weights} pet={pet} canAdd={ownerView} petKey={petKey} onClose={() => setWeights(false)} />
 
       <div className="overflow-x-auto">
         <Tabs
