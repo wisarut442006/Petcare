@@ -4,8 +4,10 @@
 
 - หลายคลินิกในระบบเดียว (SaaS) แยกข้อมูลด้วย PostgreSQL Row-Level Security
 - 5 บทบาท (RBAC): เจ้าของสัตว์, พนักงานต้อนรับ, พยาบาล/ผู้ช่วย, สัตวแพทย์, ผู้จัดการ
-- หน้าจอเจ้าหน้าที่ (Desktop) + พอร์ทัลเจ้าของสัตว์ (Mobile-first) — บัญชีเจ้าของสัตว์ใช้ได้กับหลายคลินิก
+- หน้าจอเจ้าหน้าที่ + พอร์ทัลเจ้าของสัตว์ (ออกแบบสำหรับ Desktop, ใช้บนมือถือได้) — บัญชีเจ้าของสัตว์ผูกได้หลายคลินิก เห็นข้อมูลรวมทุกคลินิกในหน้าเดียว
 - เวชระเบียน SOAP, สั่งยาตามน้ำหนัก, รูปผลตรวจ, โปรแกรมวัคซีน, ใบส่งตัวระหว่างคลินิก, แจ้งเตือนทางอีเมล
+- เจ้าของบันทึกนัด/วัคซีนจากคลินิกนอกระบบ (สแกนใบนัดด้วย AI), เพิ่มสัตว์เลี้ยงเอง และลิงก์ "สัตว์ตัวเดียวกัน" ข้ามคลินิก (กราฟน้ำหนักรวม)
+- PDPA: หน้านโยบายความเป็นส่วนตัว `/privacy`, ขอความยินยอมตอนสมัคร, เก็บหลักฐานการยินยอม
 - JWT Access Token (30 นาที) + Refresh Token (7 วัน, หมุนเวียนใช้ครั้งเดียว, เก็บ hash ใน DB) / bcrypt
 - ACID Transactions: ตัดสต็อก FEFO + Rollback, รวมบิลเดียว, ล็อกกรงป้องกันจองซ้อน
 
@@ -42,9 +44,10 @@ npm run dev:https               # https://localhost:3100  → ตั้ง APP_U
 สิ่งที่ลองดูได้:
 - **คำขอนัดหมายที่รอยืนยัน** — เข้าด้วย reception@vet.local หรือ c2-reception@vet.local
 - **ใบส่งตัว** — ข้าวปั้นย้ายประวัติไปคลินิก 2 แล้ว (ดูที่ c2-reception@vet.local) / มะลิมีใบส่งตัวรอเจ้าของรับ (ดูที่ owner@vet.local)
-- **พอร์ทัลเจ้าของสัตว์** — owner@vet.local สลับดูได้ทั้ง 2 คลินิก
+- **พอร์ทัลเจ้าของสัตว์** — owner@vet.local เห็นสัตว์ นัด และประวัติจากทั้ง 2 คลินิกรวมในหน้าเดียว (กรองตามคลินิกได้)
 
-หมายเหตุเว็บทดลอง: อีเมลของบัญชีทดลอง (`@vet.local`) ไม่มีอยู่จริง — ฟีเจอร์ที่ส่งอีเมลจะไม่ถึงใคร
+หมายเหตุเว็บทดลอง: อีเมลของบัญชีทดลอง (`@vet.local`) ไม่มีอยู่จริง — ฟีเจอร์ที่ส่งอีเมลจะไม่ถึงใคร.
+เข้าสู่ระบบครั้งแรกของแต่ละบัญชีจะพบหน้ายอมรับนโยบายความเป็นส่วนตัว (PDPA) กดยอมรับครั้งเดียวแล้วใช้งานได้ตามปกติ
 
 ### ทดสอบระบบส่วนหลัง (ตารางที่ 6.2)
 
@@ -56,15 +59,17 @@ npm run test:api:https                 # เมื่อรันด้วย de
 
 ให้รันเทสต์กับเซิร์ฟเวอร์ที่**ไม่ได้ตั้งค่าส่งอีเมล** — เทสต์อ่าน OTP จากหน้าจอโหมดพัฒนา (ถ้าตั้ง SMTP ไว้ OTP จะถูกส่งเป็นอีเมลจริงไปยังที่อยู่ทดสอบ และเทสต์ที่ใช้ OTP จะไม่ผ่าน)
 
-ครอบคลุม TC-BE-01 … TC-BE-06 และกรณีเพิ่มเติม: การจองกรงพร้อมกัน (double booking), การนำ refresh token เก่ามาใช้ซ้ำ, เจ้าของสัตว์ดูข้อมูลสัตว์ของผู้อื่น, สมัครสมาชิก + OTP, ลืมรหัสผ่าน, OTP ผิดเกินกำหนด, Google OAuth state
+ครอบคลุม TC-BE-01 … TC-BE-06 และกรณีเพิ่มเติม (32 เทสต์): การจองกรงพร้อมกัน (double booking), การนำ refresh token เก่ามาใช้ซ้ำ, เจ้าของสัตว์ดูข้อมูลสัตว์ของผู้อื่น, สมัครสมาชิก + OTP, ลืมรหัสผ่าน, OTP ผิดเกินกำหนด, Google OAuth state, คลินิกภายนอก, สัตว์เลี้ยงที่เจ้าของเพิ่มเอง + การลิงก์ข้ามคลินิก, ความยินยอม PDPA
+
+บัญชีทดลอง `owner@vet.local` ผูกกับ 2 คลินิก — เทสต์จึงส่ง header `X-Clinic-Id` (คลินิกของ reception) กับทุกคำขอของบัญชีนี้ เหมือนที่พอร์ทัลทำ
 
 ## สมัครสมาชิก / ลืมรหัสผ่าน (OTP) / Google
 
 | หน้า | ขั้นตอน |
 |---|---|
-| `/register` | กรอกชื่อ อีเมล เบอร์โทร รหัสผ่าน → รับ OTP 6 หลักทางอีเมล → ยืนยัน → สร้างบัญชีเจ้าของสัตว์ (OWNER) + ทะเบียนเจ้าของ แล้วเข้าสู่ระบบทันที (ถ้าต้อนรับเคยลงทะเบียนเจ้าของด้วยอีเมลเดียวกันไว้ จะเชื่อมกับทะเบียนเดิม) |
+| `/register` | กรอกชื่อ อีเมล เบอร์โทร รหัสผ่าน → รับ OTP 6 หลักทางอีเมล → ยืนยัน → ติ๊กยอมรับนโยบายความเป็นส่วนตัว → สร้างบัญชีเจ้าของสัตว์ (OWNER) แล้วเข้าสู่ระบบทันที (ถ้าคลินิกเคยลงทะเบียนเจ้าของด้วยอีเมลเดียวกันไว้ จะเชื่อมกับทะเบียนเดิม) |
 | `/forgot-password` | กรอกอีเมล → รับ OTP → ตั้งรหัสผ่านใหม่ → ออกจากระบบทุกอุปกรณ์เดิม แล้วเข้าสู่ระบบ |
-| ปุ่ม Google | OAuth 2.0 + PKCE: บัญชีที่มีอีเมลตรงกันจะถูกเชื่อมอัตโนมัติ, ผู้ใช้ใหม่กรอกเบอร์โทรเพิ่มเพื่อสร้างบัญชีเจ้าของสัตว์ |
+| ปุ่ม Google | OAuth 2.0 + PKCE: บัญชีที่มีอีเมลตรงกันจะถูกเชื่อมอัตโนมัติ, ผู้ใช้ใหม่กรอกเบอร์โทร + ยอมรับนโยบาย เพื่อสร้างบัญชีเจ้าของสัตว์ |
 
 ความปลอดภัยของ OTP: เก็บเฉพาะ HMAC ของรหัส, หมดอายุ 10 นาที, ใช้ได้ครั้งเดียว, ผิดได้ 5 ครั้ง, ขอใหม่ได้ทุก 60 วินาที (สูงสุด 5 ครั้ง/ชั่วโมง), ลืมรหัสผ่านตอบเหมือนกันทุกอีเมล (ไม่บอกว่ามีบัญชีหรือไม่)
 - เก็บรหัสที่ใช้ได้อยู่เพียง 1 รหัสต่ออีเมล: ขอใหม่ → ลบรหัสเก่า, ใช้แล้ว/ผิดครบ 5 ครั้ง → ลบ, หมดอายุ → ลบทุกครั้งที่มีคำขอ OTP และทุก 5 นาที (`src/instrumentation.ts`)
@@ -88,7 +93,7 @@ npm run test:api:https                 # เมื่อรันด้วย de
 - กฎตรวจสอบ + Gatekeeper: `src/lib/license.ts` · วิเคราะห์เอกสาร/Regex/กฎ: `docs/clinic-license-verification.md` · JSON Schema: `docs/license-extraction.schema.json`
 - แยกข้อมูลแต่ละคลินิกด้วย PostgreSQL Row-Level Security (`db/migrations/002_multi_clinic.sql`, `src/lib/db.ts` → `runAsClinic`) — ข้อมูลเดิมและบัญชีทดลองอยู่ในคลินิก #1
 - QR พร้อมเพย์ในหน้าคิดเงิน: ตั้งเลขพร้อมเพย์ที่ ผู้ใช้งานและสิทธิ์ → ข้อมูลคลินิก (ระบบไม่ได้รับแจ้งเมื่อเงินเข้า ต้องตรวจยอดก่อนกดปิดบิล)
-- บัญชีเจ้าของสัตว์ไม่ผูกกับคลินิกใด — ต้อนรับเชื่อมบัญชีกับทะเบียนเจ้าของที่เคาน์เตอร์ (หรือเชื่อมอัตโนมัติด้วยอีเมล) ได้หลายคลินิก แต่ละคลินิกเห็นเฉพาะข้อมูลของตน; เจ้าของสลับคลินิกได้ในพอร์ทัล
+- บัญชีเจ้าของสัตว์ไม่ผูกกับคลินิกใด — ต้อนรับเชื่อมบัญชีกับทะเบียนเจ้าของที่เคาน์เตอร์ (หรือเชื่อมอัตโนมัติด้วยอีเมล) ได้หลายคลินิก แต่ละคลินิกเห็นเฉพาะข้อมูลของตน; พอร์ทัลอ่านทีละคลินิก (ใน context ของคลินิกนั้น) แล้วแสดงรวมกัน — คำขอที่เจาะจงคลินิกส่ง header `X-Clinic-Id` (หรือ `?as_clinic=` สำหรับรูป/PDF)
 - โลโก้คลินิก: ตั้งที่ ผู้ใช้งานและสิทธิ์ → ข้อมูลคลินิก (แสดงบนเมนู พอร์ทัล ใบเสร็จ และอีเมล)
 
 ## ใบส่งตัว, การแจ้งเตือน, คำขอนัดหมาย
@@ -105,6 +110,25 @@ npm run test:api:https                 # เมื่อรันด้วย de
 - **แยกจากคลินิกเด็ดขาด** — เก็บในตาราง `external_*` ของบัญชีเจ้าของ (ไม่มี `clinic_id`, migration 013). ไม่มี API ฝั่งเจ้าหน้าที่ และ role `petcare_tenant` ของคลินิกไม่มีสิทธิ์อ่านตารางเลย. ไม่ถูกเขียนลง `appointments` / `vaccinations` ของคลินิกใด
 - **สแกนใบนัด** — ถ่ายรูปใบนัด → AI (Claude `claude-opus-5-5` หรือ Gemini `gemini-3.5-flash-lite` — ถ้าโมเดลไม่ว่างจะลอง `gemini-3.8-flash`, `gemini-3.6-flash` ต่อ) อ่าน HN, ชื่อสัตว์, วันที่ (แปลง พ.ศ. ย่อ เช่น “6 มี.ค. 70” → 2027-03-06), บริการที่ติ๊ก/ไฮไลต์ แล้ว**กรอกฟอร์มให้ตรวจ** ไม่บันทึกเอง; ช่องที่อ่านไม่ชัดจะไฮไลต์ไว้. รูปเดียวหลายใบนัดได้ (กรอกทีละใบ). HN ที่เคยบันทึกจะเติมชื่อสัตว์/คลินิกให้. ต้องตั้ง `ANTHROPIC_API_KEY` หรือ `GEMINI_API_KEY` (ขอได้ที่ https://aistudio.google.com/apikey; ตั้งทั้งคู่ = ใช้ Claude เว้นแต่ `SLIP_SCAN_PROVIDER=gemini`; เปลี่ยนรุ่นด้วย `GEMINI_MODEL`) — ไม่ตั้ง = ซ่อนปุ่มสแกน (ยังแนบรูปและกรอกเองได้). รูปถูกลบ metadata และเก็บในฐานข้อมูล
 - **แจ้งเตือน** — เตือนก่อนนัดตามที่ตั้งไว้ (24 / 3 ชม.; นัดที่ไม่มีเวลานับจาก 09:00) ในแอป + push เท่านั้น ไม่ส่งอีเมล (ระบบส่งอีเมลในนามคลินิกในระบบ). หัวข้อระบุชื่อคลินิกและ “(คลินิกภายนอก)” เสมอ. เลยวันนัดแล้วถาม “ไปตามนัดแล้วหรือยัง?” → บันทึกผล และวัคซีนที่ได้รับเข้า**ประวัติวัคซีนคลินิกภายนอก**ของเจ้าของ (แสดงรวมในหน้าประวัติการรักษา กรองตามคลินิกได้)
+
+## สัตว์เลี้ยงของเจ้าของ: เพิ่มเอง และ “สัตว์ตัวเดียวกัน” ข้ามคลินิก
+
+- **เพิ่มสัตว์เลี้ยงเอง** (`/portal/pets` → “เพิ่มสัตว์เลี้ยง”) — ใช้ได้แม้บัญชียังไม่ผูกคลินิก: ชื่อ ชนิด พันธุ์ เพศ วันเกิด สี หมายเหตุ และบันทึกน้ำหนักที่บ้าน (ยังไม่มีรูป — รอที่เก็บไฟล์ R2)
+- **ลิงก์สัตว์ตัวเดียวกัน** — สัตว์ 1 ตัวอาจมีหลายทะเบียน (แต่ละคลินิก + ที่เจ้าของเพิ่มเอง) ระบุด้วย key `p<pet_id>` / `h<home_pet_id>`. ลิงก์ได้ 3 ทาง:
+  - คลินิกลงทะเบียนสัตว์ให้บัญชีที่มีสัตว์**ชื่อและชนิดเดียวกัน**อยู่แล้ว → **เจ้าของ**ได้แจ้งเตือน + กล่อง “เป็นตัวเดียวกันไหม?” (ใช่ = ลิงก์, ไม่ใช่ = ไม่ถามซ้ำ) — คลินิกไม่รู้และไม่ได้รับข้อมูลใดเพิ่ม
+  - เจ้าของกด “เป็นตัวเดียวกับ…” ในหน้าสัตว์ (แยกออกได้ด้วยปุ่ม ×)
+  - ใบส่งตัวที่คลินิกปลายทางรับแล้ว (ลิงก์ให้อัตโนมัติ รวมใบเก่าที่รับก่อน migration 014)
+- **ข้อมูลรวม** — หน้าสัตว์ (`/portal/pets/<pet_id>` หรือ `/portal/pets/h<id>`) แสดงกราฟน้ำหนักรวมทุกที่ (สีจุดตามคลินิก, จุดกลวง = ชั่งที่บ้าน), วัคซีน นัดหมาย และการตรวจจากทุกทะเบียนที่ลิงก์ — อ่านสดจากแต่ละคลินิก **ไม่คัดลอกข้อมูล**
+- **ฟอร์มนัด/วัคซีนคลินิกภายนอก** — ช่องสัตว์เลี้ยงเป็น dropdown (สัตว์ทุกตัวแสดงครั้งเดียว + ชื่อที่เคยบันทึก + “พิมพ์ชื่อใหม่”); รายการที่บันทึกผูกกับสัตว์ตัวที่เลือก (`pet_key`) และแสดงในหน้าสัตว์ตัวนั้น
+- เก็บในตารางของบัญชีเจ้าของ (`home_pets`, `home_pet_weights`, `pet_links`, `pet_match_dismissals` — migration 014) ไม่มี `clinic_id` และ role ของคลินิกเข้าไม่ได้ (เหมือน `external_*`)
+
+## ความเป็นส่วนตัว (PDPA)
+
+- **หน้า `/privacy`** (เปิดได้โดยไม่ต้องเข้าสู่ระบบ) — ผู้ควบคุมข้อมูล “ทีมผู้พัฒนา PetCare”, ข้อมูลที่เก็บ, วัตถุประสงค์และฐานทางกฎหมาย, ผู้ให้บริการที่ได้รับข้อมูลและการส่งไปต่างประเทศ (Vercel, Supabase สิงคโปร์, Brevo, Google, Gemini/Anthropic), ระยะเวลาเก็บ, สิทธิของเจ้าของข้อมูล, การแจ้งเหตุละเมิด และข้อ 10 การประมวลผลข้อมูลแทนคลินิก. อีเมลติดต่อตั้งที่ `NEXT_PUBLIC_PRIVACY_EMAIL` (ฝังตอน build — เปลี่ยนแล้วต้อง redeploy)
+- **ขอความยินยอม** — ทุกทางสมัคร (เจ้าของ, Google, คลินิก) ต้องติ๊กยอมรับ (`accept_privacy: true`, ไม่ติ๊ก → 400); คลินิกยอมรับข้อตกลงผู้ประมวลผลข้อมูลด้วย. บัญชีที่ยังไม่ยอมรับฉบับปัจจุบันจะพบหน้ายอมรับก่อนหน้าอื่นทุกหน้า — แก้นโยบายแล้วเปลี่ยน `PRIVACY_VERSION` ใน `src/lib/privacy.ts` ทุกคนจะถูกถามใหม่
+- **AI อ่านใบนัด** — ต้องได้ความยินยอมแยก (ถามก่อนสแกนครั้งแรก; ไม่ยินยอม = แนบรูปและกรอกเอง). server ปฏิเสธด้วย 403 `AI_CONSENT_REQUIRED`; ถอนได้ที่หน้าตั้งค่าบัญชี
+- **หลักฐาน** — ทุกการให้/ถอนความยินยอมบันทึกใน `consent_events` (migration 015)
+- นโยบายนี้ยังไม่ผ่านการตรวจของนักกฎหมาย — ควรตรวจก่อนใช้งานเชิงพาณิชย์
 
 ## วัคซีนและอีเมลถึงเจ้าของสัตว์
 
@@ -129,7 +153,7 @@ npm run test:api:https                 # เมื่อรันด้วย de
 | `npm run db:reset` | **ลบทุกตาราง** แล้วสร้างใหม่ + ข้อมูลตัวอย่าง (`DATABASE_URL`) — ใช้กับฐานข้อมูลทดลองเท่านั้น |
 | `npm run db:demo` | เล่น flow ตัวอย่างผ่าน API (คำขอนัด, ใบส่งตัว, การแจ้งเตือน) — หลัง `db:reset` ขณะ dev server เปิดอยู่ |
 | `npm run db:migrate` | อัปเกรดฐานข้อมูลเดิมโดยไม่ลบข้อมูล — รันเฉพาะไฟล์ใน `db/migrations` ที่ยังไม่เคยรัน (บันทึกในตาราง `schema_migrations`) |
-| `npm run db:setup` | เตรียมฐานข้อมูล production ที่**ว่างเปล่า** (`PROD_DATABASE_URL`): ตาราง + บทบาท ไม่มีข้อมูลตัวอย่าง; บน Supabase ปิดการเข้าถึงผ่าน Data API ให้ด้วย. รันซ้ำ = อัปเกรด migration ใหม่ |
+| `npm run db:setup` | เตรียมฐานข้อมูล production ที่**ว่างเปล่า** (`PROD_DATABASE_URL`): ตาราง + บทบาท ไม่มีข้อมูลตัวอย่าง; บน Supabase ปิดการเข้าถึงผ่าน Data API ให้ด้วย. รันซ้ำ = อัปเกรด migration ใหม่ — **รันก่อน deploy โค้ดที่มี migration ใหม่ทุกครั้ง** |
 
 ## Deploy (ตัวอย่าง: Vercel + Supabase)
 
@@ -140,7 +164,8 @@ npm run test:api:https                 # เมื่อรันด้วย de
      (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`)
    - `APP_URL` — URL ของเว็บ (ไม่มี `/` ท้าย), `INTERNAL_CRON=off`
    - ค่าส่งอีเมล + `MAIL_FROM`, และ `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` ถ้าใช้
-   - `ANTHROPIC_API_KEY` หรือ `GEMINI_API_KEY` ถ้าจะเปิดสแกนใบนัดคลินิกภายนอก
+   - `ANTHROPIC_API_KEY` หรือ `GEMINI_API_KEY` ถ้าจะเปิดสแกนใบนัดคลินิกภายนอก (+ `SLIP_SCAN_PROVIDER=gemini` ถ้าตั้งทั้งคู่แต่จะใช้ Gemini)
+   - `NEXT_PUBLIC_PRIVACY_EMAIL` — อีเมลติดต่อเรื่องข้อมูลส่วนบุคคลในหน้า `/privacy` (ตั้งเป็นแบบ Config ได้ ไม่ใช่ความลับ)
 3. Google Cloud Console: เพิ่ม redirect URI `<APP_URL>/api/auth/google/callback` และ JavaScript origin `<APP_URL>`
 4. ตั้ง Function Region ใกล้ฐานข้อมูล แล้ว Redeploy
 
@@ -153,7 +178,7 @@ npm run test:api:https                 # เมื่อรันด้วย de
 | # | หน้าจอ | Path | บทบาท |
 |---|---|---|---|
 | 1 | เข้าสู่ระบบ / สมัครสมาชิก / ลืมรหัสผ่าน | `/login`, `/register`, `/forgot-password` | Public |
-| 2 | พอร์ทัลเจ้าของสัตว์ (Mobile) | `/portal` | Owner |
+| 2 | พอร์ทัลเจ้าของสัตว์ (Desktop) | `/portal` | Owner |
 | 3 | Dashboard ภาพรวมคลินิก | `/dashboard` | Staff (ยอดขายเฉพาะ Manager) |
 | 4 | ทะเบียนเจ้าของและสัตว์เลี้ยง | `/patients`, `/patients/[id]` | Staff |
 | 5 | ระบบนัดหมาย (ปฏิทินรายสัปดาห์) | `/appointments` | Staff |
@@ -168,8 +193,9 @@ npm run test:api:https                 # เมื่อรันด้วย de
 | 14 | ใบส่งตัว | `/referrals` | Staff |
 | 15 | สมัครคลินิก + ส่งใบอนุญาต | `/register/clinic`, `/onboarding` | Public / Manager |
 | 16 | ตรวจสอบใบส่งตัว | `/verify/[code]` | Public |
+| 17 | นโยบายความเป็นส่วนตัว | `/privacy` | Public |
 
-พอร์ทัลเจ้าของสัตว์: `/portal`, `/portal/pets`, `/portal/history`, `/portal/appointments`, `/portal/bills`, `/portal/referrals`, `/portal/notifications`, `/portal/settings`
+พอร์ทัลเจ้าของสัตว์: `/portal`, `/portal/pets`, `/portal/pets/[id]` (สัตว์ของคลินิก) / `/portal/pets/h[id]` (สัตว์ที่เพิ่มเอง), `/portal/history`, `/portal/appointments`, `/portal/bills`, `/portal/referrals`, `/portal/notifications`, `/portal/settings`
 
 ## Workflow & State Machine
 
@@ -194,6 +220,7 @@ Pet Hotel: เลือกช่วงวันที่ → ดูกรงว�
 | GET | /auth/google → /auth/google/callback · GET /auth/google/pending · POST /auth/google/complete | Public |
 | GET | /auth/providers | Public |
 | GET | /auth/me | ทุก Role |
+| GET / POST | /auth/consent (ยอมรับนโยบาย / ยินยอม-ถอน AI อ่านใบนัด) | ทุก Role (ai_scan เฉพาะ Owner) |
 | GET / POST | /owners | Staff / Receptionist, Manager |
 | GET / POST | /pets | Staff / Receptionist, Manager |
 | GET | /pets/:id | ทุก Role (Owner เฉพาะสัตว์ของตน) |
@@ -213,13 +240,13 @@ Pet Hotel: เลือกช่วงวันที่ → ดูกรงว�
 | GET | /invoices/:id/pdf | Receptionist, Manager, Owner |
 | GET | /reports/dashboard · /reports/low-stock | Manager |
 
-เพิ่มเติม: `/auth/switch-clinic`, `/appointments/requests`, `/referrals` (+ `/claim`, `/:id/accept|reject|pdf`), `/notifications`, `/pets/:id/photo|weights`, `/medicines/:id/protocols`, `/medical-files`, `/clinic` (+ `/logo`, `/mail-settings`, `/license`), `/invoices/:id/email|qr`, `/cron/reminders`, `/portal`, `/portal/appointments` (นัดรวมทุกคลินิก), `/portal/external-appointments` (+ `/:id`, `/:id/outcome`), `/portal/external-slips` (+ `/:id`, `/:id/scan`), `/portal/external-vaccinations` (+ `/:id`), `/doctors`, `/vaccinations`, `/services`, `/cages`, `/users`, `/roles`, `/boardings/:id/logs|arrive|cancel`, `/invoices/:id/items`, `/reports/revenue`, `/reports/operations`
+เพิ่มเติม: `/auth/switch-clinic`, `/appointments/requests`, `/referrals` (+ `/claim`, `/:id/accept|reject|pdf`), `/notifications`, `/pets/:id/photo|weights`, `/medicines/:id/protocols`, `/medical-files`, `/clinic` (+ `/logo`, `/mail-settings`, `/license`), `/invoices/:id/email|qr`, `/cron/reminders`, `/portal`, `/portal/appointments` (นัดรวมทุกคลินิก), `/portal/external-appointments` (+ `/:id`, `/:id/outcome`), `/portal/external-slips` (+ `/:id`, `/:id/scan`), `/portal/external-vaccinations` (+ `/:id`), `/portal/pets` (+ `/:key`, `/:key/weights`, `/:key/weights/:wid`), `/portal/pet-links` (+ `/:key`, `/dismiss`), `/doctors`, `/vaccinations`, `/services`, `/cages`, `/users`, `/roles`, `/boardings/:id/logs|arrive|cancel`, `/invoices/:id/items`, `/reports/revenue`, `/reports/operations`
 
 การตอบกลับข้อผิดพลาด: `{ "error": "ข้อความ", "details": ... }` — 400 ข้อมูลไม่ถูกต้อง/สต็อกไม่พอ · 401 ไม่ได้เข้าสู่ระบบ · 403 นอกสิทธิ์ · 404 ไม่พบ · 409 สถานะขัดแย้ง/จองซ้อน · 429 ทำรายการบ่อยเกินไป/บัญชีถูกล็อก
 
 ### เอกสาร API (Swagger / OpenAPI 3.0)
 
-เอกสาร API ครบทุก endpoint (130 operation) อยู่ที่ [`word/swagger/`](word/swagger/) แยกจากระบบหลัก ไม่ถูก build และไม่ถูก deploy
+เอกสาร API (130 operation) อยู่ที่ [`word/swagger/`](word/swagger/) แยกจากระบบหลัก ไม่ถูก build และไม่ถูก deploy — ยังไม่รวม endpoint ที่เพิ่มหลัง 16 ธ.ค. 2569 (นัดรวม/คลินิกภายนอก, สัตว์เลี้ยงที่เพิ่มเอง/ลิงก์, `/auth/consent`) ดูรายการในตารางด้านบน
 
 - `openapi.yaml` / `openapi.json` — นำเข้า Swagger Editor, Postman หรือ Insomnia ได้
 - `index.html` — ดับเบิลคลิกเปิดด้วยเบราว์เซอร์เพื่ออ่านเอกสารได้ทันที (ต้องต่ออินเทอร์เน็ต)
@@ -229,14 +256,16 @@ Pet Hotel: เลือกช่วงวันที่ → ดูกรงว�
 
 ```
 db/schema.sql            ตารางพื้นฐาน + constraints (CHECK, EXCLUDE, partial unique)
-db/migrations/           การเปลี่ยนแปลงตาราง 001–012 (หลายคลินิก/RLS, เวชระเบียน, ใบส่งตัว, วัคซีน …)
+db/migrations/           การเปลี่ยนแปลงตาราง 001–015 (หลายคลินิก/RLS, เวชระเบียน, ใบส่งตัว, วัคซีน, คลินิกภายนอก, สัตว์เลี้ยงของเจ้าของ, PDPA …)
 db/seed.ts · db/demo.ts  ข้อมูลตัวอย่าง · flow ตัวอย่างผ่าน API
 db/setup.ts              เตรียมฐานข้อมูล production ว่าง
 src/proxy.ts             ป้องกันหน้าเว็บตามบทบาท (Next 16 "proxy" = middleware เดิม)
 src/lib/api.ts           route() wrapper: ตรวจ JWT + RBAC (403) + แปลง error
 src/lib/auth.ts          JWT sign/verify
 src/lib/db.ts            pg Pool + withTransaction()
-src/lib/services/        stock.ts (FEFO), billing.ts (รวมบิล), referrals.ts, mail.ts, jobs.ts (งานตามเวลา), ...
+src/lib/services/        stock.ts (FEFO), billing.ts (รวมบิล), referrals.ts, mail.ts, jobs.ts (งานตามเวลา),
+                         externalClinics.ts, slipScan.ts, ownerPets.ts (สัตว์ของเจ้าของ/ลิงก์), consent.ts (PDPA), ...
+src/lib/privacy.ts       เวอร์ชันนโยบายความเป็นส่วนตัว + ผู้ควบคุมข้อมูล + อีเมลติดต่อ
 src/lib/storage/         ที่เก็บไฟล์รูป (local; S3/R2 ภายหลัง)
 src/app/api/**           RESTful route handlers
 src/app/(staff)/**       หน้าจอเจ้าหน้าที่ (sidebar)
