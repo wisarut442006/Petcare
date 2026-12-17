@@ -119,6 +119,9 @@ function LoginForm() {
           สมัครสมาชิก
         </Link>
       </p>
+      <p className="mt-2 text-center text-xs">
+        <Link href="/privacy" className="text-slate-500 hover:text-teal-700 hover:underline">นโยบายความเป็นส่วนตัว</Link>
+      </p>
 
       {SHOW_DEMO && (
         <section className="mt-8 rounded-xl bg-white p-4 ring-1 ring-slate-200">

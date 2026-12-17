@@ -3,7 +3,8 @@ import { useState } from "react";
 import { logout } from "@/components/auth";
 import { GoogleLogo } from "@/components/AuthLayout";
 import { Badge, Button, cx, ErrorBox, Field, Input, Loading, Modal, useToast } from "@/components/ui";
-import { api, useApi } from "@/lib/client";
+import { api, fmtDateTime, useApi } from "@/lib/client";
+import { PRIVACY_EMAIL, PRIVACY_UPDATED_TH } from "@/lib/privacy";
 import { Switch } from "../parts";
 
 export default function PortalSettings() {
@@ -11,6 +12,15 @@ export default function PortalSettings() {
   const { data, error, setData } = useApi<any>("/portal/settings");
   const [editProfile, setEditProfile] = useState(false);
   const [pw, setPw] = useState(false);
+  const consent = useApi<{ ai_scan_consent: boolean; privacy_version: string | null }>("/auth/consent");
+  async function setAiConsent(v: boolean) {
+    try {
+      consent.setData(await api("/auth/consent", { body: { ai_scan: v } }));
+      toast(v ? "ยินยอมให้ AI อ่านรูปใบนัดแล้ว" : "ถอนความยินยอมแล้ว — จะไม่ส่งรูปใบนัดให้ AI อีก");
+    } catch (e) {
+      toast((e as Error).message, "err");
+    }
+  }
 
   async function savePrefs(patch: Record<string, unknown>) {
     const before = data;
@@ -102,6 +112,20 @@ export default function PortalSettings() {
           <Switch label="เตือนวัคซีน" hint="เมื่อใกล้ถึงกำหนด (ตามที่คลินิกตั้งไว้ ปกติ 7 วัน) หรือเลยกำหนด" checked={p.vaccine_reminder} onChange={(v) => savePrefs({ vaccine_reminder: v })} />
           <Switch label="ส่งเตือนทางอีเมลด้วย" hint={`อัปเดตนัด เตือนนัด และเตือนวัคซีน ไปที่ ${data.profile.email}`} checked={p.email} onChange={(v) => savePrefs({ email: v })} />
           <Switch label="ส่งแจ้งเตือนเข้ามือถือ" hint="สำหรับแอปมือถือ · รายการในเว็บยังเก็บไว้เสมอ" checked={p.push} onChange={(v) => savePrefs({ push: v })} />
+        </div>
+      </Section>
+
+      <Section title="ความเป็นส่วนตัว">
+        <div className="divide-y divide-slate-100 px-5">
+          <Switch label="ให้ AI อ่านรูปใบนัด" hint="รูปใบนัดถูกส่งไปให้ผู้ให้บริการ AI ที่ต่างประเทศอ่าน เพื่อกรอกฟอร์มให้อัตโนมัติ · ปิดเพื่อถอนความยินยอม (ยังแนบรูปและกรอกเองได้)"
+            checked={!!consent.data?.ai_scan_consent} onChange={setAiConsent} />
+          <div className="space-y-1 py-4 text-sm text-slate-600">
+            <p>
+              ยอมรับ<a href="/privacy" target="_blank" rel="noopener" className="font-medium text-teal-700 hover:underline">นโยบายความเป็นส่วนตัว</a>
+              {" "}ฉบับ {PRIVACY_UPDATED_TH}{data.profile.privacy_accepted_at ? ` เมื่อ ${fmtDateTime(data.profile.privacy_accepted_at)}` : ""}
+            </p>
+            <p>ขอสำเนาข้อมูล ขอแก้ไข หรือขอลบบัญชีและข้อมูลทั้งหมด: {PRIVACY_EMAIL ? <a href={`mailto:${PRIVACY_EMAIL}`} className="font-medium text-teal-700 hover:underline">{PRIVACY_EMAIL}</a> : "ดูช่องทางในนโยบาย"} (ส่งจากอีเมลที่ใช้สมัคร)</p>
+          </div>
         </div>
       </Section>
 

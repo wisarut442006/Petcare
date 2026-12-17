@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AuthLayout, PasswordInput, useVerifiedEmail } from "@/components/AuthLayout";
 import { ClinicLogoField, uploadClinicLogo } from "@/components/ClinicLogoField";
+import { PrivacyCheckbox } from "@/components/privacy";
 import { Button, cx, ErrorBox, Field, FormSection, Input, Select, Textarea } from "@/components/ui";
 import { api, type HttpError } from "@/lib/client";
 import { PROVINCES } from "@/lib/provinces";
@@ -18,6 +19,7 @@ export default function ClinicSignupPage() {
   const [clinic, setClinic] = useState({ name: "", clinic_type: "no_overnight", phone: "", address: "", province: "" });
   const [mgr, setMgr] = useState({ full_name: "", phone: "", password: "", confirm: "" });
   const [logo, setLogo] = useState<File | null>(null);
+  const [accept, setAccept] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const setC = (k: keyof typeof clinic) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setClinic((f) => ({ ...f, [k]: e.target.value }));
@@ -28,9 +30,10 @@ export default function ClinicSignupPage() {
     setError(null);
     if (!email.verified) return setError("กรุณายืนยันอีเมลด้วยรหัส OTP ก่อน");
     if (mgr.password !== mgr.confirm) return setError("ยืนยันรหัสผ่านไม่ตรงกัน");
+    if (!accept) return setError("กรุณาอ่านและยอมรับนโยบายความเป็นส่วนตัวก่อนสมัคร");
     setBusy(true);
     try {
-      await api("/auth/register/clinic", { body: { clinic, full_name: mgr.full_name, phone: mgr.phone, password: mgr.password } });
+      await api("/auth/register/clinic", { body: { clinic, full_name: mgr.full_name, phone: mgr.phone, password: mgr.password, accept_privacy: true } });
       // the logo is optional: if it fails the account still exists — it can be added in Settings
       if (logo) await uploadClinicLogo(logo).catch(() => {});
       router.replace("/onboarding");
@@ -92,7 +95,8 @@ export default function ClinicSignupPage() {
           </Field>
         </FormSection>
 
-        <Button type="submit" loading={busy} disabled={!email.verified} className="w-full">ถัดไป: แนบใบอนุญาต</Button>
+        <PrivacyCheckbox clinic checked={accept} onChange={setAccept} />
+        <Button type="submit" loading={busy} disabled={!email.verified || !accept} className="w-full">ถัดไป: แนบใบอนุญาต</Button>
         {!email.verified && <p className="-mt-2 text-center text-xs text-slate-400">ยืนยันอีเมลด้วยรหัส OTP ก่อนจึงจะไปขั้นถัดไปได้</p>}
       </form>
       <p className="mt-6 text-center text-sm text-slate-600">
