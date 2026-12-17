@@ -20,12 +20,29 @@ async function refreshSession(): Promise<boolean> {
   return refreshing;
 }
 
+/**
+ * Pet-owner portal: the clinic a page is about (e.g. one pet's page). While set, every api() call names
+ * it (X-Clinic-Id), so shared components (photo, weights …) work on a pet at any linked clinic without
+ * switching the session. Set it before rendering those components; clear it when leaving.
+ */
+let pinnedClinic: number | null = null;
+export const pinClinic = (clinicId: number | null) => {
+  pinnedClinic = clinicId;
+};
+/** ?as_clinic= for URLs the browser loads itself (<img>, PDF links) — same meaning as X-Clinic-Id */
+export const asClinic = (url: string, clinicId: number | null | undefined) =>
+  clinicId ? `${url}${url.includes("?") ? "&" : "?"}as_clinic=${clinicId}` : url;
+
 /** fetch wrapper for /api: JSON (or FormData) in, JSON out, silent access-token refresh on 401, typed errors */
-export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}, retry = true): Promise<T> {
+export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; clinic?: number | null } = {}, retry = true): Promise<T> {
   const form = opts.body instanceof FormData; // multipart upload: the browser sets the boundary header
+  const clinic = opts.clinic ?? pinnedClinic;
+  const headers: Record<string, string> = {};
+  if (opts.body && !form) headers["Content-Type"] = "application/json";
+  if (clinic) headers["X-Clinic-Id"] = String(clinic);
   const res = await fetch(`/api${path}`, {
     method: opts.method ?? (opts.body ? "POST" : "GET"),
-    headers: opts.body && !form ? { "Content-Type": "application/json" } : undefined,
+    headers,
     body: form ? (opts.body as FormData) : opts.body ? JSON.stringify(opts.body) : undefined,
     credentials: "same-origin",
   });
@@ -44,8 +61,8 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   return data as T;
 }
 
-/** Minimal data hook: loading / error / reload. Pass null to skip. */
-export function useApi<T = any>(path: string | null) {
+/** Minimal data hook: loading / error / reload. Pass null to skip. `clinic`: see api(). */
+export function useApi<T = any>(path: string | null, clinic?: number | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(!!path);
@@ -53,7 +70,7 @@ export function useApi<T = any>(path: string | null) {
   useEffect(() => {
     if (!path) return;
     let stale = false; // ignore responses from superseded requests
-    api<T>(path)
+    api<T>(path, { clinic })
       .then((d) => {
         if (stale) return;
         setData(d);
@@ -64,7 +81,7 @@ export function useApi<T = any>(path: string | null) {
     return () => {
       stale = true;
     };
-  }, [path, nonce]);
+  }, [path, nonce, clinic]);
   const reload = useCallback(() => {
     setLoading(true);
     setNonce((n) => n + 1);

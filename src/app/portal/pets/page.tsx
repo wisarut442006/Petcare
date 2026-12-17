@@ -1,20 +1,31 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { PetAvatar } from "@/components/PetPhoto";
-import { Badge, Card, cx, Empty, Loading } from "@/components/ui";
+import { Badge, Card, cx, Empty, Loading, Tabs } from "@/components/ui";
 import { bkkDate, fmtDate, SEX_LABEL, SPECIES_LABEL } from "@/lib/client";
 import { usePortal } from "../PortalShell";
 
 export default function PortalPets() {
   const { data, book } = usePortal();
+  const [clinic, setClinic] = useState("");
   if (!data) return <Loading />;
   if (!data.owner) return <Card><Empty text="บัญชียังไม่ได้ผูกกับคลินิก" /></Card>;
   if (!data.pets.length) return <Card><Empty text="ยังไม่มีสัตว์เลี้ยงในระบบ กรุณาติดต่อเคาน์เตอร์คลินิก" /></Card>;
   const today = bkkDate();
+  const clinics: any[] = data.clinics.filter((c: any) => data.pets.some((p: any) => p.clinic_id === c.clinic_id));
+  const pets = data.pets.filter((p: any) => !clinic || String(p.clinic_id) === clinic);
   return (
+    <div className="space-y-4">
+      {clinics.length > 1 && (
+        <div className="space-y-1">
+          <Tabs value={clinic} onChange={setClinic} tabs={[{ value: "", label: `ทุกคลินิก (${data.pets.length})` }, ...clinics.map((c) => ({ value: String(c.clinic_id), label: c.clinic_name }))]} />
+          <p className="text-xs text-slate-500">สัตว์ตัวเดียวกันที่ลงทะเบียนไว้หลายคลินิกจะแสดงแยกตามคลินิก</p>
+        </div>
+      )}
     <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-      {data.pets.map((p: any) => {
+      {pets.map((p: any) => {
         const late = p.next_vaccine_due && p.next_vaccine_due < today;
         return (
           <div key={p.pet_id} className="flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200/80">
@@ -26,6 +37,7 @@ export default function PortalPets() {
                 {p.neutered && <Badge>ทำหมันแล้ว</Badge>}
                 {p.is_deceased && <Badge tone="slate">เสียชีวิตแล้ว</Badge>}
               </div>
+              <p className="mt-1.5 truncate text-xs text-slate-500" title={p.clinic_name}>{p.clinic_name}</p>
               <dl className="mt-4 grid w-full grid-cols-3 gap-2 text-sm">
                 <Info k="สายพันธุ์" v={p.breed ?? "-"} />
                 <Info k="เพศ / อายุ" v={`${SEX_LABEL[p.sex]} · ${p.age_years != null ? `${p.age_years} ปี` : "-"}`} />
@@ -41,13 +53,14 @@ export default function PortalPets() {
               <Link href={`/portal/pets/${p.pet_id}`} className="flex items-center justify-center gap-1.5 py-2.5 text-slate-700 hover:bg-slate-50">
                 <Icon name="paw" size={16} /> ดูข้อมูล
               </Link>
-              <button onClick={() => book({ pet_id: p.pet_id })} className="flex items-center justify-center gap-1.5 py-2.5 text-teal-700 hover:bg-teal-50">
+              <button onClick={() => book({ pet_id: p.pet_id, clinic_id: p.clinic_id })} className="flex items-center justify-center gap-1.5 py-2.5 text-teal-700 hover:bg-teal-50">
                 <Icon name="calendar" size={16} /> จองนัด
               </button>
             </div>
           </div>
         );
       })}
+    </div>
     </div>
   );
 }

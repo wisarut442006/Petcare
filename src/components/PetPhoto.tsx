@@ -1,16 +1,17 @@
 "use client";
 import { useRef, useState } from "react";
-import { api, SPECIES_EMOJI } from "@/lib/client";
+import { api, asClinic, SPECIES_EMOJI } from "@/lib/client";
 import { Icon } from "./icons";
 import { cx, useToast } from "./ui";
 
 /** URL of a pet's profile photo, or null when it has none. */
-export const petPhotoUrl = (pet: { pet_id: number; photo_version?: string | number | null }) =>
-  pet.photo_version ? `/api/pets/${pet.pet_id}/photo?v=${pet.photo_version}` : null;
+export const petPhotoUrl = (pet: { pet_id: number; photo_version?: string | number | null; clinic_id?: number | null }) =>
+  // a pet from the owner portal's combined list carries its clinic: the photo is read from there
+  pet.photo_version ? asClinic(`/api/pets/${pet.pet_id}/photo?v=${pet.photo_version}`, pet.clinic_id) : null;
 
 /** Round pet photo (species emoji when none). `editable` adds the camera button to upload / change it. */
 export function PetAvatar({ pet, size = 80, editable, onChanged, className }: {
-  pet: { pet_id: number; name: string; species: string; photo_version?: string | number | null };
+  pet: { pet_id: number; name: string; species: string; photo_version?: string | number | null; clinic_id?: number | null };
   size?: number;
   editable?: boolean;
   onChanged?: (version: number | null) => void;
@@ -26,7 +27,7 @@ export function PetAvatar({ pet, size = 80, editable, onChanged, className }: {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const r = await api<{ photo_version: number }>(`/pets/${pet.pet_id}/photo`, { method: "PUT", body: fd });
+      const r = await api<{ photo_version: number }>(`/pets/${pet.pet_id}/photo`, { method: "PUT", body: fd, clinic: pet.clinic_id });
       toast("อัปเดตรูปแล้ว");
       onChanged?.(r.photo_version);
     } catch (e) {

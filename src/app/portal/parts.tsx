@@ -1,34 +1,46 @@
 "use client";
 import { useState } from "react";
 import { ReferralCodeCard } from "@/components/referrals";
-import { Button, Card, cx, Empty, ErrorBox, Field, Input, Loading, Modal, Select, Textarea, useToast } from "@/components/ui";
+import { Button, Card, Empty, ErrorBox, Field, Input, Loading, Modal, Select, Textarea, useToast } from "@/components/ui";
 import { MEDIA_CATEGORY } from "@/lib/medical";
 import { api, APPT_TYPE, bkkDate, fmtDate, SPECIES_EMOJI, useApi } from "@/lib/client";
 
 const TIMES = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "18:00", "19:00"];
 
-/** Booking request (the clinic confirms it; the owner is notified). */
-export function BookModal({ open, pets, initial, onClose, onSaved }: {
+/**
+ * Booking request (the clinic confirms it; the owner is notified). The owner sees every linked clinic,
+ * so the form asks which clinic first; pets and doctors follow that clinic.
+ */
+export function BookModal({ open, pets, clinics, initial, onClose, onSaved }: {
   open: boolean;
   pets: any[];
-  initial?: { pet_id?: number; type?: string };
+  clinics: { clinic_id: number; clinic_name: string }[];
+  initial?: { pet_id?: number; clinic_id?: number; type?: string };
   onClose: () => void;
   onSaved: () => void;
 }) {
   const toast = useToast();
-  const { data: doctors } = useApi<any[]>(open ? "/doctors" : null);
-  const [f, setF] = useState({ pet_id: "", date: bkkDate(1), time: "10:00", type: "", doctor_id: "", reason: "" });
+  const [f, setF] = useState({ clinic_id: "", pet_id: "", date: bkkDate(1), time: "10:00", type: "", doctor_id: "", reason: "" });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const petId = f.pet_id || String(initial?.pet_id ?? pets[0]?.pet_id ?? "");
+  // only clinics where the owner has a pet can take a booking
+  const bookable = clinics.filter((c) => pets.some((p) => p.clinic_id === c.clinic_id && !p.is_deceased));
+  const initialPet = pets.find((p) => p.pet_id === initial?.pet_id);
+  const clinicId = Number(f.clinic_id || initial?.clinic_id || initialPet?.clinic_id || bookable[0]?.clinic_id || 0) || null;
+  const clinicPets = pets.filter((p) => p.clinic_id === clinicId && !p.is_deceased);
+  const petId = (f.pet_id && clinicPets.some((p) => String(p.pet_id) === f.pet_id) ? f.pet_id : "") || String((initialPet?.clinic_id === clinicId ? initialPet?.pet_id : null) ?? clinicPets[0]?.pet_id ?? "");
   const type = f.type || initial?.type || "checkup";
+  const { data: doctors } = useApi<any[]>(open && clinicId ? "/doctors" : null, clinicId);
   async function save() {
     setBusy(true);
     setErr(null);
     try {
-      await api("/appointments", { body: { pet_id: Number(petId), appointment_at: `${f.date}T${f.time}`, type, doctor_id: f.doctor_id || null, reason: f.reason } });
+      await api("/appointments", {
+        clinic: clinicId,
+        body: { pet_id: Number(petId), appointment_at: `${f.date}T${f.time}`, type, doctor_id: f.doctor_id || null, reason: f.reason },
+      });
       toast("ส่งคำขอนัดหมายแล้ว รอคลินิกยืนยัน — จะแจ้งเตือนเมื่อยืนยัน");
-      setF({ pet_id: "", date: bkkDate(1), time: "10:00", type: "", doctor_id: "", reason: "" });
+      setF({ clinic_id: "", pet_id: "", date: bkkDate(1), time: "10:00", type: "", doctor_id: "", reason: "" });
       onSaved();
     } catch (e) {
       setErr((e as Error).message);
@@ -37,12 +49,21 @@ export function BookModal({ open, pets, initial, onClose, onSaved }: {
     }
   }
   return (
-    <Modal open={open} onClose={onClose} title="จองนัดหมาย" footer={<><Button variant="secondary" onClick={onClose}>ยกเลิก</Button><Button loading={busy} disabled={!petId} onClick={save}>ส่งคำขอนัด</Button></>}>
+    <Modal open={open} onClose={onClose} title="จองนัดหมาย" footer={<><Button variant="secondary" onClick={onClose}>ยกเลิก</Button><Button loading={busy} disabled={!petId || !clinicId} onClick={save}>ส่งคำขอนัด</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <ErrorBox error={err} />
+        <Field label="คลินิก" className="sm:col-span-2">
+          {bookable.length > 1 ? (
+            <Select value={clinicId ?? ""} onChange={(e) => setF({ ...f, clinic_id: e.target.value, pet_id: "", doctor_id: "" })}>
+              {bookable.map((c) => <option key={c.clinic_id} value={c.clinic_id}>{c.clinic_name}</option>)}
+            </Select>
+          ) : (
+            <p className="flex h-10 items-center rounded-lg bg-slate-50 px-3 text-sm font-medium text-slate-800 ring-1 ring-slate-200">{bookable[0]?.clinic_name ?? "-"}</p>
+          )}
+        </Field>
         <Field label="สัตว์เลี้ยง" className="sm:col-span-2">
           <Select value={petId} onChange={(e) => setF({ ...f, pet_id: e.target.value })}>
-            {pets.map((p) => <option key={p.pet_id} value={p.pet_id}>{SPECIES_EMOJI[p.species]} {p.name}</option>)}
+            {clinicPets.map((p) => <option key={p.pet_id} value={p.pet_id}>{SPECIES_EMOJI[p.species]} {p.name}</option>)}
           </Select>
         </Field>
         <Field label="วันที่"><Input type="date" min={bkkDate()} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
@@ -137,6 +158,7 @@ export const NOTIF_STYLE: Record<string, { icon: string; cls: string }> = {
   appointment_rescheduled: { icon: "calendar", cls: "bg-amber-100 text-amber-700" },
   appointment_rejected: { icon: "x", cls: "bg-rose-100 text-rose-700" },
   vaccine_due: { icon: "syringe", cls: "bg-violet-100 text-violet-700" },
+  external_followup: { icon: "check", cls: "bg-sky-100 text-sky-700" },
   referral_received: { icon: "arrowRight", cls: "bg-sky-100 text-sky-700" },
   referral_accepted: { icon: "check", cls: "bg-emerald-100 text-emerald-700" },
   referral_rejected: { icon: "x", cls: "bg-rose-100 text-rose-700" },

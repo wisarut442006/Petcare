@@ -17,6 +17,8 @@
     "db:setup": "tsx db/setup.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@google/genai": "^3.11.1",
     "bcryptjs": "^3.0.3",
     "jose": "^6.3.0",
     "next": "16.5.0",
@@ -27,7 +29,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

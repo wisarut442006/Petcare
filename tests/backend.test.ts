@@ -513,16 +513,37 @@ test("OWNER account belongs to no clinic; linked at the counter (or by e-mail) t
   assert.deepEqual(me.body.clinics.map((c: any) => c.clinic_id).sort(), [1, c2].sort());
   const at1 = await call("POST", "/auth/switch-clinic", tok, { clinic_id: 1 });
   assert.equal(at1.status, 200, JSON.stringify(at1.body));
-  const portal1 = await call("GET", "/portal", at1.body.access_token);
-  assert.equal(portal1.body.clinic_id, 1);
-  assert.deepEqual(portal1.body.pets.map((p: any) => p.pet_id), [pet1]);
   assert.equal((await call("GET", `/pets/${pet2}`, at1.body.access_token)).status, 404, "clinic #2's pet is not visible while viewing clinic #1");
   const at2 = await call("POST", "/auth/switch-clinic", at1.body.access_token, { clinic_id: c2 });
-  const portal2 = await call("GET", "/portal", at2.body.access_token);
-  assert.deepEqual(portal2.body.pets.map((p: any) => p.pet_id), [pet2]);
   assert.equal((await call("POST", "/auth/switch-clinic", tok, { clinic_id: 999999 })).status, 403, "not linked");
   const again = await call("POST", "/auth/login", undefined, { email, password: "Secret123" });
-  assert.equal((await call("GET", "/portal", again.body.access_token)).body.clinic_id, c2, "remembers the clinic looked at last");
+  assert.equal((await call("GET", "/auth/me", again.body.access_token)).body.clinic.clinic_id, c2, "remembers the clinic looked at last");
+
+  // the portal shows every linked clinic at once: pets and bills labelled with their clinic
+  const all = await call("GET", "/portal", at2.body.access_token);
+  assert.equal(all.status, 200, JSON.stringify(all.body));
+  assert.deepEqual(all.body.pets.map((p: any) => [p.pet_id, p.clinic_id]).sort(), [[pet1, 1], [pet2, c2]].sort());
+  assert.ok(all.body.pets.every((p: any) => p.clinic_name));
+  assert.deepEqual(all.body.clinics.map((c: any) => c.clinic_id).sort(), [1, c2].sort());
+  assert.ok(all.body.clinics.every((c: any) => c.hn));
+
+  // one request may name a linked clinic (X-Clinic-Id / ?as_clinic=) without moving the session there
+  const pinned = async (path: string, clinic: number, method = "GET", body?: unknown) => {
+    const r = await fetch(BASE + path, { method, headers: { Authorization: `Bearer ${at2.body.access_token}`, "X-Clinic-Id": String(clinic), "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    return { status: r.status, body: await r.json().catch(() => null), cookie: r.headers.get("set-cookie") };
+  };
+  const p1 = await pinned(`/pets/${pet1}`, 1);
+  assert.equal(p1.status, 200, "clinic #1's pet read while the session looks at clinic #2");
+  assert.ok(!p1.cookie?.includes("access_token="), "the session is not moved");
+  assert.equal((await call("GET", `/pets/${pet1}`, at2.body.access_token)).status, 404, "without the header: the session's clinic");
+  assert.equal((await pinned(`/pets/${pet1}`, 999999)).status, 403, "not a linked clinic");
+  assert.equal((await fetch(`${BASE}/pets/${pet1}?as_clinic=1`, { headers: { Authorization: `Bearer ${at2.body.access_token}` } })).status, 200);
+  const booked = await pinned("/appointments", 1, "POST", { pet_id: pet1, appointment_at: new Date(Date.now() + 4 * 864e5).toLocaleString("sv-SE", { timeZone: "Asia/Bangkok" }).replace(" ", "T").slice(0, 16), type: "checkup" });
+  assert.equal(booked.status, 201, JSON.stringify(booked.body));
+  assert.equal((await db.query(`SELECT clinic_id FROM appointments WHERE appointment_id = $1`, [booked.body.appointment_id])).rows[0].clinic_id, 1, "booked at the clinic named");
+  // staff cannot use it to reach another clinic
+  const st = await fetch(`${BASE}/pets/${pet2}`, { headers: { Authorization: `Bearer ${recep}`, "X-Clinic-Id": String(c2) } });
+  assert.equal(st.status, 404, "staff stay in their own clinic");
 
   // unlink at clinic #2 → only clinic #1 left
   assert.equal((await call("DELETE", `/owners/${o2.body.owner_id}/account`, mgr2)).status, 200);
@@ -1166,4 +1187,145 @@ test("APPOINTMENT REQUESTS staff see owner requests, confirm as asked, change ti
   assert.ok(n.some((x) => x.kind === "appointment_rejected" && x.ref_id === a3 && /คลินิกปิด/.test(x.body)));
   const left = (await call("GET", "/appointments/requests", recep)).body.map((r: any) => r.appointment_id);
   assert.ok(![a1, a2, a3].some((id) => left.includes(id)), "answered requests leave the list");
+});
+
+test("EXTERNAL CLINICS owner records outside appointments (clinic name required), one list with every clinic, clinics never see them, slip photo, reminders, outcome → own vaccine history", async () => {
+  const bkk = (ms: number) => new Date(Date.now() + ms).toLocaleString("sv-SE", { timeZone: "Asia/Bangkok" }).replace(" ", "T").slice(0, 16);
+  const day = (ms: number) => bkk(ms).slice(0, 10);
+
+  // an account linked to no clinic can already use it
+  const { email } = await newAccount("ext");
+  let own = await call("POST", "/auth/login", undefined, { email, password: "Secret123" }).then((r) => r.body.access_token as string);
+  const other = (await newAccount("ext2")).session.access_token as string;
+  const petName = `อั่งเปา${Date.now() % 100000}`;
+  const base = { clinic_name: "โรงพยาบาลสัตว์แสนสุข", clinic_phone: "054-073883", clinic_hn: "671322-1", pet_name: petName, species: "cat", appointment_date: day(10 * 864e5), type: "vaccine", vaccines: ["ลิวโตสไปโรซิส"] };
+
+  assert.equal((await call("POST", "/portal/external-appointments", own, { ...base, clinic_name: "  " })).status, 400, "clinic name required");
+  assert.equal((await call("POST", "/portal/external-appointments", own, { ...base, pet_name: "" })).status, 400, "pet name required");
+  assert.equal((await call("POST", "/portal/external-appointments", own, { ...base, appointment_date: "2027-02-30" })).status, 400, "not a real date");
+  assert.equal((await call("POST", "/portal/external-appointments", own, { ...base, appointment_time: "25:00" })).status, 400);
+  assert.equal((await call("POST", "/portal/external-appointments", recep, base)).status, 403, "owners only");
+  const a = await call("POST", "/portal/external-appointments", own, base);
+  assert.equal(a.status, 201, JSON.stringify(a.body));
+  assert.equal(a.body.status, "scheduled");
+  assert.deepEqual(a.body.vaccines, ["ลิวโตสไปโรซิส"]);
+  const checkup = await call("POST", "/portal/external-appointments", own, { ...base, type: "checkup", vaccines: ["x"], appointment_time: "14:30" });
+  assert.deepEqual(checkup.body.vaccines, [], "vaccine detail only for vaccine appointments");
+  assert.equal(checkup.body.appointment_time, "14:30");
+
+  // linked to clinic 1 → one list with the clinic's appointments and the outside ones, each labelled
+  const o = await call("POST", "/owners", recep, { full_name: "เจ้าของ ภายนอก", phone: `08${String(Date.now()).slice(-8)}`, email });
+  assert.equal(o.body.has_portal, true);
+  const pet = (await call("POST", "/pets", recep, { owner_id: o.body.owner_id, name: "ติ่งติ่ง", species: "cat" })).body.pet_id;
+  own = await call("POST", "/auth/login", undefined, { email, password: "Secret123" }).then((r) => r.body.access_token as string);
+  const inClinic = await call("POST", "/appointments", recep, { pet_id: pet, appointment_at: bkk(5 * 864e5), type: "checkup" });
+  assert.equal(inClinic.status, 201, JSON.stringify(inClinic.body));
+  const u = await call("GET", "/portal/appointments", own);
+  assert.equal(u.status, 200, JSON.stringify(u.body));
+  const cl = u.body.items.find((i: any) => i.source === "clinic" && i.id === inClinic.body.appointment_id);
+  const ex = u.body.items.find((i: any) => i.source === "external" && i.id === a.body.ext_appt_id);
+  assert.equal(cl.clinic_id, 1);
+  assert.ok(cl.clinic_name);
+  assert.equal(ex.clinic_name, "โรงพยาบาลสัตว์แสนสุข");
+  assert.equal(ex.clinic_id, null);
+  assert.ok(u.body.items.indexOf(cl) < u.body.items.indexOf(ex), "sorted by date across sources");
+  assert.ok(u.body.suggest.clinics.some((c: any) => c.clinic_name === "โรงพยาบาลสัตว์แสนสุข" && c.clinic_phone === "054-073883"));
+  assert.ok(u.body.suggest.pets.some((p: any) => p.name === "ติ่งติ่ง") && u.body.suggest.pets.some((p: any) => p.name === petName));
+  assert.equal(typeof u.body.scan_available, "boolean");
+
+  // cancel a clinic appointment from the combined list (clinic_id given); not a linked clinic → 403
+  assert.equal((await call("POST", `/portal/appointments/${inClinic.body.appointment_id}/cancel`, own, { clinic_id: 999999 })).status, 403);
+  const cx = await call("POST", `/portal/appointments/${inClinic.body.appointment_id}/cancel`, own, { clinic_id: 1, reason: "ไปคลินิกอื่น" });
+  assert.equal(cx.status, 200, JSON.stringify(cx.body));
+
+  // clinics never see them: no staff route, and the clinic database role has no access to the tables
+  assert.equal((await call("GET", "/portal/external-appointments", recep)).status, 403);
+  assert.ok(!(await call("GET", "/appointments", recep)).body.some((x: any) => x.pet_name === petName));
+  await db.query("BEGIN");
+  await db.query(`SELECT set_config('role', 'petcare_tenant', true), set_config('app.clinic_id', '1', true)`);
+  await assert.rejects(db.query(`SELECT 1 FROM external_appointments`), /permission denied/);
+  await db.query("ROLLBACK");
+  for (const t of ["external_appointments", "external_slips", "external_vaccinations"]) {
+    const cols = (await db.query(`SELECT 1 FROM information_schema.columns WHERE table_name = $1 AND column_name = 'clinic_id'`, [t])).rowCount;
+    assert.equal(cols, 0, `${t} belongs to no clinic`);
+  }
+
+  // another owner cannot read, change or delete them
+  assert.equal((await call("GET", `/portal/external-appointments/${a.body.ext_appt_id}`, other)).status, 404);
+  assert.equal((await call("PUT", `/portal/external-appointments/${a.body.ext_appt_id}`, other, base)).status, 404);
+  assert.equal((await call("DELETE", `/portal/external-appointments/${a.body.ext_appt_id}`, other)).status, 404);
+  assert.ok(!(await call("GET", "/portal/appointments", other)).body.items.length);
+
+  // edit (full replace), status kept
+  const ed = await call("PUT", `/portal/external-appointments/${a.body.ext_appt_id}`, own, { ...base, vaccines: ["ลิวโตสไปโรซิส", "วัคซีนรวมแมว"], note: "งดอาบน้ำ 1 สัปดาห์" });
+  assert.equal(ed.status, 200, JSON.stringify(ed.body));
+  assert.equal(ed.body.vaccines.length, 2);
+  assert.equal(ed.body.status, "scheduled");
+
+  // slip photo: re-encoded JPEG without metadata, own only, attachable; not an image → 400
+  const sharp = (await import("sharp")).default;
+  const jpg = await sharp({ create: { width: 1200, height: 1600, channels: 3, background: "#bfdbfe" } }).jpeg().withMetadata({ exif: { IFD0: { Copyright: "gps" } } }).toBuffer();
+  const upload = async (token: string, bytes: Uint8Array) => {
+    const fd = new FormData();
+    fd.set("file", new Blob([new Uint8Array(bytes)]), "slip.jpg");
+    const r = await fetch(BASE + "/portal/external-slips", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: fd });
+    return { status: r.status, body: await r.json() };
+  };
+  assert.equal((await upload(own, new TextEncoder().encode("%PDF-1.4"))).status, 400);
+  const sl = await upload(own, jpg);
+  assert.equal(sl.status, 201, JSON.stringify(sl.body));
+  const got = await fetch(`${BASE}/portal/external-slips/${sl.body.slip_id}`, { headers: { Authorization: `Bearer ${own}` } });
+  assert.equal(got.headers.get("content-type"), "image/jpeg");
+  assert.equal((await sharp(Buffer.from(await got.arrayBuffer())).metadata()).exif, undefined, "metadata stripped");
+  assert.equal((await fetch(`${BASE}/portal/external-slips/${sl.body.slip_id}`, { headers: { Authorization: `Bearer ${other}` } })).status, 404);
+  assert.equal((await call("POST", "/portal/external-appointments", other, { ...base, slip_id: sl.body.slip_id })).status, 404, "someone else's slip");
+  const withSlip = await call("POST", "/portal/external-appointments", own, { ...base, slip_id: sl.body.slip_id });
+  assert.equal(withSlip.body.slip_id, sl.body.slip_id);
+  if (!process.env.ANTHROPIC_API_KEY && !u.body.scan_available)
+    assert.equal((await call("POST", `/portal/external-slips/${sl.body.slip_id}/scan`, own, {})).status, 503, "scan off without a key");
+  assert.equal((await call("POST", `/portal/external-slips/${sl.body.slip_id}/scan`, other, {})).status, u.body.scan_available ? 404 : 503);
+
+  // reminder before (within the 24 h lead), labelled as an outside clinic, sent once; "did you go?" after the date
+  const soonAt = bkk(2 * 36e5);
+  const soon = await call("POST", "/portal/external-appointments", own, { ...base, appointment_date: soonAt.slice(0, 10), appointment_time: soonAt.slice(11, 16) });
+  const past = await call("POST", "/portal/external-appointments", own, { ...base, appointment_date: day(-2 * 864e5) });
+  let n = (await call("GET", "/notifications", own)).body.items as any[];
+  const rem = n.filter((x) => x.kind === "appointment_reminder" && x.ref_type === "external_appointment" && x.ref_id === soon.body.ext_appt_id);
+  assert.equal(rem.length, 1, JSON.stringify(n.slice(0, 5)));
+  assert.match(rem[0].title, /โรงพยาบาลสัตว์แสนสุข \(คลินิกภายนอก\)/);
+  assert.ok(!n.some((x) => x.ref_type === "external_appointment" && x.ref_id === a.body.ext_appt_id), "10 days away: not yet");
+  assert.ok(n.some((x) => x.kind === "external_followup" && x.ref_id === past.body.ext_appt_id));
+  n = (await call("GET", "/notifications", own)).body.items as any[];
+  assert.equal(n.filter((x) => x.ref_type === "external_appointment" && x.ref_id === soon.body.ext_appt_id).length, 1, "sent once");
+
+  // outcome: went → done + the vaccines go to the owner's own outside-clinic history (answering again replaces)
+  assert.equal((await call("POST", `/portal/external-appointments/${past.body.ext_appt_id}/outcome`, own, {})).status, 400);
+  assert.equal((await call("POST", `/portal/external-appointments/${past.body.ext_appt_id}/outcome`, own, { attended: true, vaccines: [{ vaccine_name: "x", next_due_date: day(-3 * 864e5) }] })).status, 400, "next dose before the shot");
+  assert.equal((await call("POST", `/portal/external-appointments/${past.body.ext_appt_id}/outcome`, other, { attended: false })).status, 404);
+  const oc = await call("POST", `/portal/external-appointments/${past.body.ext_appt_id}/outcome`, own, {
+    attended: true,
+    vaccines: [{ vaccine_name: "ลิวโตสไปโรซิส", next_due_date: day(360 * 864e5) }, { vaccine_name: "วัคซีนรวมแมว" }],
+  });
+  assert.equal(oc.status, 200, JSON.stringify(oc.body));
+  assert.equal(oc.body.vaccinations.length, 2);
+  const again = await call("POST", `/portal/external-appointments/${past.body.ext_appt_id}/outcome`, own, { attended: true, vaccines: [{ vaccine_name: "ลิวโตสไปโรซิส" }] });
+  assert.equal(again.body.vaccinations.length, 1);
+  const rec = await call("GET", "/portal/records", own);
+  const ev = rec.body.external_vaccinations.filter((v: any) => v.ext_appt_id === past.body.ext_appt_id);
+  assert.equal(ev.length, 1);
+  assert.equal(ev[0].clinic_name, "โรงพยาบาลสัตว์แสนสุข");
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM vaccinations WHERE pet_id = $1`, [pet])).rows[0].n, 0, "nothing written to the clinic's vaccinations");
+  assert.equal((await call("GET", `/portal/external-appointments/${past.body.ext_appt_id}`, own)).body.status, "done");
+  assert.equal((await call("POST", `/portal/external-appointments/${checkup.body.ext_appt_id}/outcome`, own, { attended: false })).body.status, "missed");
+
+  // outside vaccine added directly; delete own only
+  assert.equal((await call("POST", "/portal/external-vaccinations", own, { pet_name: petName, vaccine_name: "พิษสุนัขบ้า", vaccinated_at: day(-30 * 864e5) })).status, 400, "clinic name required");
+  const vx = await call("POST", "/portal/external-vaccinations", own, { clinic_name: "คลินิกเก่า", pet_name: petName, vaccine_name: "พิษสุนัขบ้า", vaccinated_at: day(-30 * 864e5) });
+  assert.equal(vx.status, 201, JSON.stringify(vx.body));
+  assert.equal((await call("DELETE", `/portal/external-vaccinations/${vx.body.ext_vacc_id}`, other)).status, 404);
+  assert.equal((await call("DELETE", `/portal/external-vaccinations/${vx.body.ext_vacc_id}`, own)).status, 200);
+
+  // delete an appointment
+  assert.equal((await call("DELETE", `/portal/external-appointments/${a.body.ext_appt_id}`, own)).status, 200);
+  assert.equal((await call("GET", `/portal/external-appointments/${a.body.ext_appt_id}`, own)).status, 404);
 });
