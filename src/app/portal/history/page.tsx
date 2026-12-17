@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
 import { Icon } from "@/components/icons";
-import { Badge, Card, cx, Empty, ErrorBox, Loading } from "@/components/ui";
+import { Badge, Button, Card, cx, Empty, ErrorBox, Loading, useToast } from "@/components/ui";
 import { MEDIA_CATEGORY } from "@/lib/medical";
-import { fmtDate, SPECIES_EMOJI, SPECIES_LABEL, useApi } from "@/lib/client";
+import { api, fmtDate, SPECIES_EMOJI, SPECIES_LABEL, useApi } from "@/lib/client";
+import { ExternalVaccineModal, SourceBadge } from "../external";
 
 type Kind = "visit" | "vaccine" | "file";
 const KIND: Record<Kind, { label: string; icon: string; cls: string }> = {
@@ -12,23 +13,42 @@ const KIND: Record<Kind, { label: string; icon: string; cls: string }> = {
   file: { label: "รูป / ผลตรวจ", icon: "copy", cls: "bg-sky-100 text-sky-700" },
 };
 
-/** Owner: every pet's medical history at every linked clinic, newest first, labelled by clinic. */
+/**
+ * Owner: every pet's medical history at every linked clinic, newest first, labelled by clinic —
+ * plus vaccines at outside clinics the owner recorded themselves (labelled "คลินิกภายนอก").
+ */
 export default function OwnerHistoryPage() {
-  const { data, error } = useApi<{ clinics: any[] }>("/portal/records");
+  const { data, error, reload } = useApi<{ clinics: any[]; external_vaccinations: any[] }>("/portal/records");
+  const toast = useToast();
   const [pet, setPet] = useState<string>("");
   const [kinds, setKinds] = useState<Kind[]>(["visit", "vaccine", "file"]);
-  const [clinic, setClinic] = useState<number | 0>(0);
+  const [clinic, setClinic] = useState(""); // "" all · "c:<id>" in system · "x:<name>" outside
+  const [addVacc, setAddVacc] = useState(false);
 
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Loading />;
-  if (!data.clinics.length) return <Card><Empty text="บัญชียังไม่ได้ผูกกับคลินิก" /></Card>;
 
-  const pets = data.clinics.flatMap((c) => c.pets.map((p: any) => ({ ...p, clinic: c })));
+  const ext = data.external_vaccinations ?? [];
+  const pets = data.clinics.flatMap((c) => c.pets.map((p: any) => ({ ...p, clinic: { ...c, key: `c:${c.clinic_id}`, external: false } })));
+  // outside-clinic vaccines: one pseudo pet per name + species + clinic, so they flow through the same filters
+  const extPets = [...new Map(ext.map((v: any) => [`${v.pet_name}|${v.species}|${v.clinic_name}`, v])).values()].map((v: any) => ({
+    name: v.pet_name,
+    species: v.species ?? "other",
+    clinic: { clinic_name: v.clinic_name, key: `x:${v.clinic_name}`, external: true },
+    visits: [],
+    files: [],
+    vaccinations: ext.filter((x: any) => x.pet_name === v.pet_name && x.species === v.species && x.clinic_name === v.clinic_name),
+  }));
+  const all = [...pets, ...extPets];
   // the same animal is a separate record at each clinic: group by name + species for the filter
-  const petKeys = [...new Map(pets.map((p) => [`${p.name}|${p.species}`, p])).values()];
-  const events = pets
+  const petKeys = [...new Map(all.map((p) => [`${p.name}|${p.species}`, p])).values()];
+  const clinicOpts = [
+    ...data.clinics.map((c) => ({ key: `c:${c.clinic_id}`, name: c.clinic_name, external: false })),
+    ...[...new Set(ext.map((v: any) => v.clinic_name as string))].map((n) => ({ key: `x:${n}`, name: n, external: true })),
+  ];
+  const events = all
     .filter((p) => !pet || `${p.name}|${p.species}` === pet)
-    .filter((p) => !clinic || p.clinic.clinic_id === clinic)
+    .filter((p) => !clinic || p.clinic.key === clinic)
     .flatMap((p) => [
       ...p.visits.map((v: any) => ({ kind: "visit" as const, date: v.visit_date, p, v })),
       ...p.vaccinations.map((v: any) => ({ kind: "vaccine" as const, date: v.vaccinated_at, p, v })),
@@ -36,6 +56,19 @@ export default function OwnerHistoryPage() {
     ])
     .filter((e) => kinds.includes(e.kind))
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const suggest = {
+    clinics: [...new Set(ext.map((v: any) => v.clinic_name as string))].map((n) => ({ clinic_name: n, clinic_phone: null })),
+    pets: petKeys.map((p) => ({ name: p.name, species: p.species })),
+  };
+  async function removeExt(id: number) {
+    try {
+      await api(`/portal/external-vaccinations/${id}`, { method: "DELETE" });
+      toast("ลบรายการแล้ว");
+      reload();
+    } catch (e) {
+      toast((e as Error).message, "err");
+    }
+  }
 
   // group by month for the timeline
   const months = new Map<string, typeof events>();
@@ -70,13 +103,14 @@ export default function OwnerHistoryPage() {
             ))}
           </div>
         </Card>
-        {data.clinics.length > 1 && (
+        {clinicOpts.length > 1 && (
           <Card title="คลินิก">
             <div className="space-y-2">
-              {[{ clinic_id: 0, clinic_name: "ทุกคลินิก" }, ...data.clinics].map((c: any) => (
-                <label key={c.clinic_id} className="flex items-center gap-2 text-sm text-slate-700">
-                  <input type="radio" name="clinic" className="size-4 accent-teal-600" checked={clinic === c.clinic_id} onChange={() => setClinic(c.clinic_id)} />
-                  <span className="truncate">{c.clinic_name}</span>
+              {[{ key: "", name: "ทุกคลินิก", external: null }, ...clinicOpts].map((c) => (
+                <label key={c.key} className="flex items-center gap-2 text-sm text-slate-700">
+                  <input type="radio" name="clinic" className="size-4 accent-teal-600" checked={clinic === c.key} onChange={() => setClinic(c.key)} />
+                  <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                  {c.external && <span className="shrink-0 text-[11px] text-amber-700">ภายนอก</span>}
                 </label>
               ))}
             </div>
@@ -85,7 +119,11 @@ export default function OwnerHistoryPage() {
       </aside>
 
       <section className="min-w-0">
-        <p className="mb-4 text-sm text-slate-500">{events.length} รายการ · {data.clinics.length} คลินิก</p>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-slate-500">{events.length} รายการ · {clinicOpts.length} คลินิก</p>
+          <Button size="sm" variant="secondary" icon="plus" onClick={() => setAddVacc(true)}>เพิ่มวัคซีนจากคลินิกภายนอก</Button>
+        </div>
+        {!data.clinics.length && !ext.length && <p className="mb-4 text-sm text-slate-500">บัญชียังไม่ได้ผูกกับคลินิกในระบบ — บันทึกวัคซีนหรือนัดจากคลินิกภายนอกเองได้</p>}
         {!events.length ? <Card><Empty text="ไม่มีประวัติตามตัวกรองนี้" /></Card> : (
           <div className="space-y-8">
             {[...months].map(([m, items]) => (
@@ -100,12 +138,20 @@ export default function OwnerHistoryPage() {
                         <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <p className="text-sm text-slate-500"><span className="font-medium text-slate-700">{fmtDate(e.date)}</span> · {SPECIES_EMOJI[e.p.species]} {e.p.name} · {k.label}</p>
-                            <Badge tone="teal">{e.p.clinic.clinic_name}</Badge>
+                            <span className="flex items-center gap-1.5">
+                              <Badge tone={e.p.clinic.external ? "amber" : "teal"}>{e.p.clinic.clinic_name}</Badge>
+                              {e.p.clinic.external && <SourceBadge external />}
+                              {e.p.clinic.external && (
+                                <button onClick={() => removeExt(e.v.ext_vacc_id)} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-rose-600" aria-label="ลบ" title="ลบรายการนี้">
+                                  <Icon name="trash" size={14} />
+                                </button>
+                              )}
+                            </span>
                           </div>
                           {e.kind === "visit" && <Visit v={e.v} />}
                           {e.kind === "vaccine" && (
                             <p className="mt-1.5 text-sm text-slate-800">
-                              <b>{e.v.vaccine_name}</b> (เข็มที่ {e.v.dose_no}){e.v.next_due_date ? <span className="text-slate-500"> · เข็มถัดไป {fmtDate(e.v.next_due_date)}</span> : null}
+                              <b>{e.v.vaccine_name}</b>{e.v.dose_no ? ` (เข็มที่ ${e.v.dose_no})` : ""}{e.v.next_due_date ? <span className="text-slate-500"> · เข็มถัดไป {fmtDate(e.v.next_due_date)}</span> : null}
                             </p>
                           )}
                           {e.kind === "file" && (
@@ -127,6 +173,7 @@ export default function OwnerHistoryPage() {
           </div>
         )}
       </section>
+      <ExternalVaccineModal open={addVacc} suggest={suggest} onClose={() => setAddVacc(false)} onSaved={() => { setAddVacc(false); reload(); }} />
     </div>
   );
 }

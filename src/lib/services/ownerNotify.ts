@@ -1,5 +1,6 @@
 import "server-only";
 import { query, queryOne, runOutsideClinic } from "../db";
+import { sendExternalReminders } from "./externalClinics";
 import { appUrl, sendOwnerMail } from "./mail";
 import { notifyClinic, notifyUser } from "./notifications";
 
@@ -169,7 +170,8 @@ function mailBestEffort(p: Promise<boolean>) {
 /**
  * Reminders that are due: confirmed appointments within the owner's lead time (24 h / 3 h; 24 h for
  * owners without an account) and vaccines due within the clinic's lead time (default 7 days; or overdue up to 30 days, latest dose
- * only). Each is sent once, in-app and/or by e-mail (see RECIPIENT_SQL).
+ * only). Each is sent once, in-app and/or by e-mail (see RECIPIENT_SQL). Then the owners' own
+ * outside-clinic appointments (externalClinics.ts).
  * Runs across all clinics (outside the clinic context); `userId` limits it to one account.
  */
 export async function sendDueReminders(userId: number | null = null) {
@@ -276,5 +278,7 @@ export async function sendDueReminders(userId: number | null = null) {
     }
     sent++;
   }
+  // the owner's own outside-clinic appointments (reminder before, "did you go?" after)
+  sent += await sendExternalReminders(userId);
   return sent;
 }

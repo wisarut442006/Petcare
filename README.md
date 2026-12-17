@@ -98,6 +98,14 @@ npm run test:api:https                 # เมื่อรันด้วย de
 - **คำขอนัดหมาย** — เจ้าของขอนัดจากพอร์ทัล → ต้อนรับยืนยันตามเวลาที่ขอ / เปลี่ยนเวลาแล้วยืนยัน / ปฏิเสธ (เจ้าของได้รับแจ้งทุกครั้ง)
 - **รูปสัตว์และน้ำหนัก** — เจ้าของอัปโหลดรูป ดูน้ำหนักจากคลินิก และบันทึกน้ำหนักที่บ้านได้ (การคำนวณยาใช้น้ำหนักจากคลินิกเท่านั้น)
 
+## นัดหมายรวมทุกคลินิก และคลินิกภายนอก (ฝั่งเจ้าของ)
+
+- **หน้านัดหมายรวม** (`/portal/appointments`) — นัดจากทุกคลินิกในระบบที่บัญชีผูกไว้ และนัดจากคลินิกภายนอกที่เจ้าของบันทึกเอง อยู่ในรายการเดียว เรียงตามวัน กรองตามคลินิก (ในระบบ / ภายนอก) และสัตว์เลี้ยงได้. ทุกแถวแสดงชื่อคลินิกพร้อมป้าย “ในระบบ” หรือ “คลินิกภายนอก”. ยกเลิกนัดของคลินิกในระบบได้จากหน้านี้โดยไม่ต้องสลับคลินิก
+- **นัดคลินิกภายนอก** — ต้องระบุชื่อคลินิกทุกครั้ง, เวลาไม่บังคับ (ใบนัดส่วนใหญ่มีแค่วันที่), บริการใช้ประเภทเดิม และระบุชนิดวัคซีนเพิ่มได้ (ไม่บังคับ). ใช้ได้แม้บัญชียังไม่ผูกกับคลินิกใด
+- **แยกจากคลินิกเด็ดขาด** — เก็บในตาราง `external_*` ของบัญชีเจ้าของ (ไม่มี `clinic_id`, migration 013). ไม่มี API ฝั่งเจ้าหน้าที่ และ role `petcare_tenant` ของคลินิกไม่มีสิทธิ์อ่านตารางเลย. ไม่ถูกเขียนลง `appointments` / `vaccinations` ของคลินิกใด
+- **สแกนใบนัด** — ถ่ายรูปใบนัด → AI (Claude `claude-opus-5-5` หรือ Gemini `gemini-3.5-flash-lite` — ถ้าโมเดลไม่ว่างจะลอง `gemini-3.8-flash`, `gemini-3.6-flash` ต่อ) อ่าน HN, ชื่อสัตว์, วันที่ (แปลง พ.ศ. ย่อ เช่น “6 มี.ค. 70” → 2027-03-06), บริการที่ติ๊ก/ไฮไลต์ แล้ว**กรอกฟอร์มให้ตรวจ** ไม่บันทึกเอง; ช่องที่อ่านไม่ชัดจะไฮไลต์ไว้. รูปเดียวหลายใบนัดได้ (กรอกทีละใบ). HN ที่เคยบันทึกจะเติมชื่อสัตว์/คลินิกให้. ต้องตั้ง `ANTHROPIC_API_KEY` หรือ `GEMINI_API_KEY` (ขอได้ที่ https://aistudio.google.com/apikey; ตั้งทั้งคู่ = ใช้ Claude เว้นแต่ `SLIP_SCAN_PROVIDER=gemini`; เปลี่ยนรุ่นด้วย `GEMINI_MODEL`) — ไม่ตั้ง = ซ่อนปุ่มสแกน (ยังแนบรูปและกรอกเองได้). รูปถูกลบ metadata และเก็บในฐานข้อมูล
+- **แจ้งเตือน** — เตือนก่อนนัดตามที่ตั้งไว้ (24 / 3 ชม.; นัดที่ไม่มีเวลานับจาก 09:00) ในแอป + push เท่านั้น ไม่ส่งอีเมล (ระบบส่งอีเมลในนามคลินิกในระบบ). หัวข้อระบุชื่อคลินิกและ “(คลินิกภายนอก)” เสมอ. เลยวันนัดแล้วถาม “ไปตามนัดแล้วหรือยัง?” → บันทึกผล และวัคซีนที่ได้รับเข้า**ประวัติวัคซีนคลินิกภายนอก**ของเจ้าของ (แสดงรวมในหน้าประวัติการรักษา กรองตามคลินิกได้)
+
 ## วัคซีนและอีเมลถึงเจ้าของสัตว์
 
 - **โปรแกรมวัคซีนแยกชนิดสัตว์** — ตั้งที่หน้าคลังยา (เข็มแรก/ระยะห่าง/กระตุ้น) → บันทึกวัคซีนแล้วนัดเข็มถัดไปให้อัตโนมัติ. ค่าใน `db/demo-vaccine-protocols.sql` เป็น**ตัวอย่างสำหรับเดโมเท่านั้น** ต้องให้สัตวแพทย์ตรวจสอบก่อนใช้งานจริง
@@ -132,6 +140,7 @@ npm run test:api:https                 # เมื่อรันด้วย de
      (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`)
    - `APP_URL` — URL ของเว็บ (ไม่มี `/` ท้าย), `INTERNAL_CRON=off`
    - ค่าส่งอีเมล + `MAIL_FROM`, และ `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` ถ้าใช้
+   - `ANTHROPIC_API_KEY` หรือ `GEMINI_API_KEY` ถ้าจะเปิดสแกนใบนัดคลินิกภายนอก
 3. Google Cloud Console: เพิ่ม redirect URI `<APP_URL>/api/auth/google/callback` และ JavaScript origin `<APP_URL>`
 4. ตั้ง Function Region ใกล้ฐานข้อมูล แล้ว Redeploy
 
@@ -204,7 +213,7 @@ Pet Hotel: เลือกช่วงวันที่ → ดูกรงว�
 | GET | /invoices/:id/pdf | Receptionist, Manager, Owner |
 | GET | /reports/dashboard · /reports/low-stock | Manager |
 
-เพิ่มเติม: `/auth/switch-clinic`, `/appointments/requests`, `/referrals` (+ `/claim`, `/:id/accept|reject|pdf`), `/notifications`, `/pets/:id/photo|weights`, `/medicines/:id/protocols`, `/medical-files`, `/clinic` (+ `/logo`, `/mail-settings`, `/license`), `/invoices/:id/email|qr`, `/cron/reminders`, `/portal`, `/doctors`, `/vaccinations`, `/services`, `/cages`, `/users`, `/roles`, `/boardings/:id/logs|arrive|cancel`, `/invoices/:id/items`, `/reports/revenue`, `/reports/operations`
+เพิ่มเติม: `/auth/switch-clinic`, `/appointments/requests`, `/referrals` (+ `/claim`, `/:id/accept|reject|pdf`), `/notifications`, `/pets/:id/photo|weights`, `/medicines/:id/protocols`, `/medical-files`, `/clinic` (+ `/logo`, `/mail-settings`, `/license`), `/invoices/:id/email|qr`, `/cron/reminders`, `/portal`, `/portal/appointments` (นัดรวมทุกคลินิก), `/portal/external-appointments` (+ `/:id`, `/:id/outcome`), `/portal/external-slips` (+ `/:id`, `/:id/scan`), `/portal/external-vaccinations` (+ `/:id`), `/doctors`, `/vaccinations`, `/services`, `/cages`, `/users`, `/roles`, `/boardings/:id/logs|arrive|cancel`, `/invoices/:id/items`, `/reports/revenue`, `/reports/operations`
 
 การตอบกลับข้อผิดพลาด: `{ "error": "ข้อความ", "details": ... }` — 400 ข้อมูลไม่ถูกต้อง/สต็อกไม่พอ · 401 ไม่ได้เข้าสู่ระบบ · 403 นอกสิทธิ์ · 404 ไม่พบ · 409 สถานะขัดแย้ง/จองซ้อน · 429 ทำรายการบ่อยเกินไป/บัญชีถูกล็อก
 

@@ -73,10 +73,16 @@ export function route<P = Record<string, string>>(
       // The token is a 30-minute snapshot. Read the identity again on every request so changes made since
       // (account linked at the counter, roles or name changed, account switched off) apply on the next
       // reload instead of the next sign-in. An owner stays on the clinic the token is looking at.
-      const fresh = await loadAuthUser(claimed.userId, claimed.clinicId);
+      // A pet owner sees every linked clinic at once, so a request may name the clinic it is about
+      // (header X-Clinic-Id, or ?as_clinic= for <img> URLs) instead of switching the session's clinic.
+      const asClinic = Number(req.headers.get("x-clinic-id") ?? new URL(req.url).searchParams.get("as_clinic")) || null;
+      const fresh = await loadAuthUser(claimed.userId, asClinic ?? claimed.clinicId);
       if (!fresh?.isActive) return NextResponse.json({ error: "กรุณาเข้าสู่ระบบ" }, { status: 401 });
+      const pinned = asClinic != null && fresh.roles.includes("OWNER") && !fresh.roles.some((r) => r !== "OWNER");
+      if (pinned && fresh.clinicId !== asClinic) throw forbidden("บัญชีนี้ไม่ได้ผูกกับคลินิกนี้");
       const user: AuthUser = { userId: fresh.userId, email: fresh.email, name: fresh.name, roles: fresh.roles, ownerId: fresh.ownerId, clinicId: fresh.clinicId };
-      const renewed = !sameIdentity(claimed, user);
+      // a request pinned to one clinic does not move the session to it
+      const renewed = !pinned && !sameIdentity(claimed, user);
       if (roles !== "any" && !user.roles.some((r) => roles.includes(r))) throw forbidden();
       if (user.clinicId == null) {
         if (!opts.noClinic) throw new ApiError(403, "บัญชีนี้ยังไม่ได้ผูกกับคลินิก — แจ้งอีเมลหรือเบอร์โทรที่ใช้สมัครกับเคาน์เตอร์คลินิก", { code: "NO_CLINIC" });

@@ -1,13 +1,12 @@
 "use client";
 import { useState } from "react";
-import { logout, useMe } from "@/components/auth";
+import { logout } from "@/components/auth";
 import { GoogleLogo } from "@/components/AuthLayout";
 import { Badge, Button, cx, ErrorBox, Field, Input, Loading, Modal, useToast } from "@/components/ui";
 import { api, useApi } from "@/lib/client";
 import { Switch } from "../parts";
 
 export default function PortalSettings() {
-  const me = useMe();
   const toast = useToast();
   const { data, error, setData } = useApi<any>("/portal/settings");
   const [editProfile, setEditProfile] = useState(false);
@@ -20,14 +19,6 @@ export default function PortalSettings() {
       setData(await api("/portal/settings", { method: "PATCH", body: { prefs: patch } }));
     } catch (e) {
       setData(before);
-      toast((e as Error).message, "err");
-    }
-  }
-  async function switchClinic(id: number) {
-    try {
-      await api("/auth/switch-clinic", { body: { clinic_id: id } });
-      window.location.assign("/portal");
-    } catch (e) {
       toast((e as Error).message, "err");
     }
   }
@@ -60,14 +51,12 @@ export default function PortalSettings() {
           ) : (
             <ul className="divide-y divide-slate-100">
               {data.clinics.map((c: any) => {
-                const current = c.clinic_id === me.clinic?.clinic_id;
                 return (
                   <li key={c.clinic_id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
                     <div className="min-w-0">
                       <p className="truncate font-medium text-slate-900">{c.clinic_name}</p>
                       <p className="text-xs text-slate-500">{c.province ?? ""} · เลขทะเบียน {c.hn}</p>
                     </div>
-                    {current ? <Badge tone="teal">กำลังดู</Badge> : <Button size="sm" variant="secondary" onClick={() => switchClinic(c.clinic_id)}>สลับไปดู</Button>}
                   </li>
                 );
               })}

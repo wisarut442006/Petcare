@@ -4,7 +4,8 @@ import { useMe } from "@/components/auth";
 import { Icon } from "@/components/icons";
 import { PetAvatar } from "@/components/PetPhoto";
 import { Badge, Card, cx, Empty, ErrorBox, Loading, Stat, Table, Td } from "@/components/ui";
-import { APPT_STATUS, APPT_TYPE, bkkDate, fmtDate, fmtDateTime, SEX_LABEL, SPECIES_LABEL } from "@/lib/client";
+import { APPT_STATUS, APPT_TYPE, bkkDate, fmtDate, fmtDateTime, SEX_LABEL, SPECIES_LABEL, useApi } from "@/lib/client";
+import { EXT_STATUS, SourceBadge } from "./external";
 import { NOTIF_STYLE } from "./parts";
 import { usePortal } from "./PortalShell";
 
@@ -12,11 +13,15 @@ export default function PortalHome() {
   const me = useMe();
   const { data, error, notifications, unread, book } = usePortal();
   const today = bkkDate();
+  // every clinic (in the system + outside ones the owner recorded), not just the one being looked at
+  const all = useApi<{ items: any[] }>("/portal/appointments");
 
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Loading />;
 
-  const upcoming = data.appointments.filter((a: any) => new Date(a.appointment_at) >= new Date() && ["pending", "confirmed", "checked_in"].includes(a.status));
+  const upcoming = (all.data?.items ?? []).filter((a: any) =>
+    a.source === "clinic" ? new Date(a.appointment_at) >= new Date() && ["pending", "confirmed", "checked_in"].includes(a.status) : a.status === "scheduled" && a.appointment_date >= today,
+  );
   const due = data.pets
     .filter((p: any) => p.next_vaccine_due && p.next_vaccine_due <= bkkDate(14))
     .sort((a: any, b: any) => a.next_vaccine_due.localeCompare(b.next_vaccine_due));
@@ -37,9 +42,9 @@ export default function PortalHome() {
       {!data.owner ? <NotLinked email={me.email} /> : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat icon="paw" label="สัตว์เลี้ยง" value={`${data.pets.length} ตัว`} hint={data.clinics.find((c: any) => c.clinic_id === data.clinic_id)?.clinic_name} />
-            <Stat icon="calendar" tone="sky" label="นัดที่จะถึง" value={upcoming.length}
-              hint={upcoming[0] ? `ครั้งถัดไป ${fmtDateTime(upcoming[0].appointment_at)}` : "ยังไม่มีนัด"} />
+            <Stat icon="paw" label="สัตว์เลี้ยง" value={`${data.pets.length} ตัว`} hint={data.clinics.length > 1 ? `จาก ${data.clinics.length} คลินิก` : data.clinics[0]?.clinic_name} />
+            <Stat icon="calendar" tone="sky" label="นัดที่จะถึง (ทุกคลินิก)" value={upcoming.length}
+              hint={upcoming[0] ? `ครั้งถัดไป ${upcoming[0].has_time ? fmtDateTime(upcoming[0].appointment_at) : fmtDate(upcoming[0].appointment_date)} · ${upcoming[0].clinic_name}` : "ยังไม่มีนัด"} />
             <Stat icon="syringe" tone={overdue ? "rose" : "amber"} label="วัคซีนใน 14 วัน" value={due.length}
               hint={overdue ? `เลยกำหนด ${overdue} ตัว` : due.length ? "ใกล้ถึงกำหนด" : "ไม่มีที่ต้องฉีด"} />
             <Stat icon="bell" tone="violet" label="แจ้งเตือนใหม่" value={unread} hint={unread ? "ยังไม่ได้อ่าน" : "อ่านครบแล้ว"} />
@@ -50,23 +55,26 @@ export default function PortalHome() {
               <Card title="สัตว์เลี้ยงของฉัน" action={<Link href="/portal/pets" className="text-sm font-medium text-teal-700 hover:underline">ดูทั้งหมด</Link>}>
                 {!data.pets.length ? <Empty text="ยังไม่มีสัตว์เลี้ยงในระบบ กรุณาติดต่อเคาน์เตอร์คลินิก" /> : (
                   <div className="grid gap-4 sm:grid-cols-2">
-                    {data.pets.slice(0, 4).map((p: any) => <PetMini key={p.pet_id} p={p} today={today} />)}
+                    {data.pets.slice(0, 4).map((p: any) => <PetMini key={p.pet_id} p={p} today={today} many={data.clinics.length > 1} />)}
                   </div>
                 )}
               </Card>
 
               <Card title="นัดหมายที่จะถึง" pad={false} action={<Link href="/portal/appointments" className="text-sm font-medium text-teal-700 hover:underline">ดูทั้งหมด</Link>}>
                 {!upcoming.length ? <Empty text="ยังไม่มีนัดหมายที่จะถึง" icon="calendar" /> : (
-                  <Table head={["วันเวลา", "สัตว์เลี้ยง", "บริการ", "แพทย์", "สถานะ"]}>
-                    {upcoming.slice(0, 5).map((a: any) => (
-                      <tr key={a.appointment_id}>
-                        <Td className="whitespace-nowrap font-medium text-slate-900">{fmtDateTime(a.appointment_at)}</Td>
-                        <Td>{a.pet_name}</Td>
-                        <Td>{APPT_TYPE[a.type]}</Td>
-                        <Td>{a.doctor_name ?? "-"}</Td>
-                        <Td><Badge tone={APPT_STATUS[a.status].tone}>{APPT_STATUS[a.status].label}</Badge></Td>
-                      </tr>
-                    ))}
+                  <Table head={["วันเวลา", "สัตว์เลี้ยง", "คลินิก", "บริการ", "สถานะ"]}>
+                    {upcoming.slice(0, 5).map((a: any) => {
+                      const st = a.source === "clinic" ? APPT_STATUS[a.status] : EXT_STATUS[a.status];
+                      return (
+                        <tr key={a.key}>
+                          <Td className="whitespace-nowrap font-medium text-slate-900">{a.has_time ? fmtDateTime(a.appointment_at) : fmtDate(a.appointment_date)}</Td>
+                          <Td>{a.pet_name}</Td>
+                          <Td><span className="block">{a.clinic_name}</span><SourceBadge external={a.source === "external"} /></Td>
+                          <Td>{APPT_TYPE[a.type]}</Td>
+                          <Td><Badge tone={st.tone}>{st.label}</Badge></Td>
+                        </tr>
+                      );
+                    })}
                   </Table>
                 )}
               </Card>
@@ -82,10 +90,10 @@ export default function PortalHome() {
                         <li key={p.pet_id} className="flex items-center gap-3 px-5 py-3">
                           <PetAvatar pet={p} size={40} />
                           <div className="min-w-0 flex-1 text-sm">
-                            <p className="font-medium text-slate-900">{p.name}</p>
+                            <p className="font-medium text-slate-900">{p.name}{data.clinics.length > 1 && <span className="font-normal text-slate-400"> · {p.clinic_name}</span>}</p>
                             <p className={late ? "text-rose-600" : "text-amber-700"}>วัคซีน{late ? "เลยกำหนด" : "ครบกำหนด"} {fmtDate(p.next_vaccine_due)}</p>
                           </div>
-                          <button onClick={() => book({ pet_id: p.pet_id, type: "vaccine" })} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-teal-700 ring-1 ring-teal-200 hover:bg-teal-50">
+                          <button onClick={() => book({ pet_id: p.pet_id, clinic_id: p.clinic_id, type: "vaccine" })} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-teal-700 ring-1 ring-teal-200 hover:bg-teal-50">
                             จองนัดฉีด
                           </button>
                         </li>
@@ -139,13 +147,14 @@ export default function PortalHome() {
   );
 }
 
-function PetMini({ p, today }: { p: any; today: string }) {
+function PetMini({ p, today, many }: { p: any; today: string; many: boolean }) {
   const late = p.next_vaccine_due && p.next_vaccine_due < today;
   return (
     <Link href={`/portal/pets/${p.pet_id}`} className="flex items-center gap-4 rounded-xl p-3 ring-1 ring-slate-200 transition hover:bg-slate-50 hover:ring-teal-300">
       <PetAvatar pet={p} size={56} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold text-slate-900">{p.name}</p>
+        {many && <p className="truncate text-xs text-teal-700">{p.clinic_name}</p>}
         <p className="truncate text-sm text-slate-500">{SPECIES_LABEL[p.species]} · {p.breed ?? "-"} · {SEX_LABEL[p.sex]}</p>
         <p className="mt-0.5 truncate text-xs text-slate-500">
           {p.age_years != null ? `${p.age_years} ปี` : "ไม่ทราบอายุ"}{p.weight_kg ? ` · ${Number(p.weight_kg)} กก.` : ""} · ตรวจล่าสุด {p.last_visit ? fmtDate(p.last_visit) : "-"}
@@ -170,6 +179,11 @@ function NotLinked({ email }: { email: string }) {
             <li>สัตว์เลี้ยง ประวัติการรักษา และนัดหมายจะแสดงที่หน้านี้</li>
           </ol>
           <p className="text-slate-500">ถ้าคลินิกเคยบันทึกอีเมลนี้ไว้แล้ว ระบบจะผูกให้อัตโนมัติ · บัญชีเดียวผูกได้หลายคลินิก</p>
+          <p>
+            ระหว่างนี้บันทึกนัดหรือวัคซีนจาก<b>คลินิกภายนอก</b>เองได้ที่{" "}
+            <Link href="/portal/appointments" className="font-medium text-teal-700 hover:underline">นัดหมาย</Link> และ{" "}
+            <Link href="/portal/history" className="font-medium text-teal-700 hover:underline">ประวัติการรักษา</Link>
+          </p>
         </div>
       </div>
     </Card>

@@ -5,14 +5,14 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { Logo } from "@/components/AppShell";
 import { logout, useMe } from "@/components/auth";
 import { Icon } from "@/components/icons";
-import { Button, cx, useToast } from "@/components/ui";
+import { cx } from "@/components/ui";
 import { api, fmtDateTime, useApi } from "@/lib/client";
 import { BookModal, NOTIF_STYLE } from "./parts";
 
 // Pet-owner portal for desktop browsers: left sidebar + top bar. (The mobile app is designed
 // separately; below lg the sidebar becomes a drawer so the portal still works on a phone.)
 
-type BookInit = { pet_id?: number; type?: string };
+type BookInit = { pet_id?: number; clinic_id?: number; type?: string };
 type Portal = {
   data: any;
   error: string | null;
@@ -22,7 +22,6 @@ type Portal = {
   reloadNotifications: () => void;
   /** opens the booking form (shared by every page); onSaved runs after a request is sent */
   book: (initial?: BookInit, onSaved?: () => void) => void;
-  switchClinic: (clinicId: number) => Promise<void>;
 };
 const Ctx = createContext<Portal | null>(null);
 export const usePortal = () => useContext(Ctx)!;
@@ -56,10 +55,10 @@ const NAV: { group: string; items: NavItem[] }[] = [
 const ALL = NAV.flatMap((g) => g.items);
 const SUBTITLE: Record<string, string> = {
   "/portal/pets": "ข้อมูล ประวัติการรักษา วัคซีน และน้ำหนักของสัตว์เลี้ยงแต่ละตัว",
-  "/portal/history": "ประวัติการรักษา วัคซีน และผลตรวจ จากทุกคลินิกที่ผูกบัญชีไว้",
-  "/portal/appointments": "ขอนัด ดูสถานะ และยกเลิกนัดหมาย",
+  "/portal/history": "ประวัติการรักษา วัคซีน และผลตรวจ จากทุกคลินิก รวมวัคซีนจากคลินิกภายนอกที่คุณบันทึกเอง",
+  "/portal/appointments": "นัดจากทุกคลินิกในหน้าเดียว — ขอนัด ยกเลิก และบันทึกนัดจากคลินิกภายนอก",
   "/portal/referrals": "ใบส่งตัวที่คุณออกเอง และที่คลินิกออกให้",
-  "/portal/bills": "ใบเสร็จค่าบริการของคลินิกที่กำลังดู",
+  "/portal/bills": "ใบเสร็จค่าบริการจากทุกคลินิก",
   "/portal/notifications": "นัดหมาย วัคซีน และใบส่งตัว",
   "/portal/settings": "ข้อมูลส่วนตัว การแจ้งเตือน คลินิกที่ผูกไว้ และความปลอดภัย",
 };
@@ -69,7 +68,6 @@ const isActive = (n: NavItem, path: string) => (n.exact ? path === n.href : path
 export function PortalShell({ children }: { children: ReactNode }) {
   const me = useMe();
   const path = usePathname();
-  const toast = useToast();
   const portal = useApi<any>("/portal");
   const notif = useApi<{ unread: number; items: any[] }>("/notifications");
   const reloadN = notif.reload;
@@ -85,17 +83,6 @@ export function PortalShell({ children }: { children: ReactNode }) {
     return () => clearInterval(t);
   }, [reloadN]);
 
-  async function switchClinic(clinicId: number) {
-    try {
-      await api("/auth/switch-clinic", { body: { clinic_id: clinicId } });
-      // full reload: the session (token, clinic, logo) changes with the clinic
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign("/portal");
-    } catch (e) {
-      toast((e as Error).message, "err");
-    }
-  }
-
   const data = portal.data;
   const unread = notif.data?.unread ?? 0;
   const current = ALL.find((n) => isActive(n, path));
@@ -104,30 +91,27 @@ export function PortalShell({ children }: { children: ReactNode }) {
   const petName = petId ? data?.pets?.find((p: any) => String(p.pet_id) === petId)?.name : null;
   const title = petId ? petName ?? "ข้อมูลสัตว์เลี้ยง" : current?.label ?? "PetCare";
   const subtitle = petId ? null : current ? SUBTITLE[current.href] : null;
-  const canBook = !!data?.owner && data.pets?.length > 0;
+  const clinics: any[] = data?.clinics ?? [];
 
   const sidebar = (
     <nav className="flex h-full flex-col border-r border-slate-200 bg-white">
       <div className="px-5 pb-4 pt-5">
-        <Logo clinic={me.clinic} subtitle="สำหรับเจ้าของสัตว์เลี้ยง" />
+        {/* one clinic → its logo; several → PetCare (every page shows all of them) */}
+        <Logo clinic={clinics.length === 1 ? me.clinic : null} subtitle="สำหรับเจ้าของสัตว์เลี้ยง" />
       </div>
-      {data?.clinics?.length > 0 && (
-        <div className="mx-4 mb-3 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
-          <p className="mb-1 text-[11px] font-medium text-slate-500">คลินิกที่กำลังดู</p>
-          {data.clinics.length > 1 ? (
-            <select
-              className="w-full rounded-lg bg-white px-2 py-1.5 text-sm font-medium text-slate-900 ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500"
-              value={data.clinic_id ?? ""}
-              onChange={(e) => switchClinic(Number(e.target.value))}
-              aria-label="เลือกคลินิก"
-            >
-              {data.clinics.map((c: any) => <option key={c.clinic_id} value={c.clinic_id}>{c.clinic_name}{c.province ? ` (${c.province})` : ""}</option>)}
-            </select>
-          ) : (
-            <p className="truncate text-sm font-medium text-slate-900" title={data.clinics[0].clinic_name}>{data.clinics[0].clinic_name}</p>
-          )}
-          {data.owner && <p className="mt-1 text-[11px] text-slate-500">เลขทะเบียน {data.owner.hn}</p>}
-        </div>
+      {clinics.length > 0 && (
+        <Link href="/portal/settings" className="mx-4 mb-3 block rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200 hover:ring-teal-300">
+          <p className="mb-1 text-[11px] font-medium text-slate-500">{clinics.length > 1 ? `ผูกไว้ ${clinics.length} คลินิก — แสดงข้อมูลรวมทุกคลินิก` : "คลินิกที่ผูกไว้"}</p>
+          <ul className="space-y-0.5">
+            {clinics.slice(0, 3).map((c) => (
+              <li key={c.clinic_id} className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="truncate font-medium text-slate-900" title={c.clinic_name}>{c.clinic_name}</span>
+                <span className="shrink-0 text-[11px] text-slate-500">{c.hn}</span>
+              </li>
+            ))}
+          </ul>
+          {clinics.length > 3 && <p className="mt-0.5 text-[11px] text-teal-700">และอีก {clinics.length - 3} คลินิก</p>}
+        </Link>
       )}
       <div className="flex-1 overflow-y-auto px-3 pb-3">
         {NAV.map((g) => (
@@ -177,7 +161,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
     <Ctx.Provider
       value={{
         data, error: portal.error, reload: portal.reload, unread, notifications: notif.data?.items ?? [], reloadNotifications: reloadN,
-        book: (initial, onSaved) => setBook({ ...initial, onSaved }), switchClinic,
+        book: (initial, onSaved) => setBook({ ...initial, onSaved }),
       }}
     >
       <div className="min-h-screen bg-slate-50 lg:pl-64">
@@ -208,7 +192,6 @@ export function PortalShell({ children }: { children: ReactNode }) {
                 </>
               )}
             </div>
-            {canBook && <Button icon="plus" onClick={() => setBook({})} className="hidden sm:inline-flex">จองนัดหมาย</Button>}
             <NotificationMenu unread={unread} items={notif.data?.items ?? []} reload={reloadN} />
           </div>
         </header>
@@ -216,7 +199,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
 
         {data && (
-          <BookModal open={!!book} pets={data.pets ?? []} initial={book ?? undefined} onClose={() => setBook(null)} onSaved={() => { book?.onSaved?.(); setBook(null); portal.reload(); }} />
+          <BookModal open={!!book} pets={data.pets ?? []} clinics={clinics} initial={book ?? undefined} onClose={() => setBook(null)} onSaved={() => { book?.onSaved?.(); setBook(null); portal.reload(); }} />
         )}
       </div>
     </Ctx.Provider>
