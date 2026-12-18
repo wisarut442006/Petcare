@@ -390,6 +390,75 @@
   "deleteHomePointGone": "น้ำหนักและข้อมูลที่คุณบันทึกเองจะถูกลบถาวร กู้คืนไม่ได้",
   "deleteHomePointKept": "ประวัติจากคลินิกยังอยู่ครบ",
   "deleteForever": "ลบถาวร",
+  "billsTitle": "ใบเสร็จ / ค่ารักษา",
+  "billsPaid": "ชำระแล้ว",
+  "billsOpen": "รอชำระ",
+  "billsCount": "{n} ใบ",
+  "@billsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "billsEmpty": "ยังไม่มีใบเสร็จ",
+  "billsAllClinics": "ทุกคลินิก",
+  "billsLimitNote": "แสดง 50 ใบล่าสุดของแต่ละคลินิก",
+  "baht": "{amount} บาท",
+  "@baht": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tabFiles": "รูป / ผลตรวจ",
+  "noFiles": "คลินิกยังไม่ได้แชร์รูปหรือผลตรวจ",
+  "fileNotViewable": "ไฟล์ชนิดนี้ยังเปิดในแอปไม่ได้ เปิดดูได้ที่เว็บไซต์",
+  "fileCatExam": "ตรวจร่างกาย",
+  "fileCatProcedure": "หัตถการ",
+  "fileCatLab": "ผลแล็บ",
+  "fileCatGrooming": "อาบน้ำ-ตัดขน",
+  "fileCatOther": "อื่น ๆ",
+  "homeVaccinesDue": "วัคซีนที่ใกล้ถึงกำหนด",
+  "vaccineDueOn": "ครบกำหนด {date}",
+  "@vaccineDueOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "vaccineOverdue": "เลยกำหนด {date}",
+  "@vaccineOverdue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "bookVaccine": "จองนัดฉีด",
+  "addOutsideVaccine": "บันทึกวัคซีนจากคลินิกอื่น",
+  "outsideVaccineIntro": "สำหรับวัคซีนที่ฉีดที่คลินิกนอกระบบ เก็บไว้ในบัญชีของคุณเท่านั้น",
+  "vaccineName": "ชื่อวัคซีน",
+  "vaccineGivenOn": "วันที่ฉีด",
+  "vaccineNextDueOptional": "กำหนดเข็มถัดไป (ไม่บังคับ)",
+  "vaccineNextAfterGiven": "กำหนดเข็มถัดไปต้องหลังวันที่ฉีด",
+  "deleteOutsideVaccineTitle": "ลบบันทึกวัคซีน {name}?",
+  "@deleteOutsideVaccineTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteOutsideVaccinePoint": "ลบเฉพาะบันทึกที่คุณเพิ่มเอง กู้คืนไม่ได้",
+  "securitySection": "ความปลอดภัย",
+  "changePassword": "เปลี่ยนรหัสผ่าน",
+  "setPassword": "ตั้งรหัสผ่าน",
+  "noPasswordYet": "ยังไม่ได้ตั้งรหัสผ่าน (เข้าด้วย Google)",
+  "currentPassword": "รหัสผ่านปัจจุบัน",
+  "passwordChanged": "เปลี่ยนรหัสผ่านแล้ว",
   "moveHistory": "ย้ายประวัติไปคลินิกอื่น",
   "moveHistoryFrom": "ออกใบส่งตัวจาก {clinic}",
   "@moveHistoryFrom": {

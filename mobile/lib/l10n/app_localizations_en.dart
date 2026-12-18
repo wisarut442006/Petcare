@@ -627,6 +627,122 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteForever => 'Delete for good';
 
   @override
+  String get billsTitle => 'Bills';
+
+  @override
+  String get billsPaid => 'Paid';
+
+  @override
+  String get billsOpen => 'Unpaid';
+
+  @override
+  String billsCount(int n) {
+    return '$n bills';
+  }
+
+  @override
+  String get billsEmpty => 'No bills yet';
+
+  @override
+  String get billsAllClinics => 'All clinics';
+
+  @override
+  String get billsLimitNote => 'Showing the latest 50 bills per clinic';
+
+  @override
+  String baht(String amount) {
+    return '฿$amount';
+  }
+
+  @override
+  String get tabFiles => 'Images & results';
+
+  @override
+  String get noFiles => 'The clinic has not shared any images or results';
+
+  @override
+  String get fileNotViewable =>
+      'This file type can\'t be opened in the app yet. Open it on the website.';
+
+  @override
+  String get fileCatExam => 'Exam';
+
+  @override
+  String get fileCatProcedure => 'Procedure';
+
+  @override
+  String get fileCatLab => 'Lab result';
+
+  @override
+  String get fileCatGrooming => 'Grooming';
+
+  @override
+  String get fileCatOther => 'Other';
+
+  @override
+  String get homeVaccinesDue => 'Vaccines due soon';
+
+  @override
+  String vaccineDueOn(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String vaccineOverdue(String date) {
+    return 'Overdue since $date';
+  }
+
+  @override
+  String get bookVaccine => 'Book';
+
+  @override
+  String get addOutsideVaccine => 'Add a vaccine from another clinic';
+
+  @override
+  String get outsideVaccineIntro =>
+      'For vaccines given at a clinic outside this system. Kept in your account only.';
+
+  @override
+  String get vaccineName => 'Vaccine';
+
+  @override
+  String get vaccineGivenOn => 'Date given';
+
+  @override
+  String get vaccineNextDueOptional => 'Next dose due (optional)';
+
+  @override
+  String get vaccineNextAfterGiven =>
+      'The next dose must be after the date given';
+
+  @override
+  String deleteOutsideVaccineTitle(String name) {
+    return 'Delete the $name record?';
+  }
+
+  @override
+  String get deleteOutsideVaccinePoint =>
+      'Only the record you added is deleted. It cannot be restored.';
+
+  @override
+  String get securitySection => 'Security';
+
+  @override
+  String get changePassword => 'Change password';
+
+  @override
+  String get setPassword => 'Set a password';
+
+  @override
+  String get noPasswordYet => 'No password yet (signed in with Google)';
+
+  @override
+  String get currentPassword => 'Current password';
+
+  @override
+  String get passwordChanged => 'Password changed';
+
+  @override
   String get moveHistory => 'Move history to another clinic';
 
   @override

@@ -284,4 +284,82 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Happy Vet'), findsWidgets);
   });
+
+  testWidgets('home lists vaccines due; bills show totals by status', (
+    tester,
+  ) async {
+    String day(int d) {
+      final x = DateTime.now().add(Duration(days: d));
+      return '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
+    }
+
+    await pumpApp(
+      tester,
+      saved: const Tokens(access: 'A1', refresh: 'R1'),
+      routes: {
+        'GET /api/auth/me': (_, _) => (
+          200,
+          me(
+            clinics: [
+              {'clinic_id': 1, 'clinic_name': 'Happy Vet', 'hn': 'HN001'},
+            ],
+          ),
+        ),
+        'GET /api/portal': (_, _) => (
+          200,
+          {
+            'clinics': [],
+            'pets': [
+              {
+                'pet_id': 3,
+                'clinic_id': 1,
+                'clinic_name': 'Happy Vet',
+                'name': 'Mali',
+                'next_vaccine_due': day(3),
+              },
+              {
+                'pet_id': 4,
+                'clinic_id': 1,
+                'clinic_name': 'Happy Vet',
+                'name': 'Later',
+                'next_vaccine_due': day(60),
+              },
+            ],
+            'invoices': [
+              {
+                'invoice_id': 1,
+                'invoice_no': 'INV-001',
+                'status': 'paid',
+                'total': 1250,
+                'created_at': '2026-12-01T03:00:00Z',
+                'clinic_id': 1,
+                'clinic_name': 'Happy Vet',
+              },
+              {
+                'invoice_id': 2,
+                'invoice_no': 'INV-002',
+                'status': 'issued',
+                'total': 300.5,
+                'created_at': '2026-12-02T03:00:00Z',
+                'clinic_id': 1,
+                'clinic_name': 'Happy Vet',
+              },
+            ],
+          },
+        ),
+      },
+    );
+    expect(find.text('วัคซีนที่ใกล้ถึงกำหนด'), findsOneWidget);
+    expect(find.text('จองนัดฉีด'), findsOneWidget);
+    expect(find.text('Later'), findsNothing); // due in 60 days: not yet
+
+    await tester.tap(find.byKey(const ValueKey('nav-3')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ใบเสร็จ / ค่ารักษา'));
+    await tester.pumpAndSettle();
+    expect(find.text('INV-001'), findsOneWidget);
+    expect(find.text('INV-002'), findsOneWidget);
+    expect(find.text('1,250.00 บาท'), findsWidgets); // paid total + the bill
+    expect(find.text('300.50 บาท'), findsWidgets);
+  });
 }

@@ -78,6 +78,12 @@ class MoreScreen extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/referrals'),
               ),
+              ListTile(
+                leading: const Icon(Icons.receipt_long_outlined),
+                title: Text(t.billsTitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/bills'),
+              ),
             ],
           ),
 
@@ -180,6 +186,25 @@ class MoreScreen extends ConsumerWidget {
                 title: Text(t.privacyNotice),
                 trailing: const Icon(Icons.open_in_new, size: 18),
                 onTap: openPrivacyNotice,
+              ),
+            ],
+          ),
+
+          SectionHeader(t.securitySection),
+          TileGroup(
+            children: [
+              Builder(
+                builder: (context) {
+                  final hasPassword =
+                      settings.value?.profile['has_password'] != false;
+                  return ListTile(
+                    leading: const Icon(Icons.lock_outline),
+                    title: Text(hasPassword ? t.changePassword : t.setPassword),
+                    subtitle: hasPassword ? null : Text(t.noPasswordYet),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/password', extra: hasPassword),
+                  );
+                },
               ),
             ],
           ),

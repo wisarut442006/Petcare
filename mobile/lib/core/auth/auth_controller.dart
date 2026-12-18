@@ -169,6 +169,19 @@ class AuthController extends Notifier<AuthState> {
     await _startSession(res.data!);
   }
 
+  /// Changes (or, for a Google-only account, sets) the password. The server
+  /// signs out every device, this one included, and returns a fresh session.
+  Future<void> changePassword({
+    String? currentPassword,
+    required String newPassword,
+  }) async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/api/auth/change-password',
+      data: {'current_password': ?currentPassword, 'new_password': newPassword},
+    );
+    await _startSession(res.data!);
+  }
+
   /// Accepts the current privacy notice (re-consent gate).
   Future<void> acceptPrivacy() async {
     await _dio.post<Map<String, dynamic>>(

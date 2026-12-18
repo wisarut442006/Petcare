@@ -92,4 +92,7 @@ Map<String, Handler> emptyPortal() => {
   'GET /api/portal/pets': (_, _) =>
       (200, {'refs': [], 'groups': [], 'suggestions': []}),
   'GET /api/notifications': (_, _) => (200, {'unread': 0, 'items': []}),
+  'GET /api/portal': (_, _) =>
+      (200, {'clinics': [], 'owner': null, 'pets': [], 'invoices': []}),
+  'GET /api/portal/external-vaccinations': (_, _) => (200, <Object>[]),
 };

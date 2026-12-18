@@ -1193,6 +1193,210 @@ abstract class AppLocalizations {
   /// **'ลบถาวร'**
   String get deleteForever;
 
+  /// No description provided for @billsTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'ใบเสร็จ / ค่ารักษา'**
+  String get billsTitle;
+
+  /// No description provided for @billsPaid.
+  ///
+  /// In th, this message translates to:
+  /// **'ชำระแล้ว'**
+  String get billsPaid;
+
+  /// No description provided for @billsOpen.
+  ///
+  /// In th, this message translates to:
+  /// **'รอชำระ'**
+  String get billsOpen;
+
+  /// No description provided for @billsCount.
+  ///
+  /// In th, this message translates to:
+  /// **'{n} ใบ'**
+  String billsCount(int n);
+
+  /// No description provided for @billsEmpty.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่มีใบเสร็จ'**
+  String get billsEmpty;
+
+  /// No description provided for @billsAllClinics.
+  ///
+  /// In th, this message translates to:
+  /// **'ทุกคลินิก'**
+  String get billsAllClinics;
+
+  /// No description provided for @billsLimitNote.
+  ///
+  /// In th, this message translates to:
+  /// **'แสดง 50 ใบล่าสุดของแต่ละคลินิก'**
+  String get billsLimitNote;
+
+  /// No description provided for @baht.
+  ///
+  /// In th, this message translates to:
+  /// **'{amount} บาท'**
+  String baht(String amount);
+
+  /// No description provided for @tabFiles.
+  ///
+  /// In th, this message translates to:
+  /// **'รูป / ผลตรวจ'**
+  String get tabFiles;
+
+  /// No description provided for @noFiles.
+  ///
+  /// In th, this message translates to:
+  /// **'คลินิกยังไม่ได้แชร์รูปหรือผลตรวจ'**
+  String get noFiles;
+
+  /// No description provided for @fileNotViewable.
+  ///
+  /// In th, this message translates to:
+  /// **'ไฟล์ชนิดนี้ยังเปิดในแอปไม่ได้ เปิดดูได้ที่เว็บไซต์'**
+  String get fileNotViewable;
+
+  /// No description provided for @fileCatExam.
+  ///
+  /// In th, this message translates to:
+  /// **'ตรวจร่างกาย'**
+  String get fileCatExam;
+
+  /// No description provided for @fileCatProcedure.
+  ///
+  /// In th, this message translates to:
+  /// **'หัตถการ'**
+  String get fileCatProcedure;
+
+  /// No description provided for @fileCatLab.
+  ///
+  /// In th, this message translates to:
+  /// **'ผลแล็บ'**
+  String get fileCatLab;
+
+  /// No description provided for @fileCatGrooming.
+  ///
+  /// In th, this message translates to:
+  /// **'อาบน้ำ-ตัดขน'**
+  String get fileCatGrooming;
+
+  /// No description provided for @fileCatOther.
+  ///
+  /// In th, this message translates to:
+  /// **'อื่น ๆ'**
+  String get fileCatOther;
+
+  /// No description provided for @homeVaccinesDue.
+  ///
+  /// In th, this message translates to:
+  /// **'วัคซีนที่ใกล้ถึงกำหนด'**
+  String get homeVaccinesDue;
+
+  /// No description provided for @vaccineDueOn.
+  ///
+  /// In th, this message translates to:
+  /// **'ครบกำหนด {date}'**
+  String vaccineDueOn(String date);
+
+  /// No description provided for @vaccineOverdue.
+  ///
+  /// In th, this message translates to:
+  /// **'เลยกำหนด {date}'**
+  String vaccineOverdue(String date);
+
+  /// No description provided for @bookVaccine.
+  ///
+  /// In th, this message translates to:
+  /// **'จองนัดฉีด'**
+  String get bookVaccine;
+
+  /// No description provided for @addOutsideVaccine.
+  ///
+  /// In th, this message translates to:
+  /// **'บันทึกวัคซีนจากคลินิกอื่น'**
+  String get addOutsideVaccine;
+
+  /// No description provided for @outsideVaccineIntro.
+  ///
+  /// In th, this message translates to:
+  /// **'สำหรับวัคซีนที่ฉีดที่คลินิกนอกระบบ เก็บไว้ในบัญชีของคุณเท่านั้น'**
+  String get outsideVaccineIntro;
+
+  /// No description provided for @vaccineName.
+  ///
+  /// In th, this message translates to:
+  /// **'ชื่อวัคซีน'**
+  String get vaccineName;
+
+  /// No description provided for @vaccineGivenOn.
+  ///
+  /// In th, this message translates to:
+  /// **'วันที่ฉีด'**
+  String get vaccineGivenOn;
+
+  /// No description provided for @vaccineNextDueOptional.
+  ///
+  /// In th, this message translates to:
+  /// **'กำหนดเข็มถัดไป (ไม่บังคับ)'**
+  String get vaccineNextDueOptional;
+
+  /// No description provided for @vaccineNextAfterGiven.
+  ///
+  /// In th, this message translates to:
+  /// **'กำหนดเข็มถัดไปต้องหลังวันที่ฉีด'**
+  String get vaccineNextAfterGiven;
+
+  /// No description provided for @deleteOutsideVaccineTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบบันทึกวัคซีน {name}?'**
+  String deleteOutsideVaccineTitle(String name);
+
+  /// No description provided for @deleteOutsideVaccinePoint.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบเฉพาะบันทึกที่คุณเพิ่มเอง กู้คืนไม่ได้'**
+  String get deleteOutsideVaccinePoint;
+
+  /// No description provided for @securitySection.
+  ///
+  /// In th, this message translates to:
+  /// **'ความปลอดภัย'**
+  String get securitySection;
+
+  /// No description provided for @changePassword.
+  ///
+  /// In th, this message translates to:
+  /// **'เปลี่ยนรหัสผ่าน'**
+  String get changePassword;
+
+  /// No description provided for @setPassword.
+  ///
+  /// In th, this message translates to:
+  /// **'ตั้งรหัสผ่าน'**
+  String get setPassword;
+
+  /// No description provided for @noPasswordYet.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่ได้ตั้งรหัสผ่าน (เข้าด้วย Google)'**
+  String get noPasswordYet;
+
+  /// No description provided for @currentPassword.
+  ///
+  /// In th, this message translates to:
+  /// **'รหัสผ่านปัจจุบัน'**
+  String get currentPassword;
+
+  /// No description provided for @passwordChanged.
+  ///
+  /// In th, this message translates to:
+  /// **'เปลี่ยนรหัสผ่านแล้ว'**
+  String get passwordChanged;
+
   /// No description provided for @moveHistory.
   ///
   /// In th, this message translates to:

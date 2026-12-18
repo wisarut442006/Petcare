@@ -63,6 +63,15 @@ class Fmt {
   }
 
   String kg(double v) => '${NumberFormat('0.##', _lang).format(v)} ${t.unitKg}';
+  String baht(double v) => t.baht(NumberFormat('#,##0.00', _lang).format(v));
+
+  String fileCategory(String c) => switch (c) {
+    'exam' => t.fileCatExam,
+    'procedure' => t.fileCatProcedure,
+    'lab' => t.fileCatLab,
+    'grooming' => t.fileCatGrooming,
+    _ => t.fileCatOther,
+  };
 
   String species(String? s) => switch (s) {
     'dog' => t.speciesDog,

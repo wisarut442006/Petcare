@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/portal_api.dart';
 import '../../core/widgets.dart';
+import 'shared_files.dart';
 
 /// One visit: what the clinic shares with the owner (no billing, no internal notes).
 class VisitScreen extends ConsumerWidget {
@@ -32,6 +33,10 @@ class VisitScreen extends ConsumerWidget {
             return EmptyView(icon: Icons.search_off, text: t.visitNotFound);
           }
           final visit = v;
+          final files = [
+            for (final c in clinics.where((c) => c.clinicId == clinicId))
+              ...c.filesOf(visitId),
+          ];
 
           Widget section(String title, String? text) => text == null
               ? const SizedBox.shrink()
@@ -102,6 +107,20 @@ class VisitScreen extends ConsumerWidget {
                       ].join(' · '),
                     ),
                   ),
+              ],
+              if (files.isNotEmpty) ...[
+                SectionHeader(t.tabFiles),
+                SizedBox(
+                  height: 190,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    itemCount: files.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (_, i) =>
+                        SizedBox(width: 150, child: SharedFileCard(files[i])),
+                  ),
+                ),
               ],
             ],
           );

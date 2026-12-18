@@ -438,6 +438,13 @@ class ClinicRecords {
     }
     return null;
   }
+
+  /// Images / results the clinic shared for one visit.
+  List<SharedFile> filesOf(int visitId) => [
+    for (final p in pets)
+      for (final f in _list(p['files']))
+        if (_i(f['visit_id']) == visitId) SharedFile(f, clinicId),
+  ];
 }
 
 // ---------------------------------------------------------------- referrals
@@ -470,4 +477,67 @@ class AppNotification {
   String? get body => _s(raw['body']);
   DateTime? get createdAt => _ts(raw['created_at']);
   bool get unread => raw['read_at'] == null;
+}
+
+// ---------------------------------------------------------------- portal summary
+
+/// GET /api/portal: clinic pets (with their next vaccine due) and bills,
+/// across every linked clinic.
+class PortalSummary {
+  const PortalSummary(this.raw);
+  final Json raw;
+  List<ClinicPet> get pets => _list(raw['pets']).map(ClinicPet.new).toList();
+  List<Invoice> get invoices =>
+      _list(raw['invoices']).map(Invoice.new).toList();
+}
+
+class ClinicPet {
+  const ClinicPet(this.raw);
+  final Json raw;
+  int get petId => _i(raw['pet_id'])!;
+  int get clinicId => _i(raw['clinic_id'])!;
+  String get clinicName => _s(raw['clinic_name']) ?? '';
+  String get name => _s(raw['name']) ?? '';
+  bool get isDeceased => _b(raw['is_deceased']);
+  DateTime? get nextVaccineDue => _date(raw['next_vaccine_due']);
+}
+
+class Invoice {
+  const Invoice(this.raw);
+  final Json raw;
+  int get id => _i(raw['invoice_id'])!;
+  String get number => _s(raw['invoice_no']) ?? '';
+  bool get paid => raw['status'] == 'paid';
+  double get total => _d(raw['total']) ?? 0;
+  DateTime? get date => _ts(raw['paid_at']) ?? _ts(raw['created_at']);
+  int get clinicId => _i(raw['clinic_id'])!;
+  String get clinicName => _s(raw['clinic_name']) ?? '';
+}
+
+/// An image or result a clinic chose to share with the owner.
+class SharedFile {
+  const SharedFile(this.raw, this.clinicId);
+  final Json raw;
+  final int clinicId;
+  int get id => _i(raw['file_id'])!;
+  int? get visitId => _i(raw['visit_id']);
+  String get category => _s(raw['category']) ?? 'other';
+  String? get label => _s(raw['label']);
+  String? get caption => _s(raw['caption']);
+  DateTime? get takenAt => _date(raw['taken_at']);
+  String get mime => _s(raw['mime']) ?? '';
+  bool get hasThumb => _b(raw['has_thumb']);
+  bool get isImage => mime.startsWith('image/');
+}
+
+/// A vaccine the owner recorded from a clinic outside the system.
+class OutsideVaccination {
+  const OutsideVaccination(this.raw);
+  final Json raw;
+  int get id => _i(raw['ext_vacc_id'])!;
+  String? get petKey => _s(raw['pet_key']);
+  String get petName => _s(raw['pet_name']) ?? '';
+  String get vaccine => _s(raw['vaccine_name']) ?? '';
+  DateTime? get givenOn => _date(raw['vaccinated_at']);
+  DateTime? get nextDue => _date(raw['next_due_date']);
 }

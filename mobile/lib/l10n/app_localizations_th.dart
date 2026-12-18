@@ -627,6 +627,121 @@ class AppLocalizationsTh extends AppLocalizations {
   String get deleteForever => 'ลบถาวร';
 
   @override
+  String get billsTitle => 'ใบเสร็จ / ค่ารักษา';
+
+  @override
+  String get billsPaid => 'ชำระแล้ว';
+
+  @override
+  String get billsOpen => 'รอชำระ';
+
+  @override
+  String billsCount(int n) {
+    return '$n ใบ';
+  }
+
+  @override
+  String get billsEmpty => 'ยังไม่มีใบเสร็จ';
+
+  @override
+  String get billsAllClinics => 'ทุกคลินิก';
+
+  @override
+  String get billsLimitNote => 'แสดง 50 ใบล่าสุดของแต่ละคลินิก';
+
+  @override
+  String baht(String amount) {
+    return '$amount บาท';
+  }
+
+  @override
+  String get tabFiles => 'รูป / ผลตรวจ';
+
+  @override
+  String get noFiles => 'คลินิกยังไม่ได้แชร์รูปหรือผลตรวจ';
+
+  @override
+  String get fileNotViewable =>
+      'ไฟล์ชนิดนี้ยังเปิดในแอปไม่ได้ เปิดดูได้ที่เว็บไซต์';
+
+  @override
+  String get fileCatExam => 'ตรวจร่างกาย';
+
+  @override
+  String get fileCatProcedure => 'หัตถการ';
+
+  @override
+  String get fileCatLab => 'ผลแล็บ';
+
+  @override
+  String get fileCatGrooming => 'อาบน้ำ-ตัดขน';
+
+  @override
+  String get fileCatOther => 'อื่น ๆ';
+
+  @override
+  String get homeVaccinesDue => 'วัคซีนที่ใกล้ถึงกำหนด';
+
+  @override
+  String vaccineDueOn(String date) {
+    return 'ครบกำหนด $date';
+  }
+
+  @override
+  String vaccineOverdue(String date) {
+    return 'เลยกำหนด $date';
+  }
+
+  @override
+  String get bookVaccine => 'จองนัดฉีด';
+
+  @override
+  String get addOutsideVaccine => 'บันทึกวัคซีนจากคลินิกอื่น';
+
+  @override
+  String get outsideVaccineIntro =>
+      'สำหรับวัคซีนที่ฉีดที่คลินิกนอกระบบ เก็บไว้ในบัญชีของคุณเท่านั้น';
+
+  @override
+  String get vaccineName => 'ชื่อวัคซีน';
+
+  @override
+  String get vaccineGivenOn => 'วันที่ฉีด';
+
+  @override
+  String get vaccineNextDueOptional => 'กำหนดเข็มถัดไป (ไม่บังคับ)';
+
+  @override
+  String get vaccineNextAfterGiven => 'กำหนดเข็มถัดไปต้องหลังวันที่ฉีด';
+
+  @override
+  String deleteOutsideVaccineTitle(String name) {
+    return 'ลบบันทึกวัคซีน $name?';
+  }
+
+  @override
+  String get deleteOutsideVaccinePoint =>
+      'ลบเฉพาะบันทึกที่คุณเพิ่มเอง กู้คืนไม่ได้';
+
+  @override
+  String get securitySection => 'ความปลอดภัย';
+
+  @override
+  String get changePassword => 'เปลี่ยนรหัสผ่าน';
+
+  @override
+  String get setPassword => 'ตั้งรหัสผ่าน';
+
+  @override
+  String get noPasswordYet => 'ยังไม่ได้ตั้งรหัสผ่าน (เข้าด้วย Google)';
+
+  @override
+  String get currentPassword => 'รหัสผ่านปัจจุบัน';
+
+  @override
+  String get passwordChanged => 'เปลี่ยนรหัสผ่านแล้ว';
+
+  @override
   String get moveHistory => 'ย้ายประวัติไปคลินิกอื่น';
 
   @override

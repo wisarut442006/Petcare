@@ -25,6 +25,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.invalidate(appointmentsProvider);
     ref.invalidate(ownerPetsProvider);
     ref.invalidate(notificationsProvider);
+    ref.invalidate(portalProvider);
+    ref.invalidate(outsideVaccinationsProvider);
     await ref.read(authProvider.notifier).reloadMe().catchError((_) {});
   }
 
@@ -166,6 +168,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ],
                 ),
               ),
+
+              const _VaccinesDue(),
 
               // what's coming
               SectionHeader(
@@ -436,6 +440,160 @@ class _Banner extends StatelessWidget {
           if (onTap != null) Icon(Icons.chevron_right_rounded, color: fg),
         ],
       ),
+    );
+  }
+}
+
+/// One animal's next vaccine, when it is due within two weeks or overdue.
+class _Due {
+  const _Due({
+    required this.name,
+    required this.date,
+    this.petKey,
+    this.clinicId,
+    this.petId,
+    this.place,
+  });
+  final String name;
+  final DateTime date;
+  final String? petKey;
+  final int? clinicId; // set for a clinic in the system: can be booked
+  final int? petId;
+  final String? place;
+}
+
+/// "Vaccines due soon": clinic records (next_vaccine_due) and vaccines the
+/// owner recorded from outside clinics, one line per animal, soonest first.
+/// Hidden when nothing is due.
+class _VaccinesDue extends ConsumerWidget {
+  const _VaccinesDue();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final f = Fmt(context);
+    final t = f.t;
+    final portal = ref.watch(portalProvider).value;
+    final outside = ref.watch(outsideVaccinationsProvider).value ?? const [];
+    final groups = ref.watch(ownerPetsProvider).value?.groups ?? const [];
+    final now = today();
+    final horizon = now.add(const Duration(days: 14));
+
+    PetGroup? groupOf(bool Function(PetRef) test) =>
+        groups.where((g) => g.members.any(test)).firstOrNull;
+
+    final due = <String, _Due>{}; // per animal: the soonest
+    void add(String id, _Due d) {
+      final old = due[id];
+      if (old == null || d.date.isBefore(old.date)) due[id] = d;
+    }
+
+    for (final p in portal?.pets ?? const <ClinicPet>[]) {
+      final d = p.nextVaccineDue;
+      if (p.isDeceased || d == null || d.isAfter(horizon)) continue;
+      final g = groupOf((m) => m.clinicId == p.clinicId && m.petId == p.petId);
+      add(
+        g?.key ?? 'c${p.clinicId}-${p.petId}',
+        _Due(
+          name: g?.name ?? p.name,
+          date: d,
+          petKey: g?.key,
+          clinicId: p.clinicId,
+          petId: p.petId,
+          place: p.clinicName,
+        ),
+      );
+    }
+    // outside clinics: only the latest dose of each vaccine counts
+    final latest = <String, OutsideVaccination>{};
+    for (final v in outside) {
+      final k = '${v.petKey ?? v.petName}|${v.vaccine}';
+      final old = latest[k];
+      if (old == null ||
+          (v.givenOn ?? DateTime(0)).isAfter(old.givenOn ?? DateTime(0))) {
+        latest[k] = v;
+      }
+    }
+    for (final v in latest.values) {
+      final d = v.nextDue;
+      if (d == null || d.isAfter(horizon)) continue;
+      final g = v.petKey == null ? null : groupOf((m) => m.key == v.petKey);
+      if (g != null && g.members.any((m) => m.isDeceased)) continue;
+      add(
+        g?.key ?? 'x${v.petName}',
+        _Due(
+          name: g?.name ?? v.petName,
+          date: d,
+          petKey: g?.key,
+          place: v.vaccine,
+        ),
+      );
+    }
+    if (due.isEmpty) return const SizedBox.shrink();
+    final items = due.values.toList()..sort((a, b) => a.date.compareTo(b.date));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(t.homeVaccinesDue),
+        for (final d in items)
+          AppCard(
+            onTap: d.petKey == null
+                ? null
+                : () => context.push('/pet/${d.petKey}'),
+            padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+            child: Row(
+              children: [
+                d.date.isBefore(now)
+                    ? const IconBadge(
+                        Icons.vaccines_outlined,
+                        bg: AppColors.errorTint,
+                        fg: AppColors.error,
+                      )
+                    : const IconBadge(
+                        Icons.vaccines_outlined,
+                        bg: AppColors.butter,
+                        fg: AppColors.butterInk,
+                      ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        d.name,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      Text(
+                        [
+                          d.date.isBefore(now)
+                              ? t.vaccineOverdue(f.date(d.date))
+                              : t.vaccineDueOn(f.date(d.date)),
+                          ?d.place,
+                        ].join(' · '),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: d.date.isBefore(now)
+                              ? AppColors.error
+                              : AppColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (d.clinicId != null && d.petId != null)
+                  TextButton(
+                    onPressed: () => context.push(
+                      '/book?clinic=${d.clinicId}&pet=${d.petId}&type=vaccine',
+                    ),
+                    child: Text(t.bookVaccine),
+                  ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

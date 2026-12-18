@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -102,6 +105,63 @@ final doctorsProvider = FutureProvider.autoDispose.family<List<Json>, int>((
       ? items.whereType<Map>().map((d) => d.cast<String, dynamic>()).toList()
       : const [];
 });
+
+/// Clinic pets with their next vaccine due, and bills, across clinics.
+final portalProvider = FutureProvider.autoDispose<PortalSummary>(
+  (ref) async => PortalSummary(await _get(ref, '/api/portal')),
+);
+
+/// Vaccines the owner recorded from clinics outside the system.
+final outsideVaccinationsProvider =
+    FutureProvider.autoDispose<List<OutsideVaccination>>((ref) async {
+      final j = await _get(ref, '/api/portal/external-vaccinations');
+      final items = j['items'];
+      return items is List
+          ? items
+                .whereType<Map>()
+                .map((v) => OutsideVaccination(v.cast<String, dynamic>()))
+                .toList()
+          : const [];
+    });
+
+/// Images / results one clinic shared for one of its pet records.
+final sharedFilesProvider = FutureProvider.autoDispose
+    .family<List<SharedFile>, ({int clinicId, int petId})>((ref, q) async {
+      final j = await _get(
+        ref,
+        '/api/portal/files?clinic_id=${q.clinicId}&pet_id=${q.petId}',
+      );
+      final items = j['items'];
+      return items is List
+          ? items
+                .whereType<Map>()
+                .map((f) => SharedFile(f.cast<String, dynamic>(), q.clinicId))
+                .toList()
+          : const [];
+    });
+
+/// The bytes of a shared image (sent with the sign-in token, so it cannot be
+/// a plain image URL). Kept for a few minutes so scrolling back is instant.
+final fileBytesProvider = FutureProvider.autoDispose
+    .family<Uint8List, ({int clinicId, int fileId, bool thumb})>((
+      ref,
+      q,
+    ) async {
+      ref.watch(currentUserIdProvider);
+      final res = await ref
+          .watch(dioProvider)
+          .get<List<int>>(
+            '/api/portal/files/${q.fileId}',
+            queryParameters: {
+              'clinic_id': q.clinicId,
+              if (q.thumb) 'variant': 'thumb',
+            },
+            options: Options(responseType: ResponseType.bytes),
+          );
+      final keep = ref.keepAlive();
+      Timer(const Duration(minutes: 5), keep.close);
+      return Uint8List.fromList(res.data ?? const []);
+    });
 
 /// Writes. Screens call these, then invalidate the providers that changed.
 class PortalApi {
@@ -254,6 +314,34 @@ class PortalApi {
         '/api/portal/referrals',
         data: {'pet_id': petId, 'clinic_id': clinicId},
       );
+
+  // --- outside-clinic vaccines
+  Future<void> addOutsideVaccination({
+    required String petKey,
+    required String petName,
+    required String species,
+    required String clinicName,
+    required String vaccine,
+    required DateTime givenOn,
+    DateTime? nextDue,
+    String? note,
+  }) => _send(
+    'POST',
+    '/api/portal/external-vaccinations',
+    data: {
+      'pet_key': petKey,
+      'pet_name': petName,
+      'species': species,
+      'clinic_name': clinicName.trim(),
+      'vaccine_name': vaccine.trim(),
+      'vaccinated_at': _date(givenOn),
+      if (nextDue != null) 'next_due_date': _date(nextDue),
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    },
+  );
+
+  Future<void> deleteOutsideVaccination(int id) =>
+      _send('DELETE', '/api/portal/external-vaccinations/$id');
 
   // --- notifications & settings
   Future<void> markNotificationsRead([List<int>? ids]) =>

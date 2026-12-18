@@ -11,7 +11,12 @@ import '../../core/widgets.dart';
 /// Request an appointment at a linked clinic. It starts as "pending" until
 /// the clinic confirms. Times are the clinic's local (Bangkok) time.
 class BookScreen extends ConsumerStatefulWidget {
-  const BookScreen({super.key});
+  const BookScreen({super.key, this.clinicId, this.petId, this.type});
+
+  /// Pre-filled choices (e.g. "book a vaccine for this pet" from home).
+  final int? clinicId;
+  final int? petId;
+  final String? type;
 
   @override
   ConsumerState<BookScreen> createState() => _BookScreenState();
@@ -27,6 +32,14 @@ class _BookScreenState extends ConsumerState<BookScreen> {
   TimeOfDay? _time;
   bool _busy = false;
   String? _problem;
+
+  @override
+  void initState() {
+    super.initState();
+    _clinicId = widget.clinicId;
+    _petId = widget.petId;
+    if (apptTypeKeys.contains(widget.type)) _type = widget.type!;
+  }
 
   @override
   void dispose() {

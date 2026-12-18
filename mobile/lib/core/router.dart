@@ -13,6 +13,8 @@ import '../features/auth/register_screen.dart';
 import '../features/auth/splash_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/home/shell.dart';
+import '../features/more/bills_screen.dart';
+import '../features/more/password_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/more/notifications_screen.dart';
 import '../features/more/referrals_screen.dart';
@@ -112,7 +114,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           visitId: int.parse(s.pathParameters['visit']!),
         ),
       ),
-      GoRoute(path: '/book', builder: (_, _) => const BookScreen()),
+      GoRoute(
+        path: '/book',
+        builder: (_, s) {
+          final q = s.uri.queryParameters;
+          return BookScreen(
+            clinicId: int.tryParse(q['clinic'] ?? ''),
+            petId: int.tryParse(q['pet'] ?? ''),
+            type: q['type'],
+          );
+        },
+      ),
       GoRoute(
         path: '/external',
         builder: (_, s) => ExternalFormScreen(
@@ -123,6 +135,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/scan', builder: (_, _) => const ScanSlipScreen()),
       GoRoute(path: '/referrals', builder: (_, _) => const ReferralsScreen()),
+      GoRoute(path: '/bills', builder: (_, _) => const BillsScreen()),
+      GoRoute(
+        path: '/password',
+        builder: (_, s) => PasswordScreen(hasPassword: s.extra != false),
+      ),
       GoRoute(
         path: '/referral',
         builder: (_, s) => ReferralQrScreen(referral: s.extra! as Referral),

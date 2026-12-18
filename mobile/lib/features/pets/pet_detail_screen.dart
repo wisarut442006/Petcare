@@ -10,7 +10,9 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../appointments/appointment_tile.dart';
 import 'pet_avatar.dart';
+import 'outside_vaccine_sheet.dart';
 import 'pets_screen.dart';
+import 'shared_files.dart';
 import 'weight_chart.dart';
 
 /// One animal, from every record linked to it: visits, vaccines,
@@ -26,7 +28,7 @@ class PetDetailScreen extends ConsumerWidget {
     final overview = ref.watch(petOverviewProvider(petKey));
     final o = overview.value;
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: AppColors.card,
@@ -51,6 +53,7 @@ class PetDetailScreen extends ConsumerWidget {
                       Tab(height: 40, text: t.tabVaccines),
                       Tab(height: 40, text: t.tabAppointments),
                       Tab(height: 40, text: t.tabWeights),
+                      Tab(height: 40, text: t.tabFiles),
                     ],
                   ),
                 ),
@@ -62,6 +65,7 @@ class PetDetailScreen extends ConsumerWidget {
                 _VaccinesTab(o),
                 _AppointmentsTab(o),
                 _WeightsTab(o, petKey: petKey),
+                SharedFilesTab(o),
               ],
             ),
           ),
@@ -722,13 +726,27 @@ class _VaccinesTab extends ConsumerWidget {
     final f = Fmt(context);
     final t = f.t;
     final list = o.vaccinations;
-    if (list.isEmpty) {
-      return EmptyView(icon: Icons.vaccines_outlined, text: t.noVaccines);
-    }
     final now = today();
     return RefreshList(
       provider: petOverviewProvider,
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: OutlinedButton.icon(
+            onPressed: () => addOutsideVaccine(context, ref, o.group),
+            icon: const Icon(Icons.add_rounded, size: 20),
+            label: Text(t.addOutsideVaccine),
+          ),
+        ),
+        if (list.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text(
+              t.noVaccines,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.muted),
+            ),
+          ),
         for (final v in list)
           AppCard(
             padding: const EdgeInsets.all(14),
@@ -775,6 +793,17 @@ class _VaccinesTab extends ConsumerWidget {
                     ],
                   ),
                 ),
+                if (v.external && v.extVaccId != null)
+                  IconButton(
+                    tooltip: t.delete,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: AppColors.muted,
+                      size: 20,
+                    ),
+                    onPressed: () => deleteOutsideVaccine(context, ref, v),
+                  ),
               ],
             ),
           ),

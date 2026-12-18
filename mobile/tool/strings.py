@@ -208,6 +208,50 @@ S = {
     "deleteHomePointGone": ("น้ำหนักและข้อมูลที่คุณบันทึกเองจะถูกลบถาวร กู้คืนไม่ได้", "Weights and details you recorded are deleted for good and cannot be restored"),
     "deleteHomePointKept": ("ประวัติจากคลินิกยังอยู่ครบ", "Clinic records are not affected"),
     "deleteForever": ("ลบถาวร", "Delete for good"),
+    # bills
+    "billsTitle": ("ใบเสร็จ / ค่ารักษา", "Bills"),
+    "billsPaid": ("ชำระแล้ว", "Paid"),
+    "billsOpen": ("รอชำระ", "Unpaid"),
+    "billsCount": ("{n} ใบ", "{n} bills"),
+    "billsEmpty": ("ยังไม่มีใบเสร็จ", "No bills yet"),
+    "billsAllClinics": ("ทุกคลินิก", "All clinics"),
+    "billsLimitNote": ("แสดง 50 ใบล่าสุดของแต่ละคลินิก", "Showing the latest 50 bills per clinic"),
+    "baht": ("{amount} บาท", "฿{amount}"),
+
+    # images & results shared by the clinic
+    "tabFiles": ("รูป / ผลตรวจ", "Images & results"),
+    "noFiles": ("คลินิกยังไม่ได้แชร์รูปหรือผลตรวจ", "The clinic has not shared any images or results"),
+    "fileNotViewable": ("ไฟล์ชนิดนี้ยังเปิดในแอปไม่ได้ เปิดดูได้ที่เว็บไซต์", "This file type can't be opened in the app yet. Open it on the website."),
+    "fileCatExam": ("ตรวจร่างกาย", "Exam"),
+    "fileCatProcedure": ("หัตถการ", "Procedure"),
+    "fileCatLab": ("ผลแล็บ", "Lab result"),
+    "fileCatGrooming": ("อาบน้ำ-ตัดขน", "Grooming"),
+    "fileCatOther": ("อื่น ๆ", "Other"),
+
+    # vaccines due
+    "homeVaccinesDue": ("วัคซีนที่ใกล้ถึงกำหนด", "Vaccines due soon"),
+    "vaccineDueOn": ("ครบกำหนด {date}", "Due {date}"),
+    "vaccineOverdue": ("เลยกำหนด {date}", "Overdue since {date}"),
+    "bookVaccine": ("จองนัดฉีด", "Book"),
+
+    # outside-clinic vaccines
+    "addOutsideVaccine": ("บันทึกวัคซีนจากคลินิกอื่น", "Add a vaccine from another clinic"),
+    "outsideVaccineIntro": ("สำหรับวัคซีนที่ฉีดที่คลินิกนอกระบบ เก็บไว้ในบัญชีของคุณเท่านั้น", "For vaccines given at a clinic outside this system. Kept in your account only."),
+    "vaccineName": ("ชื่อวัคซีน", "Vaccine"),
+    "vaccineGivenOn": ("วันที่ฉีด", "Date given"),
+    "vaccineNextDueOptional": ("กำหนดเข็มถัดไป (ไม่บังคับ)", "Next dose due (optional)"),
+    "vaccineNextAfterGiven": ("กำหนดเข็มถัดไปต้องหลังวันที่ฉีด", "The next dose must be after the date given"),
+    "deleteOutsideVaccineTitle": ("ลบบันทึกวัคซีน {name}?", "Delete the {name} record?"),
+    "deleteOutsideVaccinePoint": ("ลบเฉพาะบันทึกที่คุณเพิ่มเอง กู้คืนไม่ได้", "Only the record you added is deleted. It cannot be restored."),
+
+    # password
+    "securitySection": ("ความปลอดภัย", "Security"),
+    "changePassword": ("เปลี่ยนรหัสผ่าน", "Change password"),
+    "setPassword": ("ตั้งรหัสผ่าน", "Set a password"),
+    "noPasswordYet": ("ยังไม่ได้ตั้งรหัสผ่าน (เข้าด้วย Google)", "No password yet (signed in with Google)"),
+    "currentPassword": ("รหัสผ่านปัจจุบัน", "Current password"),
+    "passwordChanged": ("เปลี่ยนรหัสผ่านแล้ว", "Password changed"),
+
     "moveHistory": ("ย้ายประวัติไปคลินิกอื่น", "Move history to another clinic"),
     "moveHistoryFrom": ("ออกใบส่งตัวจาก {clinic}", "Issue a referral from {clinic}"),
     "moveHistoryBody": ("ระบบจะออกรหัสและ QR ให้คุณนำไปแสดงที่คลินิกใหม่ เพื่อให้คลินิกใหม่ดึงประวัติการรักษาของ {pet} จาก {clinic} ได้ {clinic} จะได้รับแจ้ง", "You get a code and QR to show at the new clinic so it can import {pet}'s history from {clinic}. {clinic} is told."),
