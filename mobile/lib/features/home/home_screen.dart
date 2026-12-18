@@ -567,12 +567,9 @@ class _VaccinesDue extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        [
-                          d.date.isBefore(now)
-                              ? t.vaccineOverdue(f.date(d.date))
-                              : t.vaccineDueOn(f.date(d.date)),
-                          ?d.place,
-                        ].join(' · '),
+                        d.date.isBefore(now)
+                            ? t.vaccineOverdue(f.date(d.date))
+                            : t.vaccineDueOn(f.date(d.date)),
                         style: TextStyle(
                           fontSize: 13,
                           color: d.date.isBefore(now)
@@ -580,6 +577,16 @@ class _VaccinesDue extends ConsumerWidget {
                               : AppColors.muted,
                         ),
                       ),
+                      if (d.place != null)
+                        Text(
+                          d.place!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColors.muted,
+                          ),
+                        ),
                     ],
                   ),
                 ),

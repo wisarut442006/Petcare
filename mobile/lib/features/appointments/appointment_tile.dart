@@ -140,11 +140,7 @@ class UpcomingCard extends ConsumerWidget {
       f.apptType(a.type),
       if (a.petName.isNotEmpty) a.petName,
     ].join(' · ');
-    final when = [
-      f.dayDate(a.at),
-      if (a.hasTime) f.time(a.at),
-      a.clinicName,
-    ].join(' · ');
+    final when = [f.dayDate(a.at), if (a.hasTime) f.time(a.at)].join(' · ');
 
     return AppCard(
       onTap: () => showAppointmentActions(context, ref, a),
@@ -174,10 +170,20 @@ class UpcomingCard extends ConsumerWidget {
                 ),
                 Text(
                   when,
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 13, color: AppColors.muted),
                 ),
+                if (a.clinicName.isNotEmpty)
+                  Text(
+                    a.clinicName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.muted,
+                    ),
+                  ),
                 if (a.status != 'confirmed' && a.status != 'scheduled') ...[
                   const SizedBox(height: 4),
                   StatusTag(f.apptStatus(a.status), a.status),

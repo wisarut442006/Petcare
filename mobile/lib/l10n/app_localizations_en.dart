@@ -661,8 +661,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noFiles => 'The clinic has not shared any images or results';
 
   @override
-  String get fileNotViewable =>
-      'This file type can\'t be opened in the app yet. Open it on the website.';
+  String get fileOpening => 'Opening the file…';
+
+  @override
+  String get fileNoApp => 'No app on this phone can open this file type';
+
+  @override
+  String get billPdf => 'View PDF';
 
   @override
   String get fileCatExam => 'Exam';

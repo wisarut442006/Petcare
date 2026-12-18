@@ -770,7 +770,16 @@ class _VaccinesTab extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        '${f.date(v.givenOn)} · ${v.clinicName ?? ''}${v.external ? ' (${t.recordedByMe})' : ''}',
+                        f.date(v.givenOn),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                      Text(
+                        '${v.clinicName ?? ''}${v.external ? ' (${t.recordedByMe})' : ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 13,
                           color: AppColors.muted,

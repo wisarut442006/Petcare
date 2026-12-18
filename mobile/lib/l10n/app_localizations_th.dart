@@ -661,8 +661,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get noFiles => 'คลินิกยังไม่ได้แชร์รูปหรือผลตรวจ';
 
   @override
-  String get fileNotViewable =>
-      'ไฟล์ชนิดนี้ยังเปิดในแอปไม่ได้ เปิดดูได้ที่เว็บไซต์';
+  String get fileOpening => 'กำลังเปิดไฟล์…';
+
+  @override
+  String get fileNoApp => 'ไม่พบแอปในเครื่องที่เปิดไฟล์ชนิดนี้ได้';
+
+  @override
+  String get billPdf => 'ดู PDF';
 
   @override
   String get fileCatExam => 'ตรวจร่างกาย';

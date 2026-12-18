@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/models.dart';
+import '../../core/open_file.dart';
 import '../../core/portal_api.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -67,12 +68,12 @@ class SharedFilesTab extends ConsumerWidget {
 }
 
 /// A thumbnail with what it is and when it was taken.
-class SharedFileCard extends StatelessWidget {
+class SharedFileCard extends ConsumerWidget {
   const SharedFileCard(this.file, {super.key});
   final SharedFile file;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final f = Fmt(context);
     final title = file.label ?? file.caption ?? f.fileCategory(file.category);
     return Material(
@@ -80,7 +81,7 @@ class SharedFileCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => openSharedFile(context, file),
+        onTap: () => openSharedFile(context, ref, file),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -156,19 +157,36 @@ class FileThumb extends ConsumerWidget {
   }
 }
 
-/// Shows an image full screen (pinch to zoom). Other file types (PDF,
-/// DICOM…) are not viewable in the app yet.
-void openSharedFile(BuildContext context, SharedFile file) {
-  final t = Fmt(context).t;
+/// Shows an image full screen (pinch to zoom); any other file (PDF, …) is
+/// downloaded and opened with an app on the phone.
+void openSharedFile(BuildContext context, WidgetRef ref, SharedFile file) {
   if (!file.isImage) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(t.fileNotViewable)));
+    final name = file.label ?? file.caption ?? 'result-${file.id}';
+    downloadAndOpen(
+      context,
+      ref,
+      path: '/api/portal/files/${file.id}',
+      query: {'clinic_id': file.clinicId},
+      fileName: '$name${_extension(file.mime, name)}',
+    );
     return;
   }
   Navigator.of(
     context,
     rootNavigator: true,
   ).push(MaterialPageRoute<void>(builder: (_) => _ImageViewer(file)));
+}
+
+/// The extension a phone app needs to recognise the file, unless the name
+/// already has one.
+String _extension(String mime, String name) {
+  if (RegExp(r'\.[A-Za-z0-9]{2,4}$').hasMatch(name)) return '';
+  return switch (mime) {
+    'application/pdf' => '.pdf',
+    'application/dicom' => '.dcm',
+    'text/plain' => '.txt',
+    _ => '',
+  };
 }
 
 class _ImageViewer extends ConsumerWidget {

@@ -1253,11 +1253,23 @@ abstract class AppLocalizations {
   /// **'คลินิกยังไม่ได้แชร์รูปหรือผลตรวจ'**
   String get noFiles;
 
-  /// No description provided for @fileNotViewable.
+  /// No description provided for @fileOpening.
   ///
   /// In th, this message translates to:
-  /// **'ไฟล์ชนิดนี้ยังเปิดในแอปไม่ได้ เปิดดูได้ที่เว็บไซต์'**
-  String get fileNotViewable;
+  /// **'กำลังเปิดไฟล์…'**
+  String get fileOpening;
+
+  /// No description provided for @fileNoApp.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่พบแอปในเครื่องที่เปิดไฟล์ชนิดนี้ได้'**
+  String get fileNoApp;
+
+  /// No description provided for @billPdf.
+  ///
+  /// In th, this message translates to:
+  /// **'ดู PDF'**
+  String get billPdf;
 
   /// No description provided for @fileCatExam.
   ///

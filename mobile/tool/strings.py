@@ -221,7 +221,9 @@ S = {
     # images & results shared by the clinic
     "tabFiles": ("รูป / ผลตรวจ", "Images & results"),
     "noFiles": ("คลินิกยังไม่ได้แชร์รูปหรือผลตรวจ", "The clinic has not shared any images or results"),
-    "fileNotViewable": ("ไฟล์ชนิดนี้ยังเปิดในแอปไม่ได้ เปิดดูได้ที่เว็บไซต์", "This file type can't be opened in the app yet. Open it on the website."),
+    "fileOpening": ("กำลังเปิดไฟล์…", "Opening the file…"),
+    "fileNoApp": ("ไม่พบแอปในเครื่องที่เปิดไฟล์ชนิดนี้ได้", "No app on this phone can open this file type"),
+    "billPdf": ("ดู PDF", "View PDF"),
     "fileCatExam": ("ตรวจร่างกาย", "Exam"),
     "fileCatProcedure": ("หัตถการ", "Procedure"),
     "fileCatLab": ("ผลแล็บ", "Lab result"),

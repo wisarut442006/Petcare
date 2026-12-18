@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api_client.dart';
 import '../../core/format.dart';
 import '../../core/models.dart';
+import '../../core/open_file.dart';
 import '../../core/portal_api.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -98,6 +100,13 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
               const SizedBox(height: 8),
               for (final i in shown)
                 AppCard(
+                  onTap: () => downloadAndOpen(
+                    context,
+                    ref,
+                    path: '/api/invoices/${i.id}/pdf',
+                    fileName: '${i.number}.pdf',
+                    options: clinicOptions(i.clinicId),
+                  ),
                   child: Row(
                     children: [
                       const IconBadge(Icons.receipt_long_outlined),
@@ -114,7 +123,16 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
                               ),
                             ),
                             Text(
-                              '${f.date(i.date)} · ${i.clinicName}',
+                              f.date(i.date),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                            Text(
+                              i.clinicName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 13,
                                 color: AppColors.muted,
@@ -135,13 +153,27 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          i.paid
-                              ? Tag(t.billsPaid)
-                              : Tag(
-                                  t.billsOpen,
-                                  color: AppColors.butterInk,
-                                  bg: AppColors.butter,
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Tooltip(
+                                message: t.billPdf,
+                                child: const Icon(
+                                  Icons.picture_as_pdf_outlined,
+                                  size: 18,
+                                  color: AppColors.sage,
                                 ),
+                              ),
+                              const SizedBox(width: 6),
+                              i.paid
+                                  ? Tag(t.billsPaid)
+                                  : Tag(
+                                      t.billsOpen,
+                                      color: AppColors.butterInk,
+                                      bg: AppColors.butter,
+                                    ),
+                            ],
+                          ),
                         ],
                       ),
                     ],
