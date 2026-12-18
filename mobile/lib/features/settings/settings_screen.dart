@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
+import '../../core/theme.dart';
 import '../../core/config.dart';
 import '../../core/locale.dart';
 import '../../l10n/app_localizations.dart';
@@ -43,7 +44,9 @@ class SettingsScreen extends ConsumerWidget {
             leading: status.when(
               data: (ok) => Icon(
                 ok ? Icons.check_circle : Icons.error_outline,
-                color: ok ? Colors.green : Theme.of(context).colorScheme.error,
+                color: ok
+                    ? AppColors.sage
+                    : Theme.of(context).colorScheme.error,
               ),
               loading: () => const SizedBox.square(
                 dimension: 24,

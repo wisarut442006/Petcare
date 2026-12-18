@@ -273,10 +273,14 @@ void main() {
       },
     );
     expect(find.textContaining('ฉีดวัคซีน'), findsWidgets);
-    expect(find.text('ยืนยันแล้ว'), findsOneWidget);
-    expect(find.text('Mali'), findsOneWidget); // pet strip
+    expect(find.text('Mali'), findsWidgets); // pet switcher + pet card
 
-    await tester.tap(find.text('สัตว์เลี้ยง').last);
+    // the tab bar shows a label only on the open tab
+    await tester.tap(find.byKey(const ValueKey('nav-2')));
+    await tester.pumpAndSettle();
+    expect(find.text('ยืนยันแล้ว'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('nav-1')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Happy Vet'), findsWidgets);
   });

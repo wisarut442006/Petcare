@@ -138,7 +138,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
                   children: [
                     for (final p in clinicPets)
                       ChoiceChip(
-                        label: Text('${speciesEmoji(p.species)} ${p.name}'),
+                        label: Text(p.name),
                         selected: _petId == p.petId,
                         onSelected: (_) => setState(() => _petId = p.petId),
                       ),

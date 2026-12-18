@@ -121,6 +121,52 @@
   "homeUpcoming": "นัดหมายที่จะถึง",
   "homeNoUpcoming": "ไม่มีนัดหมายที่จะถึง",
   "homeMyPets": "สัตว์เลี้ยงของฉัน",
+  "seeHistory": "ดูประวัติทั้งหมด",
+  "inDays": "อีก {n} วัน",
+  "@inDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dueToday": "วันนี้",
+  "dueTomorrow": "พรุ่งนี้",
+  "ageYM": "{y} ปี {m} เดือน",
+  "@ageYM": {
+    "placeholders": {
+      "y": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "ageY": "{y} ปี",
+  "@ageY": {
+    "placeholders": {
+      "y": {
+        "type": "int"
+      }
+    }
+  },
+  "ageM": "{m} เดือน",
+  "@ageM": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "clinicsCount": "{n} คลินิก",
+  "@clinicsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "homeNoClinic": "บัญชียังไม่ได้ผูกกับคลินิก — แจ้งอีเมลหรือเบอร์โทรที่ใช้สมัครกับเคาน์เตอร์คลินิก ระหว่างนี้เพิ่มสัตว์เลี้ยงและบันทึกนัดของคลินิกอื่นเองได้",
   "homeLinkedClinics": "คลินิกที่เชื่อมต่อ: {names}",
   "@homeLinkedClinics": {
@@ -147,7 +193,6 @@
     }
   },
   "quickBook": "จองนัด",
-  "quickScan": "สแกนใบนัด",
   "quickAddPet": "เพิ่มสัตว์เลี้ยง",
   "speciesDog": "สุนัข",
   "speciesCat": "แมว",
@@ -264,6 +309,87 @@
   "linkSameAs": "เป็นตัวเดียวกับ…",
   "linkPickTitle": "เลือกสัตว์ที่เป็นตัวเดียวกัน",
   "linkNoOthers": "ไม่มีสัตว์ชนิดเดียวกันตัวอื่น",
+  "sourcesCount": "{n} แหล่งข้อมูล",
+  "@sourcesCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sourcesMenu": "แหล่งข้อมูล ({n})…",
+  "@sourcesMenu": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sourcesMenuSub": "ใบส่งตัว · แยกออก · ลบ",
+  "sourcesTitle": "แหล่งข้อมูลของ {name}",
+  "@sourcesTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourcesSub": "ประวัติจาก {n} ที่ แสดงรวมกันในหน้านี้",
+  "@sourcesSub": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceVisits": "{n} ครั้ง · ล่าสุด {date}",
+  "@sourceVisits": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceNoVisits": "ยังไม่มีประวัติการรักษา",
+  "sourceHome": "ที่บ้าน · เพิ่มเอง",
+  "sourceHomeSub": "น้ำหนักและข้อมูลที่คุณบันทึกเอง",
+  "sourceRefer": "ออกใบส่งตัว / ย้ายประวัติ",
+  "unlinkShort": "แยกออก",
+  "unlinkTitle": "แยก “{place}” ออกจาก {name}?",
+  "@unlinkTitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unlinkPointSeparate": "ประวัติจากที่นี่จะแสดงเป็นสัตว์อีกตัวแยกต่างหาก",
+  "unlinkPointKept": "ไม่มีข้อมูลถูกลบ",
+  "unlinkPointRelink": "เชื่อมกลับได้ทีหลังที่ “{action}”",
+  "@unlinkPointRelink": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteHomeTitle": "ลบ {name} ที่คุณเพิ่มเอง?",
+  "@deleteHomeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteHomePointGone": "น้ำหนักและข้อมูลที่คุณบันทึกเองจะถูกลบถาวร กู้คืนไม่ได้",
+  "deleteHomePointKept": "ประวัติจากคลินิกยังอยู่ครบ",
+  "deleteForever": "ลบถาวร",
   "moveHistory": "ย้ายประวัติไปคลินิกอื่น",
   "moveHistoryFrom": "ออกใบส่งตัวจาก {clinic}",
   "@moveHistoryFrom": {

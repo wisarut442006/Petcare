@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/portal_api.dart';
+import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../appointments/appointment_tile.dart';
 import 'pet_avatar.dart';
@@ -23,42 +24,107 @@ class PetDetailScreen extends ConsumerWidget {
     final f = Fmt(context);
     final t = f.t;
     final overview = ref.watch(petOverviewProvider(petKey));
-
+    final o = overview.value;
     return DefaultTabController(
       length: 4,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(overview.value?.group.name ?? ''),
-          actions: [
-            if (overview.value != null)
-              _PetMenu(overview: overview.value!, petKey: petKey),
-          ],
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [
-              Tab(text: t.tabVisits),
-              Tab(text: t.tabVaccines),
-              Tab(text: t.tabAppointments),
-              Tab(text: t.tabWeights),
-            ],
-          ),
+          backgroundColor: AppColors.card,
+          actions: [if (o != null) _PetMenu(overview: o, petKey: petKey)],
         ),
         body: AsyncView(
           value: overview,
           onRetry: () => ref.invalidate(petOverviewProvider(petKey)),
-          data: (o) => Column(
-            children: [
-              _Header(overview: o),
-              Expanded(
-                child: TabBarView(
-                  children: [
-                    _VisitsTab(o),
-                    _VaccinesTab(o),
-                    _AppointmentsTab(o),
-                    _WeightsTab(o, petKey: petKey),
-                  ],
+          data: (o) => NestedScrollView(
+            headerSliverBuilder: (context, _) => [
+              SliverToBoxAdapter(
+                child: _Header(overview: o, petKey: petKey),
+              ),
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _TabsHeader(
+                  TabBar(
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    tabs: [
+                      Tab(height: 40, text: t.tabVisits),
+                      Tab(height: 40, text: t.tabVaccines),
+                      Tab(height: 40, text: t.tabAppointments),
+                      Tab(height: 40, text: t.tabWeights),
+                    ],
+                  ),
                 ),
+              ),
+            ],
+            body: TabBarView(
+              children: [
+                _VisitsTab(o),
+                _VaccinesTab(o),
+                _AppointmentsTab(o),
+                _WeightsTab(o, petKey: petKey),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Keeps the tab pills on screen while the header scrolls away.
+class _TabsHeader extends SliverPersistentHeaderDelegate {
+  _TabsHeader(this.tabs);
+  final TabBar tabs;
+
+  @override
+  double get minExtent => 64;
+  @override
+  double get maxExtent => 64;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
+      Container(
+        color: AppColors.bg,
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        child: tabs,
+      );
+
+  @override
+  bool shouldRebuild(_TabsHeader old) => old.tabs != tabs;
+}
+
+/// A tag that opens the sources sheet: "3 sources ›".
+class _SourcesTag extends StatelessWidget {
+  const _SourcesTag({required this.text, required this.onTap});
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.sageDark.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 3, 4, 3),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                text,
+                style: const TextStyle(
+                  color: AppColors.sageDark,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 16,
+                color: AppColors.sageDark,
               ),
             ],
           ),
@@ -69,8 +135,9 @@ class PetDetailScreen extends ConsumerWidget {
 }
 
 class _Header extends ConsumerWidget {
-  const _Header({required this.overview});
+  const _Header({required this.overview, required this.petKey});
   final PetOverview overview;
+  final String petKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -88,25 +155,55 @@ class _Header extends ConsumerWidget {
       if (main.breed != null) main.breed!,
       f.sex(main.sex),
       if (main.neutered) t.neutered,
-      if (main.birthDate != null) '${t.birthDate} ${f.date(main.birthDate)}',
     ];
+    final age = f.age(main.birthDate);
+    final latest = overview.weights.lastOrNull;
+
     return Column(
       children: [
-        ListTile(
-          leading: PetAvatar(g.species, radius: 26),
-          title: Text(facts.join(' · ')),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (final m in g.members)
-                  Tag(m.isHome ? t.atHome : m.clinicName ?? ''),
-                if (main.isDeceased)
-                  Tag(t.deceased, color: Theme.of(context).colorScheme.outline),
-              ],
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: const BorderRadius.vertical(
+              bottom: Radius.circular(32),
             ),
+          ),
+          child: Column(
+            children: [
+              PetAvatar(g.name, seed: g.key, radius: 34),
+              const SizedBox(height: 8),
+              Text(
+                g.name,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
+                ),
+              ),
+              Text(
+                facts.join(' · '),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 14, color: AppColors.muted),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if (age != null) Tag(age),
+                  if (latest != null) Tag(f.kg(latest.kg)),
+                  _SourcesTag(
+                    text: t.sourcesCount(g.members.length),
+                    onTap: () => _showSources(context, ref, overview, petKey),
+                  ),
+                  if (main.isDeceased) Tag(t.deceased, color: AppColors.muted),
+                ],
+              ),
+            ],
           ),
         ),
         for (final s in overview.suggestions)
@@ -116,6 +213,9 @@ class _Header extends ConsumerWidget {
   }
 }
 
+/// The ⋮ menu holds only safe, everyday actions. Unlinking, deleting and
+/// referrals live in the sources sheet, one card per place, so a long
+/// clinic name can never put a destructive item next to a harmless one.
 class _PetMenu extends ConsumerWidget {
   const _PetMenu({required this.overview, required this.petKey});
   final PetOverview overview;
@@ -126,77 +226,263 @@ class _PetMenu extends ConsumerWidget {
     final t = Fmt(context).t;
     final g = overview.group;
     final home = g.homeRecord;
-    final api = ref.read(portalApiProvider);
-
-    void changed() {
-      ref.invalidate(ownerPetsProvider);
-      ref.invalidate(petOverviewProvider);
-    }
+    Widget item(IconData icon, String text, [String? sub]) => Row(
+      children: [
+        Icon(icon, color: AppColors.sage, size: 22),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(text),
+              if (sub != null)
+                Text(
+                  sub,
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
 
     return PopupMenuButton<String>(
       onSelected: (v) async {
         switch (v) {
           case 'edit':
             context.push('/pet/${home!.key}/edit');
-          case 'delete':
-            if (!await confirm(
-              context,
-              t.deletePetConfirm(home!.name),
-              ok: t.delete,
-              danger: true,
-            )) {
-              return;
-            }
-            if (!context.mounted) return;
-            if (await runAction(
-              context,
-              () => api.deleteHomePet(home.key),
-              done: t.deleted,
-            )) {
-              changed();
-              if (context.mounted) context.pop();
-            }
           case 'link':
             await _pickSameAnimal(context, ref, overview);
-          case final s when s.startsWith('unlink:'):
-            final key = s.substring(7);
-            final r = g.members.firstWhere((m) => m.key == key);
-            final place = r.isHome ? t.atHome : r.clinicName ?? '';
-            if (!await confirm(context, t.unlinkConfirm(place), ok: t.unlink)) {
-              return;
-            }
-            if (!context.mounted) return;
-            if (await runAction(context, () => api.unlinkPet(key))) {
-              changed();
-              // this page was opened through the record that left: show the rest of the group
-              if (key == petKey && context.mounted) context.pop();
-            }
-          case final s when s.startsWith('refer:'):
-            final r = g.members.firstWhere((m) => m.key == s.substring(6));
-            await _issueReferral(context, ref, r, g.name);
+          case 'sources':
+            await _showSources(context, ref, overview, petKey);
         }
       },
       itemBuilder: (_) => [
-        if (home != null) PopupMenuItem(value: 'edit', child: Text(t.editPet)),
-        PopupMenuItem(value: 'link', child: Text(t.linkSameAs)),
-        if (g.members.length > 1)
-          for (final m in g.members)
-            PopupMenuItem(
-              value: 'unlink:${m.key}',
-              child: Text('${t.unlink}: ${m.isHome ? t.atHome : m.clinicName}'),
-            ),
-        for (final m in g.clinicRecords)
-          PopupMenuItem(
-            value: 'refer:${m.key}',
-            child: Text(t.moveHistoryFrom(m.clinicName ?? '')),
-          ),
         if (home != null)
           PopupMenuItem(
-            value: 'delete',
-            child: Text('${t.delete} (${t.addedByMe})'),
+            value: 'edit',
+            child: item(Icons.edit_outlined, t.editPet),
           ),
+        PopupMenuItem(
+          value: 'link',
+          child: item(Icons.link_rounded, t.linkSameAs),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: 'sources',
+          child: item(
+            Icons.layers_outlined,
+            t.sourcesMenu(g.members.length),
+            t.sourcesMenuSub,
+          ),
+        ),
       ],
     );
+  }
+}
+
+/// Every record this animal is made of, one card per place, with what can
+/// be done to each. Primary actions are full-width; the red ones are small,
+/// below a divider, and each asks again with its consequences spelled out.
+Future<void> _showSources(
+  BuildContext context,
+  WidgetRef ref,
+  PetOverview o,
+  String petKey,
+) async {
+  final f = Fmt(context);
+  final t = f.t;
+  final g = o.group;
+  final canUnlink = g.members.length > 1;
+
+  final picked = await showModalBottomSheet<(String, PetRef)>(
+    useRootNavigator: true,
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (c) {
+      Widget danger(IconData icon, String text, String action, PetRef m) =>
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.error,
+              visualDensity: VisualDensity.compact,
+              textStyle: const TextStyle(fontSize: 13),
+            ),
+            onPressed: () => Navigator.pop(c, (action, m)),
+            icon: Icon(icon, size: 18),
+            label: Text(text),
+          );
+
+      Widget card(PetRef m) {
+        final visits = o.visits.where((v) => v.clinicId == m.clinicId).toList();
+        final meta = m.isHome
+            ? t.sourceHomeSub
+            : visits.isEmpty
+            ? t.sourceNoVisits
+            : t.sourceVisits(visits.length, f.date(visits.first.date));
+        final dangers = [
+          if (canUnlink)
+            danger(
+              Icons.link_off_rounded,
+              m.isHome ? t.unlinkShort : t.unlink,
+              'unlink',
+              m,
+            ),
+          if (m.isHome)
+            danger(Icons.delete_outline_rounded, t.delete, 'delete', m),
+        ];
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.line),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  IconBadge(
+                    m.isHome
+                        ? Icons.home_outlined
+                        : Icons.local_hospital_outlined,
+                    size: 40,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          m.isHome ? t.sourceHome : m.clinicName ?? '',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        Text(
+                          meta,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (m.isHome)
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.pop(c, ('edit', m)),
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: Text(t.editPet),
+                )
+              else if (m.clinicId != null && m.petId != null)
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.pop(c, ('refer', m)),
+                  icon: const Icon(Icons.send_outlined, size: 18),
+                  label: Text(t.sourceRefer),
+                ),
+              if (dangers.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                const Divider(height: 1),
+                Wrap(alignment: WrapAlignment.end, children: dangers),
+              ] else
+                const SizedBox(height: 10),
+            ],
+          ),
+        );
+      }
+
+      return SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(c).height * 0.85,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            children: [
+              Text(
+                t.sourcesTitle(g.name),
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                t.sourcesSub(g.members.length),
+                style: const TextStyle(fontSize: 13, color: AppColors.muted),
+              ),
+              const SizedBox(height: 14),
+              for (final m in g.members) card(m),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  if (picked == null || !context.mounted) return;
+  final (action, m) = picked;
+  final api = ref.read(portalApiProvider);
+  void changed() {
+    ref.invalidate(ownerPetsProvider);
+    ref.invalidate(petOverviewProvider);
+  }
+
+  switch (action) {
+    case 'edit':
+      context.push('/pet/${m.key}/edit');
+    case 'refer':
+      await _issueReferral(context, ref, m, g.name);
+    case 'unlink':
+      final place = m.isHome ? t.atHome : m.clinicName ?? '';
+      if (!await confirmDanger(
+        context,
+        icon: Icons.link_off_rounded,
+        title: t.unlinkTitle(place, g.name),
+        points: [
+          (PointKind.info, t.unlinkPointSeparate),
+          (PointKind.safe, t.unlinkPointKept),
+          (PointKind.safe, t.unlinkPointRelink(t.linkSameAs)),
+        ],
+        ok: t.unlinkShort,
+      )) {
+        return;
+      }
+      if (!context.mounted) return;
+      if (await runAction(context, () => api.unlinkPet(m.key))) {
+        changed();
+        // this page was opened through the record that left: show the rest of the group
+        if (m.key == petKey && context.mounted) context.pop();
+      }
+    case 'delete':
+      if (!await confirmDanger(
+        context,
+        icon: Icons.delete_outline_rounded,
+        title: t.deleteHomeTitle(g.name),
+        points: [
+          (PointKind.loss, t.deleteHomePointGone),
+          if (g.clinicRecords.isNotEmpty)
+            (PointKind.safe, t.deleteHomePointKept),
+        ],
+        ok: t.deleteForever,
+      )) {
+        return;
+      }
+      if (!context.mounted) return;
+      if (await runAction(
+        context,
+        () => api.deleteHomePet(m.key),
+        done: t.deleted,
+      )) {
+        changed();
+        if (context.mounted) context.pop();
+      }
   }
 }
 
@@ -223,7 +509,7 @@ Future<void> _pickSameAnimal(
             ),
           for (final other in others)
             ListTile(
-              leading: PetAvatar(o.group.species),
+              leading: PetAvatar('${other['name']}'),
               title: Text('${other['name']}'),
               subtitle: Text(
                 ((other['places'] as List?) ?? const []).join(', '),
@@ -301,27 +587,128 @@ class _VisitsTab extends StatelessWidget {
     return RefreshList(
       provider: petOverviewProvider,
       children: [
-        for (final v in visits)
-          ListTile(
+        for (final (i, v) in visits.indexed)
+          _TimelineItem(
+            first: i == 0,
+            last: i == visits.length - 1,
+            dot: AppColors.sage,
+            label: f.date(v.date),
+            title: v.diagnosis ?? v.complaint ?? f.t.visitTitle,
+            subtitle: [
+              v.clinicName ?? '',
+              if (v.doctorName != null) v.doctorName!,
+            ].join(' · '),
             onTap: v.clinicId == null
                 ? null
                 : () => context.push('/visit/${v.clinicId}/${v.visitId}'),
-            leading: const Icon(Icons.medical_information_outlined),
-            title: Text(
-              v.diagnosis ?? v.complaint ?? f.t.visitTitle,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(
-              [
-                f.date(v.date),
-                v.clinicName ?? '',
-                if (v.doctorName != null) v.doctorName!,
-              ].join(' · '),
-            ),
-            trailing: const Icon(Icons.chevron_right),
           ),
       ],
+    );
+  }
+}
+
+/// One entry of a vertical history line: dot, date, card.
+class _TimelineItem extends StatelessWidget {
+  const _TimelineItem({
+    required this.first,
+    required this.last,
+    required this.dot,
+    required this.label,
+    required this.title,
+    required this.subtitle,
+    this.onTap,
+  });
+  final bool first;
+  final bool last;
+  final Color dot;
+  final String label;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const line = AppColors.navInactive;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 44,
+            child: Stack(
+              alignment: Alignment.topCenter,
+              children: [
+                Positioned(
+                  top: first ? 24 : 0,
+                  bottom: last ? null : 0,
+                  height: last ? 24 : null,
+                  child: Container(width: 2, color: line),
+                ),
+                Positioned(
+                  top: 18,
+                  child: Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: dot,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.bg, width: 3),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: AppCard(
+              onTap: onTap,
+              margin: const EdgeInsets.fromLTRB(0, 5, 20, 5),
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: dot,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        if (subtitle.isNotEmpty)
+                          Text(
+                            subtitle,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (onTap != null)
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.muted,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -343,27 +730,51 @@ class _VaccinesTab extends ConsumerWidget {
       provider: petOverviewProvider,
       children: [
         for (final v in list)
-          ListTile(
-            leading: const Icon(Icons.vaccines_outlined),
-            title: Text(
-              v.name + (v.doseNo != null ? ' · ${t.doseNo(v.doseNo!)}' : ''),
-            ),
-            subtitle: Column(
+          AppCard(
+            padding: const EdgeInsets.all(14),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${f.date(v.givenOn)} · ${v.clinicName ?? ''}${v.external ? ' (${t.recordedByMe})' : ''}',
-                ),
-                if (v.nextDue != null)
-                  Text(
-                    t.nextDue(f.date(v.nextDue)),
-                    style: TextStyle(
-                      color: v.nextDue!.isBefore(now)
-                          ? Theme.of(context).colorScheme.error
-                          : Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                const IconBadge(Icons.vaccines_outlined),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        v.name +
+                            (v.doseNo != null
+                                ? ' · ${t.doseNo(v.doseNo!)}'
+                                : ''),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      Text(
+                        '${f.date(v.givenOn)} · ${v.clinicName ?? ''}${v.external ? ' (${t.recordedByMe})' : ''}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                      if (v.nextDue != null) ...[
+                        const SizedBox(height: 6),
+                        v.nextDue!.isBefore(now)
+                            ? Tag(
+                                t.nextDue(f.date(v.nextDue)),
+                                color: AppColors.error,
+                                bg: AppColors.errorTint,
+                              )
+                            : Tag(
+                                t.nextDue(f.date(v.nextDue)),
+                                color: AppColors.butterInk,
+                                bg: AppColors.butter,
+                              ),
+                      ],
+                    ],
                   ),
+                ),
               ],
             ),
           ),
@@ -420,46 +831,50 @@ class _WeightsTab extends ConsumerWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(16),
+              AppCard(
+                margin: const EdgeInsets.fromLTRB(20, 12, 20, 8),
                 child: WeightChart(weights: weights),
               ),
-              for (final w in weights.reversed)
-                ListTile(
-                  dense: true,
-                  title: Text(f.kg(w.kg)),
-                  subtitle: Text(
-                    [
-                      f.date(w.date),
-                      w.place,
-                      if (w.note != null) w.note!,
-                    ].join(' · '),
-                  ),
-                  trailing: w.mine && w.weightId != null
-                      ? IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          tooltip: t.delete,
-                          onPressed: () async {
-                            if (!await confirm(
-                              context,
-                              t.deleteWeightConfirm,
-                              ok: t.delete,
-                              danger: true,
-                            )) {
-                              return;
-                            }
-                            if (!context.mounted) return;
-                            final ok = await runAction(
-                              context,
-                              () => ref
-                                  .read(portalApiProvider)
-                                  .deleteWeight(w.petKey, w.weightId!),
-                            );
-                            if (ok) ref.invalidate(petOverviewProvider);
-                          },
-                        )
-                      : null,
-                ),
+              TileGroup(
+                children: [
+                  for (final w in weights.reversed)
+                    ListTile(
+                      dense: true,
+                      title: Text(f.kg(w.kg)),
+                      subtitle: Text(
+                        [
+                          f.date(w.date),
+                          w.place,
+                          if (w.note != null) w.note!,
+                        ].join(' · '),
+                      ),
+                      trailing: w.mine && w.weightId != null
+                          ? IconButton(
+                              icon: const Icon(Icons.delete_outline),
+                              tooltip: t.delete,
+                              onPressed: () async {
+                                if (!await confirm(
+                                  context,
+                                  t.deleteWeightConfirm,
+                                  ok: t.delete,
+                                  danger: true,
+                                )) {
+                                  return;
+                                }
+                                if (!context.mounted) return;
+                                final ok = await runAction(
+                                  context,
+                                  () => ref
+                                      .read(portalApiProvider)
+                                      .deleteWeight(w.petKey, w.weightId!),
+                                );
+                                if (ok) ref.invalidate(petOverviewProvider);
+                              },
+                            )
+                          : null,
+                    ),
+                ],
+              ),
             ],
           ],
         ),

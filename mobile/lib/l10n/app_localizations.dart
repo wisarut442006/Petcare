@@ -575,6 +575,54 @@ abstract class AppLocalizations {
   /// **'สัตว์เลี้ยงของฉัน'**
   String get homeMyPets;
 
+  /// No description provided for @seeHistory.
+  ///
+  /// In th, this message translates to:
+  /// **'ดูประวัติทั้งหมด'**
+  String get seeHistory;
+
+  /// No description provided for @inDays.
+  ///
+  /// In th, this message translates to:
+  /// **'อีก {n} วัน'**
+  String inDays(int n);
+
+  /// No description provided for @dueToday.
+  ///
+  /// In th, this message translates to:
+  /// **'วันนี้'**
+  String get dueToday;
+
+  /// No description provided for @dueTomorrow.
+  ///
+  /// In th, this message translates to:
+  /// **'พรุ่งนี้'**
+  String get dueTomorrow;
+
+  /// No description provided for @ageYM.
+  ///
+  /// In th, this message translates to:
+  /// **'{y} ปี {m} เดือน'**
+  String ageYM(int y, int m);
+
+  /// No description provided for @ageY.
+  ///
+  /// In th, this message translates to:
+  /// **'{y} ปี'**
+  String ageY(int y);
+
+  /// No description provided for @ageM.
+  ///
+  /// In th, this message translates to:
+  /// **'{m} เดือน'**
+  String ageM(int m);
+
+  /// No description provided for @clinicsCount.
+  ///
+  /// In th, this message translates to:
+  /// **'{n} คลินิก'**
+  String clinicsCount(int n);
+
   /// No description provided for @homeNoClinic.
   ///
   /// In th, this message translates to:
@@ -604,12 +652,6 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'จองนัด'**
   String get quickBook;
-
-  /// No description provided for @quickScan.
-  ///
-  /// In th, this message translates to:
-  /// **'สแกนใบนัด'**
-  String get quickScan;
 
   /// No description provided for @quickAddPet.
   ///
@@ -1036,6 +1078,120 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'ไม่มีสัตว์ชนิดเดียวกันตัวอื่น'**
   String get linkNoOthers;
+
+  /// No description provided for @sourcesCount.
+  ///
+  /// In th, this message translates to:
+  /// **'{n} แหล่งข้อมูล'**
+  String sourcesCount(int n);
+
+  /// No description provided for @sourcesMenu.
+  ///
+  /// In th, this message translates to:
+  /// **'แหล่งข้อมูล ({n})…'**
+  String sourcesMenu(int n);
+
+  /// No description provided for @sourcesMenuSub.
+  ///
+  /// In th, this message translates to:
+  /// **'ใบส่งตัว · แยกออก · ลบ'**
+  String get sourcesMenuSub;
+
+  /// No description provided for @sourcesTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'แหล่งข้อมูลของ {name}'**
+  String sourcesTitle(String name);
+
+  /// No description provided for @sourcesSub.
+  ///
+  /// In th, this message translates to:
+  /// **'ประวัติจาก {n} ที่ แสดงรวมกันในหน้านี้'**
+  String sourcesSub(int n);
+
+  /// No description provided for @sourceVisits.
+  ///
+  /// In th, this message translates to:
+  /// **'{n} ครั้ง · ล่าสุด {date}'**
+  String sourceVisits(int n, String date);
+
+  /// No description provided for @sourceNoVisits.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่มีประวัติการรักษา'**
+  String get sourceNoVisits;
+
+  /// No description provided for @sourceHome.
+  ///
+  /// In th, this message translates to:
+  /// **'ที่บ้าน · เพิ่มเอง'**
+  String get sourceHome;
+
+  /// No description provided for @sourceHomeSub.
+  ///
+  /// In th, this message translates to:
+  /// **'น้ำหนักและข้อมูลที่คุณบันทึกเอง'**
+  String get sourceHomeSub;
+
+  /// No description provided for @sourceRefer.
+  ///
+  /// In th, this message translates to:
+  /// **'ออกใบส่งตัว / ย้ายประวัติ'**
+  String get sourceRefer;
+
+  /// No description provided for @unlinkShort.
+  ///
+  /// In th, this message translates to:
+  /// **'แยกออก'**
+  String get unlinkShort;
+
+  /// No description provided for @unlinkTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'แยก “{place}” ออกจาก {name}?'**
+  String unlinkTitle(String place, String name);
+
+  /// No description provided for @unlinkPointSeparate.
+  ///
+  /// In th, this message translates to:
+  /// **'ประวัติจากที่นี่จะแสดงเป็นสัตว์อีกตัวแยกต่างหาก'**
+  String get unlinkPointSeparate;
+
+  /// No description provided for @unlinkPointKept.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่มีข้อมูลถูกลบ'**
+  String get unlinkPointKept;
+
+  /// No description provided for @unlinkPointRelink.
+  ///
+  /// In th, this message translates to:
+  /// **'เชื่อมกลับได้ทีหลังที่ “{action}”'**
+  String unlinkPointRelink(String action);
+
+  /// No description provided for @deleteHomeTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบ {name} ที่คุณเพิ่มเอง?'**
+  String deleteHomeTitle(String name);
+
+  /// No description provided for @deleteHomePointGone.
+  ///
+  /// In th, this message translates to:
+  /// **'น้ำหนักและข้อมูลที่คุณบันทึกเองจะถูกลบถาวร กู้คืนไม่ได้'**
+  String get deleteHomePointGone;
+
+  /// No description provided for @deleteHomePointKept.
+  ///
+  /// In th, this message translates to:
+  /// **'ประวัติจากคลินิกยังอยู่ครบ'**
+  String get deleteHomePointKept;
+
+  /// No description provided for @deleteForever.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบถาวร'**
+  String get deleteForever;
 
   /// No description provided for @moveHistory.
   ///

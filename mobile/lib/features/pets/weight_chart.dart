@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme.dart';
 import '../../core/format.dart';
 import '../../core/models.dart';
 
@@ -12,11 +13,11 @@ class WeightChart extends StatelessWidget {
   final List<Weight> weights;
 
   static const _palette = [
-    Color(0xFF0D9488),
-    Color(0xFF6366F1),
-    Color(0xFFF59E0B),
-    Color(0xFFEC4899),
-    Color(0xFF64748B),
+    AppColors.sage,
+    AppColors.peachInk,
+    AppColors.lavenderInk,
+    kSky ? AppColors.mintInk : AppColors.skyInk,
+    AppColors.butterInk,
   ];
 
   @override
@@ -144,11 +145,12 @@ class _ChartPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = line
+        ..color = AppColors.sageDeco
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
     for (final w in points) {
+      canvas.drawCircle(at(w), 5.5, Paint()..color = Colors.white);
       canvas.drawCircle(at(w), 4, Paint()..color = colorOf(w.place));
     }
   }

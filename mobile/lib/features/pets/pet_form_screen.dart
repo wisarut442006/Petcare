@@ -139,7 +139,7 @@ class _PetFormScreenState extends ConsumerState<PetFormScreen> {
               children: [
                 for (final s in speciesKeys)
                   ChoiceChip(
-                    label: Text('${speciesEmoji(s)} ${f.species(s)}'),
+                    label: Text(f.species(s)),
                     selected: _species == s,
                     onSelected: (_) => setState(() => _species = s),
                   ),

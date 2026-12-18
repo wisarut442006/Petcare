@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/portal_api.dart';
+import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../l10n/app_localizations.dart';
 import 'external_form_screen.dart';
@@ -19,67 +20,177 @@ class AppointmentTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final f = Fmt(context);
     final t = f.t;
-    final theme = Theme.of(context);
     final at = a.at;
-    final subtitle = [
-      if (showPet && a.petName.isNotEmpty)
-        '${speciesEmoji(a.species)} ${a.petName}',
-      f.apptType(a.type),
+    final (tint, ink) = (AppColors.sageTint, AppColors.sageDark);
+    final line1 = [
+      if (showPet && a.petName.isNotEmpty) a.petName,
+      if (a.hasTime) f.time(at),
       if (a.doctorName != null) a.doctorName!,
     ].join(' · ');
 
-    return ListTile(
+    return AppCard(
       onTap: () => showAppointmentActions(context, ref, a),
-      leading: Container(
-        width: 52,
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.primaryContainer,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              at == null ? '-' : '${at.day}',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            Text(
-              at == null ? '' : f.date(at).split(' ')[1],
-              style: theme.textTheme.labelSmall,
-            ),
-          ],
-        ),
-      ),
-      title: Text(
-        '${a.hasTime ? f.time(at) : ''}${a.hasTime ? ' · ' : ''}${a.clinicName}',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: [
-              Tag(
-                f.apptStatus(a.status),
-                color: statusColor(context, a.status),
-              ),
-              if (a.external)
-                Tag(t.outsideClinic, color: theme.colorScheme.outline),
-              if (a.awaitingOutcome)
-                Tag(t.outcomeAsk, color: Colors.orange.shade800),
-            ],
+          Container(
+            width: 56,
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              color: a.isUpcoming ? tint : AppColors.grey,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  at == null ? '-' : '${at.day}',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                    color: a.isUpcoming ? ink : AppColors.muted,
+                  ),
+                ),
+                Text(
+                  at == null ? '' : f.monthShort(at),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: a.isUpcoming ? ink : AppColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        f.apptType(a.type),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    StatusTag(f.apptStatus(a.status), a.status),
+                  ],
+                ),
+                if (line1.isNotEmpty)
+                  Text(
+                    line1,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                Text(
+                  a.clinicName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+                if (a.external || a.awaitingOutcome) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      if (a.external)
+                        Tag(
+                          t.outsideClinic,
+                          color: AppColors.muted,
+                          bg: AppColors.grey,
+                        ),
+                      if (a.awaitingOutcome)
+                        Tag(
+                          t.outcomeAsk,
+                          color: AppColors.butterInk,
+                          bg: AppColors.butter,
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),
-      isThreeLine: true,
+    );
+  }
+}
+
+/// A coming appointment on the home screen: what, when, and how long until.
+class UpcomingCard extends ConsumerWidget {
+  const UpcomingCard(this.a, {super.key});
+  final Appointment a;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final f = Fmt(context);
+    final left = f.countdown(a.at);
+    final (bg, fg) = (AppColors.sageTint, AppColors.sageDark);
+    final title = [
+      f.apptType(a.type),
+      if (a.petName.isNotEmpty) a.petName,
+    ].join(' · ');
+    final when = [
+      f.dayDate(a.at),
+      if (a.hasTime) f.time(a.at),
+      a.clinicName,
+    ].join(' · ');
+
+    return AppCard(
+      onTap: () => showAppointmentActions(context, ref, a),
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          IconBadge(
+            a.type == 'vaccine'
+                ? Icons.vaccines_outlined
+                : Icons.event_available_rounded,
+            bg: bg,
+            fg: fg,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  when,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+                if (a.status != 'confirmed' && a.status != 'scheduled') ...[
+                  const SizedBox(height: 4),
+                  StatusTag(f.apptStatus(a.status), a.status),
+                ],
+              ],
+            ),
+          ),
+          if (left != null) ...[
+            const SizedBox(width: 8),
+            Tag(left, color: AppColors.butterInk, bg: AppColors.butter),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -139,10 +250,7 @@ class _AppointmentSheet extends StatelessWidget {
             const SizedBox(height: 4),
             Align(
               alignment: Alignment.centerLeft,
-              child: Tag(
-                f.apptStatus(a.status),
-                color: statusColor(context, a.status),
-              ),
+              child: StatusTag(f.apptStatus(a.status), a.status),
             ),
             const SizedBox(height: 12),
             row(

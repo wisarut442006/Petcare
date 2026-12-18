@@ -268,6 +268,40 @@ class AppLocalizationsTh extends AppLocalizations {
   String get homeMyPets => 'สัตว์เลี้ยงของฉัน';
 
   @override
+  String get seeHistory => 'ดูประวัติทั้งหมด';
+
+  @override
+  String inDays(int n) {
+    return 'อีก $n วัน';
+  }
+
+  @override
+  String get dueToday => 'วันนี้';
+
+  @override
+  String get dueTomorrow => 'พรุ่งนี้';
+
+  @override
+  String ageYM(int y, int m) {
+    return '$y ปี $m เดือน';
+  }
+
+  @override
+  String ageY(int y) {
+    return '$y ปี';
+  }
+
+  @override
+  String ageM(int m) {
+    return '$m เดือน';
+  }
+
+  @override
+  String clinicsCount(int n) {
+    return '$n คลินิก';
+  }
+
+  @override
   String get homeNoClinic =>
       'บัญชียังไม่ได้ผูกกับคลินิก — แจ้งอีเมลหรือเบอร์โทรที่ใช้สมัครกับเคาน์เตอร์คลินิก ระหว่างนี้เพิ่มสัตว์เลี้ยงและบันทึกนัดของคลินิกอื่นเองได้';
 
@@ -288,9 +322,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get quickBook => 'จองนัด';
-
-  @override
-  String get quickScan => 'สแกนใบนัด';
 
   @override
   String get quickAddPet => 'เพิ่มสัตว์เลี้ยง';
@@ -519,6 +550,81 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get linkNoOthers => 'ไม่มีสัตว์ชนิดเดียวกันตัวอื่น';
+
+  @override
+  String sourcesCount(int n) {
+    return '$n แหล่งข้อมูล';
+  }
+
+  @override
+  String sourcesMenu(int n) {
+    return 'แหล่งข้อมูล ($n)…';
+  }
+
+  @override
+  String get sourcesMenuSub => 'ใบส่งตัว · แยกออก · ลบ';
+
+  @override
+  String sourcesTitle(String name) {
+    return 'แหล่งข้อมูลของ $name';
+  }
+
+  @override
+  String sourcesSub(int n) {
+    return 'ประวัติจาก $n ที่ แสดงรวมกันในหน้านี้';
+  }
+
+  @override
+  String sourceVisits(int n, String date) {
+    return '$n ครั้ง · ล่าสุด $date';
+  }
+
+  @override
+  String get sourceNoVisits => 'ยังไม่มีประวัติการรักษา';
+
+  @override
+  String get sourceHome => 'ที่บ้าน · เพิ่มเอง';
+
+  @override
+  String get sourceHomeSub => 'น้ำหนักและข้อมูลที่คุณบันทึกเอง';
+
+  @override
+  String get sourceRefer => 'ออกใบส่งตัว / ย้ายประวัติ';
+
+  @override
+  String get unlinkShort => 'แยกออก';
+
+  @override
+  String unlinkTitle(String place, String name) {
+    return 'แยก “$place” ออกจาก $name?';
+  }
+
+  @override
+  String get unlinkPointSeparate =>
+      'ประวัติจากที่นี่จะแสดงเป็นสัตว์อีกตัวแยกต่างหาก';
+
+  @override
+  String get unlinkPointKept => 'ไม่มีข้อมูลถูกลบ';
+
+  @override
+  String unlinkPointRelink(String action) {
+    return 'เชื่อมกลับได้ทีหลังที่ “$action”';
+  }
+
+  @override
+  String deleteHomeTitle(String name) {
+    return 'ลบ $name ที่คุณเพิ่มเอง?';
+  }
+
+  @override
+  String get deleteHomePointGone =>
+      'น้ำหนักและข้อมูลที่คุณบันทึกเองจะถูกลบถาวร กู้คืนไม่ได้';
+
+  @override
+  String get deleteHomePointKept => 'ประวัติจากคลินิกยังอยู่ครบ';
+
+  @override
+  String get deleteForever => 'ลบถาวร';
 
   @override
   String get moveHistory => 'ย้ายประวัติไปคลินิกอื่น';

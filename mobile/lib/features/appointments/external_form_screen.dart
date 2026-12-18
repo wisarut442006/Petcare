@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/portal_api.dart';
+import '../../core/theme.dart';
 import '../../core/widgets.dart';
 
 /// What the outside-appointment form starts from.
@@ -160,10 +161,10 @@ class _ExternalFormScreenState extends ConsumerState<ExternalFormScreen> {
       labelText: optional ? '$label (${t.optional})' : label,
       border: const OutlineInputBorder(),
       helperText: unsure ? t.scanUncertain : null,
-      helperStyle: unsure ? TextStyle(color: Colors.orange.shade800) : null,
+      helperStyle: unsure ? TextStyle(color: AppColors.butterInk) : null,
       enabledBorder: unsure
           ? OutlineInputBorder(
-              borderSide: BorderSide(color: Colors.orange.shade700, width: 2),
+              borderSide: BorderSide(color: AppColors.butterInk, width: 2),
             )
           : null,
     );
@@ -269,7 +270,7 @@ class _ExternalFormScreenState extends ConsumerState<ExternalFormScreen> {
                   for (final g in pets.groups)
                     DropdownMenuItem<String?>(
                       value: g.key,
-                      child: Text('${speciesEmoji(g.species)} ${g.name}'),
+                      child: Text(g.name),
                     ),
                 ],
                 onChanged: (key) => setState(() {
@@ -297,7 +298,7 @@ class _ExternalFormScreenState extends ConsumerState<ExternalFormScreen> {
                 for (final s in speciesKeys)
                   DropdownMenuItem<String?>(
                     value: s,
-                    child: Text('${speciesEmoji(s)} ${f.species(s)}'),
+                    child: Text(f.species(s)),
                   ),
               ],
               onChanged: (v) => setState(() => _species = v),
@@ -311,7 +312,7 @@ class _ExternalFormScreenState extends ConsumerState<ExternalFormScreen> {
                         _uncertain.contains('appointment_date') || _dateMissing
                         ? OutlinedButton.styleFrom(
                             side: BorderSide(
-                              color: Colors.orange.shade700,
+                              color: AppColors.butterInk,
                               width: 2,
                             ),
                           )
@@ -335,7 +336,7 @@ class _ExternalFormScreenState extends ConsumerState<ExternalFormScreen> {
                     style: _uncertain.contains('appointment_time')
                         ? OutlinedButton.styleFrom(
                             side: BorderSide(
-                              color: Colors.orange.shade700,
+                              color: AppColors.butterInk,
                               width: 2,
                             ),
                           )

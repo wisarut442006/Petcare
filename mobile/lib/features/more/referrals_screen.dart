@@ -8,6 +8,8 @@ import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/portal_api.dart';
 import '../../core/widgets.dart';
+import '../../core/theme.dart';
+import '../pets/pet_avatar.dart';
 
 /// Referrals the owner issued and ones clinics issued for them.
 class ReferralsScreen extends ConsumerWidget {
@@ -29,45 +31,66 @@ class ReferralsScreen extends ConsumerWidget {
                 provider: referralsProvider,
                 children: [
                   for (final r in items)
-                    ListTile(
+                    AppCard(
                       onTap: () => context.push('/referral', extra: r),
-                      leading: Text(
-                        speciesEmoji(r.species),
-                        style: const TextStyle(fontSize: 28),
-                      ),
-                      title: Text('${r.petName} · ${r.code}'),
-                      subtitle: Column(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            [
-                              if (r.sourceClinic != null)
-                                t.referralFrom(r.sourceClinic!),
-                              if (r.claimedClinic != null)
-                                t.referralTo(r.claimedClinic!),
-                            ].join(' → '),
-                          ),
-                          const SizedBox(height: 4),
-                          Wrap(
-                            spacing: 6,
-                            children: [
-                              Tag(
-                                f.referralStatus(
-                                  r.status,
-                                  claimed: r.claimedClinic != null,
+                          PetAvatar(r.petName, radius: 24),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${r.petName} · ${r.code}',
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
-                                color: statusColor(context, r.status),
-                              ),
-                              Tag(
-                                r.issuedVia == 'owner' ? t.byOwner : t.byClinic,
-                                color: Theme.of(context).colorScheme.outline,
-                              ),
-                            ],
+                                Text(
+                                  [
+                                    if (r.sourceClinic != null)
+                                      t.referralFrom(r.sourceClinic!),
+                                    if (r.claimedClinic != null)
+                                      t.referralTo(r.claimedClinic!),
+                                  ].join(' → '),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  children: [
+                                    StatusTag(
+                                      f.referralStatus(
+                                        r.status,
+                                        claimed: r.claimedClinic != null,
+                                      ),
+                                      r.status,
+                                    ),
+                                    Tag(
+                                      r.issuedVia == 'owner'
+                                          ? t.byOwner
+                                          : t.byClinic,
+                                      color: AppColors.muted,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.qr_code_rounded,
+                            color: AppColors.muted,
                           ),
                         ],
                       ),
-                      isThreeLine: true,
-                      trailing: const Icon(Icons.qr_code),
                     ),
                 ],
               ),
@@ -96,9 +119,9 @@ class ReferralQrScreen extends StatelessWidget {
             Text(t.referralFrom(r.sourceClinic!), textAlign: TextAlign.center),
           const SizedBox(height: 8),
           Center(
-            child: Tag(
+            child: StatusTag(
               f.referralStatus(r.status, claimed: r.claimedClinic != null),
-              color: statusColor(context, r.status),
+              r.status,
             ),
           ),
           const SizedBox(height: 16),

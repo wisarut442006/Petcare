@@ -268,6 +268,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeMyPets => 'My pets';
 
   @override
+  String get seeHistory => 'See full history';
+
+  @override
+  String inDays(int n) {
+    return 'in $n days';
+  }
+
+  @override
+  String get dueToday => 'Today';
+
+  @override
+  String get dueTomorrow => 'Tomorrow';
+
+  @override
+  String ageYM(int y, int m) {
+    return '$y y $m mo';
+  }
+
+  @override
+  String ageY(int y) {
+    return '$y years';
+  }
+
+  @override
+  String ageM(int m) {
+    return '$m months';
+  }
+
+  @override
+  String clinicsCount(int n) {
+    return '$n clinics';
+  }
+
+  @override
   String get homeNoClinic =>
       'Your account is not linked to a clinic yet — give the clinic counter the e-mail or phone you signed up with. Meanwhile you can add pets and outside appointments yourself.';
 
@@ -288,9 +322,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickBook => 'Book';
-
-  @override
-  String get quickScan => 'Scan slip';
 
   @override
   String get quickAddPet => 'Add pet';
@@ -519,6 +550,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkNoOthers => 'No other animal of the same species';
+
+  @override
+  String sourcesCount(int n) {
+    return '$n sources';
+  }
+
+  @override
+  String sourcesMenu(int n) {
+    return 'Sources ($n)…';
+  }
+
+  @override
+  String get sourcesMenuSub => 'Referral · unlink · delete';
+
+  @override
+  String sourcesTitle(String name) {
+    return 'Where $name\'s records come from';
+  }
+
+  @override
+  String sourcesSub(int n) {
+    return 'Records from $n places, shown together here';
+  }
+
+  @override
+  String sourceVisits(int n, String date) {
+    return '$n visits · last $date';
+  }
+
+  @override
+  String get sourceNoVisits => 'No visits yet';
+
+  @override
+  String get sourceHome => 'At home · added by you';
+
+  @override
+  String get sourceHomeSub => 'Weights and details you recorded';
+
+  @override
+  String get sourceRefer => 'Issue referral / move history';
+
+  @override
+  String get unlinkShort => 'Unlink';
+
+  @override
+  String unlinkTitle(String place, String name) {
+    return 'Unlink “$place” from $name?';
+  }
+
+  @override
+  String get unlinkPointSeparate =>
+      'Records from here will show as a separate animal';
+
+  @override
+  String get unlinkPointKept => 'Nothing is deleted';
+
+  @override
+  String unlinkPointRelink(String action) {
+    return 'You can link them again later with “$action”';
+  }
+
+  @override
+  String deleteHomeTitle(String name) {
+    return 'Delete $name that you added?';
+  }
+
+  @override
+  String get deleteHomePointGone =>
+      'Weights and details you recorded are deleted for good and cannot be restored';
+
+  @override
+  String get deleteHomePointKept => 'Clinic records are not affected';
+
+  @override
+  String get deleteForever => 'Delete for good';
 
   @override
   String get moveHistory => 'Move history to another clinic';

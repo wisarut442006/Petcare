@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/portal_api.dart';
 import '../../core/widgets.dart';
 import '../auth/auth_widgets.dart';
+import '../pets/pet_avatar.dart';
 
 /// Account, notification settings, referrals, privacy, sign-out.
 class MoreScreen extends ConsumerWidget {
@@ -31,69 +32,84 @@ class MoreScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(t.navMore)),
+      appBar: AppBar(
+        toolbarHeight: 68,
+        title: Text(
+          t.navMore,
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          ListTile(
-            leading: CircleAvatar(
-              child: Text(
-                me.fullName.isEmpty ? '?' : me.fullName.characters.first,
+          TileGroup(
+            children: [
+              ListTile(
+                contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                leading: PetAvatar(me.fullName, radius: 24),
+                title: Text(me.fullName),
+                subtitle: Text(
+                  [me.email, if (me.phone != null) me.phone!].join(' · '),
+                ),
+                trailing: IconButton(
+                  icon: const Icon(Icons.edit_outlined),
+                  tooltip: t.editProfile,
+                  onPressed: () => _editProfile(context, ref),
+                ),
               ),
-            ),
-            title: Text(me.fullName),
-            subtitle: Text(
-              [me.email, if (me.phone != null) me.phone!].join(' · '),
-            ),
-            trailing: IconButton(
-              icon: const Icon(Icons.edit_outlined),
-              tooltip: t.editProfile,
-              onPressed: () => _editProfile(context, ref),
-            ),
+            ],
           ),
-          const Divider(),
-          ListTile(
-            leading: Badge(
-              isLabelVisible: unread > 0,
-              label: Text('$unread'),
-              child: const Icon(Icons.notifications_outlined),
-            ),
-            title: Text(t.notificationsTitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/notifications'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.qr_code_2),
-            title: Text(t.referralsTitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/referrals'),
+          const SizedBox(height: 8),
+          TileGroup(
+            children: [
+              ListTile(
+                leading: Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text('$unread'),
+                  child: const Icon(Icons.notifications_outlined),
+                ),
+                title: Text(t.notificationsTitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/notifications'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.qr_code_2),
+                title: Text(t.referralsTitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/referrals'),
+              ),
+            ],
           ),
 
           SectionHeader(t.linkedClinicsTitle),
-          if (me.clinics.isEmpty)
-            ListTile(
-              leading: const Icon(Icons.link_off),
-              title: Text(t.noLinkedClinics),
-              subtitle: Text(t.homeNoClinic),
-            )
-          else
-            for (final c in me.clinics)
-              ListTile(
-                leading: const Icon(Icons.local_hospital_outlined),
-                title: Text(c.name),
-                subtitle: Text(
-                  [
-                    if (c.province != null) c.province!,
-                    if (c.hn != null) t.hnAt(c.hn!),
-                  ].join(' · '),
-                ),
-              ),
+          TileGroup(
+            children: [
+              if (me.clinics.isEmpty)
+                ListTile(
+                  leading: const Icon(Icons.link_off),
+                  title: Text(t.noLinkedClinics),
+                  subtitle: Text(t.homeNoClinic),
+                )
+              else
+                for (final c in me.clinics)
+                  ListTile(
+                    leading: const Icon(Icons.local_hospital_outlined),
+                    title: Text(c.name),
+                    subtitle: Text(
+                      [
+                        if (c.province != null) c.province!,
+                        if (c.hn != null) t.hnAt(c.hn!),
+                      ].join(' · '),
+                    ),
+                  ),
+            ],
+          ),
 
           SectionHeader(t.notifySection),
           AsyncView(
             value: settings,
             onRetry: () => ref.invalidate(settingsProvider),
-            data: (s) => Column(
+            data: (s) => TileGroup(
               children: [
                 SwitchListTile(
                   title: Text(t.prefAppointmentUpdates),
@@ -106,19 +122,30 @@ class MoreScreen extends ConsumerWidget {
                   onChanged: (v) => setPref('appointment_reminder', v),
                 ),
                 if (s.prefs.flag('appointment_reminder'))
-                  ListTile(
-                    title: Text(t.prefReminderHours),
-                    trailing: SegmentedButton<int>(
-                      segments: [
-                        ButtonSegment(value: 3, label: Text(t.hoursBefore(3))),
-                        ButtonSegment(
-                          value: 24,
-                          label: Text(t.hoursBefore(24)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(t.prefReminderHours),
+                        const SizedBox(height: 10),
+                        SegmentedButton<int>(
+                          showSelectedIcon: false,
+                          segments: [
+                            ButtonSegment(
+                              value: 3,
+                              label: Text(t.hoursBefore(3)),
+                            ),
+                            ButtonSegment(
+                              value: 24,
+                              label: Text(t.hoursBefore(24)),
+                            ),
+                          ],
+                          selected: {s.prefs.reminderHours},
+                          onSelectionChanged: (v) =>
+                              setPref('reminder_hours', v.first),
                         ),
                       ],
-                      selected: {s.prefs.reminderHours},
-                      onSelectionChanged: (v) =>
-                          setPref('reminder_hours', v.first),
                     ),
                   ),
                 SwitchListTile(
@@ -136,50 +163,58 @@ class MoreScreen extends ConsumerWidget {
           ),
 
           SectionHeader(t.privacySection),
-          SwitchListTile(
-            title: Text(t.aiScanSetting),
-            subtitle: Text(t.aiScanSettingSub),
-            value: me.aiScanConsent,
-            onChanged: (v) => runAction(
-              context,
-              () => ref.read(authProvider.notifier).setAiScanConsent(v),
-              done: t.saved,
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.privacy_tip_outlined),
-            title: Text(t.privacyNotice),
-            trailing: const Icon(Icons.open_in_new, size: 18),
-            onTap: openPrivacyNotice,
+          TileGroup(
+            children: [
+              SwitchListTile(
+                title: Text(t.aiScanSetting),
+                subtitle: Text(t.aiScanSettingSub),
+                value: me.aiScanConsent,
+                onChanged: (v) => runAction(
+                  context,
+                  () => ref.read(authProvider.notifier).setAiScanConsent(v),
+                  done: t.saved,
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: Text(t.privacyNotice),
+                trailing: const Icon(Icons.open_in_new, size: 18),
+                onTap: openPrivacyNotice,
+              ),
+            ],
           ),
 
           SectionHeader(t.aboutSection),
-          ListTile(
-            leading: const Icon(Icons.settings_outlined),
-            title: Text(t.settingsTitle),
-            subtitle: Text(t.settingsLanguage),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/settings'),
-          ),
-          ListTile(
-            leading: Icon(
-              Icons.logout,
-              color: Theme.of(context).colorScheme.error,
-            ),
-            title: Text(
-              t.logout,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-            onTap: () async {
-              if (await confirm(
-                context,
-                t.logoutConfirm,
-                ok: t.logout,
-                danger: true,
-              )) {
-                await ref.read(authProvider.notifier).logout();
-              }
-            },
+          TileGroup(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.settings_outlined),
+                title: Text(t.settingsTitle),
+                subtitle: Text(t.settingsLanguage),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/settings'),
+              ),
+              ListTile(
+                leading: Icon(
+                  Icons.logout,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                title: Text(
+                  t.logout,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                onTap: () async {
+                  if (await confirm(
+                    context,
+                    t.logoutConfirm,
+                    ok: t.logout,
+                    danger: true,
+                  )) {
+                    await ref.read(authProvider.notifier).logout();
+                  }
+                },
+              ),
+            ],
           ),
         ],
       ),

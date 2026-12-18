@@ -36,6 +36,32 @@ class Fmt {
     return '${DateFormat('EEE', _lang).format(d)} ${date(d)}';
   }
 
+  /// Short month name: "ธ.ค." / "Dec".
+  String monthShort(DateTime d) => DateFormat('MMM', _lang).format(d);
+
+  /// "3 ปี 2 เดือน" from a birth date; null when unknown or in the future.
+  String? age(DateTime? birth) {
+    if (birth == null) return null;
+    final n = today();
+    var months = (n.year - birth.year) * 12 + n.month - birth.month;
+    if (n.day < birth.day) months--;
+    if (months < 0) return null;
+    final y = months ~/ 12, m = months % 12;
+    if (y == 0) return t.ageM(m);
+    if (m == 0) return t.ageY(y);
+    return t.ageYM(y, m);
+  }
+
+  /// "วันนี้" / "พรุ่งนี้" / "อีก 4 วัน" until [d]; null when it has passed.
+  String? countdown(DateTime? d) {
+    if (d == null) return null;
+    final days = DateTime(d.year, d.month, d.day).difference(today()).inDays;
+    if (days < 0) return null;
+    if (days == 0) return t.dueToday;
+    if (days == 1) return t.dueTomorrow;
+    return t.inDays(days);
+  }
+
   String kg(double v) => '${NumberFormat('0.##', _lang).format(v)} ${t.unitKg}';
 
   String species(String? s) => switch (s) {
@@ -85,14 +111,6 @@ class Fmt {
 const speciesKeys = ['dog', 'cat', 'rabbit', 'bird', 'other'];
 const sexKeys = ['male', 'female', 'unknown'];
 const apptTypeKeys = ['checkup', 'vaccine', 'followup', 'surgery', 'grooming'];
-
-String speciesEmoji(String? s) => switch (s) {
-  'dog' => '🐶',
-  'cat' => '🐱',
-  'rabbit' => '🐰',
-  'bird' => '🐦',
-  _ => '🐾',
-};
 
 DateTime today() {
   final n = DateTime.now();

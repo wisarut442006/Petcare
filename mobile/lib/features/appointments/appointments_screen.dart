@@ -20,12 +20,25 @@ class AppointmentsScreen extends ConsumerWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(t.navAppointments),
-          bottom: TabBar(
-            tabs: [
-              Tab(text: t.upcoming),
-              Tab(text: t.past),
-            ],
+          toolbarHeight: 68,
+          title: Text(
+            t.navAppointments,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(52),
+            child: Container(
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: [
+                  Tab(height: 40, text: t.upcoming),
+                  Tab(height: 40, text: t.past),
+                ],
+              ),
+            ),
           ),
         ),
         floatingActionButton: FloatingActionButton.extended(

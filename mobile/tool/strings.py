@@ -99,12 +99,19 @@ S = {
     "homeUpcoming": ("นัดหมายที่จะถึง", "Upcoming appointments"),
     "homeNoUpcoming": ("ไม่มีนัดหมายที่จะถึง", "No upcoming appointments"),
     "homeMyPets": ("สัตว์เลี้ยงของฉัน", "My pets"),
+    "seeHistory": ("ดูประวัติทั้งหมด", "See full history"),
+    "inDays": ("อีก {n} วัน", "in {n} days"),
+    "dueToday": ("วันนี้", "Today"),
+    "dueTomorrow": ("พรุ่งนี้", "Tomorrow"),
+    "ageYM": ("{y} ปี {m} เดือน", "{y} y {m} mo"),
+    "ageY": ("{y} ปี", "{y} years"),
+    "ageM": ("{m} เดือน", "{m} months"),
+    "clinicsCount": ("{n} คลินิก", "{n} clinics"),
     "homeNoClinic": ("บัญชียังไม่ได้ผูกกับคลินิก — แจ้งอีเมลหรือเบอร์โทรที่ใช้สมัครกับเคาน์เตอร์คลินิก ระหว่างนี้เพิ่มสัตว์เลี้ยงและบันทึกนัดของคลินิกอื่นเองได้", "Your account is not linked to a clinic yet — give the clinic counter the e-mail or phone you signed up with. Meanwhile you can add pets and outside appointments yourself."),
     "homeLinkedClinics": ("คลินิกที่เชื่อมต่อ: {names}", "Linked clinics: {names}"),
     "homeOutcomePending": ("มีนัดคลินิกอื่น {count} รายการ รอบอกว่าไปตามนัดหรือไม่", "{count} outside appointment(s) waiting for you to say whether you went"),
     "homeSuggestions": ("พบ {count} รายการที่อาจเป็นสัตว์ตัวเดียวกัน แตะเพื่อตรวจสอบ", "{count} record(s) may be the same animal — tap to check"),
     "quickBook": ("จองนัด", "Book"),
-    "quickScan": ("สแกนใบนัด", "Scan slip"),
     "quickAddPet": ("เพิ่มสัตว์เลี้ยง", "Add pet"),
 
     # species, sex
@@ -182,6 +189,25 @@ S = {
     "linkSameAs": ("เป็นตัวเดียวกับ…", "Same animal as…"),
     "linkPickTitle": ("เลือกสัตว์ที่เป็นตัวเดียวกัน", "Choose the same animal"),
     "linkNoOthers": ("ไม่มีสัตว์ชนิดเดียวกันตัวอื่น", "No other animal of the same species"),
+    "sourcesCount": ("{n} แหล่งข้อมูล", "{n} sources"),
+    "sourcesMenu": ("แหล่งข้อมูล ({n})…", "Sources ({n})…"),
+    "sourcesMenuSub": ("ใบส่งตัว · แยกออก · ลบ", "Referral · unlink · delete"),
+    "sourcesTitle": ("แหล่งข้อมูลของ {name}", "Where {name}'s records come from"),
+    "sourcesSub": ("ประวัติจาก {n} ที่ แสดงรวมกันในหน้านี้", "Records from {n} places, shown together here"),
+    "sourceVisits": ("{n} ครั้ง · ล่าสุด {date}", "{n} visits · last {date}"),
+    "sourceNoVisits": ("ยังไม่มีประวัติการรักษา", "No visits yet"),
+    "sourceHome": ("ที่บ้าน · เพิ่มเอง", "At home · added by you"),
+    "sourceHomeSub": ("น้ำหนักและข้อมูลที่คุณบันทึกเอง", "Weights and details you recorded"),
+    "sourceRefer": ("ออกใบส่งตัว / ย้ายประวัติ", "Issue referral / move history"),
+    "unlinkShort": ("แยกออก", "Unlink"),
+    "unlinkTitle": ("แยก “{place}” ออกจาก {name}?", "Unlink “{place}” from {name}?"),
+    "unlinkPointSeparate": ("ประวัติจากที่นี่จะแสดงเป็นสัตว์อีกตัวแยกต่างหาก", "Records from here will show as a separate animal"),
+    "unlinkPointKept": ("ไม่มีข้อมูลถูกลบ", "Nothing is deleted"),
+    "unlinkPointRelink": ("เชื่อมกลับได้ทีหลังที่ “{action}”", "You can link them again later with “{action}”"),
+    "deleteHomeTitle": ("ลบ {name} ที่คุณเพิ่มเอง?", "Delete {name} that you added?"),
+    "deleteHomePointGone": ("น้ำหนักและข้อมูลที่คุณบันทึกเองจะถูกลบถาวร กู้คืนไม่ได้", "Weights and details you recorded are deleted for good and cannot be restored"),
+    "deleteHomePointKept": ("ประวัติจากคลินิกยังอยู่ครบ", "Clinic records are not affected"),
+    "deleteForever": ("ลบถาวร", "Delete for good"),
     "moveHistory": ("ย้ายประวัติไปคลินิกอื่น", "Move history to another clinic"),
     "moveHistoryFrom": ("ออกใบส่งตัวจาก {clinic}", "Issue a referral from {clinic}"),
     "moveHistoryBody": ("ระบบจะออกรหัสและ QR ให้คุณนำไปแสดงที่คลินิกใหม่ เพื่อให้คลินิกใหม่ดึงประวัติการรักษาของ {pet} จาก {clinic} ได้ {clinic} จะได้รับแจ้ง", "You get a code and QR to show at the new clinic so it can import {pet}'s history from {clinic}. {clinic} is told."),
@@ -309,7 +335,7 @@ S = {
     "aboutSection": ("แอป", "App"),
 }
 
-PLACEHOLDER_TYPES = {"n": "int", "total": "int", "count": "int"}
+PLACEHOLDER_TYPES = {"n": "int", "total": "int", "count": "int", "y": "int", "m": "int"}
 
 
 def arb(lang_index: int, locale: str) -> dict:
