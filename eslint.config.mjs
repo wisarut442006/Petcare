@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Flutter owner app (Dart), not part of the web build:
+    "mobile/**",
   ]),
 ]);
 

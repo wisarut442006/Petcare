@@ -1,0 +1,478 @@
+{
+  "@@locale": "th",
+  "appTitle": "PetCare",
+  "retry": "ลองอีกครั้ง",
+  "cancel": "ยกเลิก",
+  "ok": "ตกลง",
+  "save": "บันทึก",
+  "delete": "ลบ",
+  "edit": "แก้ไข",
+  "close": "ปิด",
+  "seeAll": "ดูทั้งหมด",
+  "required": "กรุณากรอกช่องนี้",
+  "optional": "ไม่บังคับ",
+  "saved": "บันทึกแล้ว",
+  "deleted": "ลบแล้ว",
+  "unitKg": "กก.",
+  "errorNetwork": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง",
+  "errorServer": "เซิร์ฟเวอร์ขัดข้อง กรุณาลองใหม่ภายหลัง",
+  "errorUnknown": "เกิดข้อผิดพลาด กรุณาลองใหม่",
+  "settingsTitle": "ตั้งค่า",
+  "settingsLanguage": "ภาษา",
+  "languageThai": "ไทย",
+  "languageEnglish": "English",
+  "serverSection": "การเชื่อมต่อเซิร์ฟเวอร์",
+  "serverChecking": "กำลังตรวจสอบ…",
+  "serverOnline": "เชื่อมต่อได้",
+  "serverOffline": "เชื่อมต่อไม่ได้",
+  "loginTitle": "แอปสำหรับเจ้าของสัตว์เลี้ยง",
+  "email": "อีเมล",
+  "password": "รหัสผ่าน",
+  "newPassword": "รหัสผ่านใหม่",
+  "confirmPassword": "ยืนยันรหัสผ่าน",
+  "loginButton": "เข้าสู่ระบบ",
+  "forgotPassword": "ลืมรหัสผ่าน?",
+  "noAccount": "ยังไม่มีบัญชี?",
+  "registerLink": "สมัครสมาชิก",
+  "invalidEmail": "รูปแบบอีเมลไม่ถูกต้อง",
+  "invalidPhone": "รูปแบบเบอร์โทรศัพท์ไม่ถูกต้อง",
+  "passwordRule": "อย่างน้อย 8 ตัวอักษร มีทั้งตัวอักษรและตัวเลข",
+  "passwordMismatch": "รหัสผ่านไม่ตรงกัน",
+  "staffAccount": "บัญชีนี้เป็นบัญชีพนักงานคลินิก กรุณาใช้งานผ่านเว็บไซต์ แอปนี้สำหรับเจ้าของสัตว์เลี้ยง",
+  "sessionExpired": "เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง",
+  "logout": "ออกจากระบบ",
+  "logoutConfirm": "ออกจากระบบบนเครื่องนี้?",
+  "registerTitle": "สมัครสมาชิก",
+  "registerIntro": "สมัครด้วยอีเมลเดียวกับที่ให้ไว้กับคลินิก ระบบจะเชื่อมข้อมูลสัตว์เลี้ยงของคุณจากคลินิกให้อัตโนมัติ",
+  "stepEmail": "อีเมล",
+  "stepOtp": "ยืนยันรหัส",
+  "stepDetails": "ข้อมูลบัญชี",
+  "stepOf": "ขั้นที่ {n}/{total} · {name}",
+  "@stepOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sendOtp": "ส่งรหัส OTP",
+  "verifyOtp": "ยืนยันรหัส",
+  "otpLabel": "รหัส OTP 6 หลัก",
+  "otpInvalid": "กรอกรหัส 6 หลัก",
+  "otpSent": "ส่งรหัสไปที่ {email} แล้ว (อาจอยู่ในโฟลเดอร์สแปม)",
+  "@otpSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "devOtp": "เซิร์ฟเวอร์ทดสอบ (ไม่ได้ส่งอีเมล): รหัสคือ {code}",
+  "@devOtp": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "changeEmailOrResend": "เปลี่ยนอีเมล / ขอรหัสใหม่",
+  "emailVerified": "ยืนยันอีเมล {email} แล้ว",
+  "@emailVerified": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "fullName": "ชื่อ-นามสกุล",
+  "phone": "เบอร์โทรศัพท์",
+  "acceptPrivacyPrefix": "ฉันได้อ่านและยอมรับ",
+  "privacyNotice": "นโยบายความเป็นส่วนตัว",
+  "mustAcceptPrivacy": "กรุณาอ่านและยอมรับนโยบายความเป็นส่วนตัวก่อนสมัคร",
+  "registerButton": "สมัครและเข้าสู่ระบบ",
+  "forgotTitle": "ลืมรหัสผ่าน",
+  "forgotIntro": "กรอกอีเมลของบัญชี ระบบจะส่งรหัส OTP สำหรับตั้งรหัสผ่านใหม่",
+  "forgotOtpNote": "หากอีเมลนี้มีบัญชีอยู่ ระบบได้ส่งรหัสไปแล้ว",
+  "resetSignsOutOthers": "เครื่องอื่นที่เข้าสู่ระบบไว้จะถูกออกจากระบบ",
+  "saveNewPassword": "ตั้งรหัสผ่านใหม่",
+  "consentTitle": "นโยบายความเป็นส่วนตัว",
+  "consentBody": "นโยบายความเป็นส่วนตัวมีฉบับใหม่ กรุณาอ่านและกดยอมรับก่อนใช้งานต่อ นโยบายอธิบายว่าเราเก็บข้อมูลอะไร ใช้ทำอะไร และสิทธิ์ของคุณตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล",
+  "readPrivacyNotice": "อ่านนโยบายความเป็นส่วนตัว",
+  "acceptPrivacy": "ฉันได้อ่านและยอมรับ",
+  "consentDecline": "หากไม่ยอมรับ สามารถติดต่อขอลบบัญชีได้ตามช่องทางในนโยบาย",
+  "navHome": "หน้าแรก",
+  "navPets": "สัตว์เลี้ยง",
+  "navAppointments": "นัดหมาย",
+  "navMore": "เพิ่มเติม",
+  "homeGreeting": "สวัสดี {name}",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeUpcoming": "นัดหมายที่จะถึง",
+  "homeNoUpcoming": "ไม่มีนัดหมายที่จะถึง",
+  "homeMyPets": "สัตว์เลี้ยงของฉัน",
+  "homeNoClinic": "บัญชียังไม่ได้ผูกกับคลินิก — แจ้งอีเมลหรือเบอร์โทรที่ใช้สมัครกับเคาน์เตอร์คลินิก ระหว่างนี้เพิ่มสัตว์เลี้ยงและบันทึกนัดของคลินิกอื่นเองได้",
+  "homeLinkedClinics": "คลินิกที่เชื่อมต่อ: {names}",
+  "@homeLinkedClinics": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "homeOutcomePending": "มีนัดคลินิกอื่น {count} รายการ รอบอกว่าไปตามนัดหรือไม่",
+  "@homeOutcomePending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeSuggestions": "พบ {count} รายการที่อาจเป็นสัตว์ตัวเดียวกัน แตะเพื่อตรวจสอบ",
+  "@homeSuggestions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quickBook": "จองนัด",
+  "quickScan": "สแกนใบนัด",
+  "quickAddPet": "เพิ่มสัตว์เลี้ยง",
+  "speciesDog": "สุนัข",
+  "speciesCat": "แมว",
+  "speciesRabbit": "กระต่าย",
+  "speciesBird": "นก",
+  "speciesOther": "อื่น ๆ",
+  "sexMale": "ผู้",
+  "sexFemale": "เมีย",
+  "sexUnknown": "ไม่ระบุ",
+  "typeCheckup": "ตรวจทั่วไป",
+  "typeVaccine": "ฉีดวัคซีน",
+  "typeFollowup": "ติดตามอาการ",
+  "typeSurgery": "ผ่าตัด",
+  "typeGrooming": "อาบน้ำ-ตัดขน",
+  "statusPending": "รอคลินิกยืนยัน",
+  "statusConfirmed": "ยืนยันแล้ว",
+  "statusCheckedIn": "มาถึงแล้ว",
+  "statusCompleted": "เสร็จสิ้น",
+  "statusCancelled": "ยกเลิก",
+  "statusNoShow": "ไม่มาตามนัด",
+  "statusScheduled": "นัดไว้",
+  "statusDone": "ไปแล้ว",
+  "statusMissed": "ไม่ได้ไป",
+  "petsEmpty": "ยังไม่มีสัตว์เลี้ยง เพิ่มเองได้ หรือรอคลินิกเชื่อมข้อมูลให้",
+  "addPet": "เพิ่มสัตว์เลี้ยง",
+  "editPet": "แก้ไขข้อมูลสัตว์เลี้ยง",
+  "atHome": "ที่บ้าน",
+  "addedByMe": "เพิ่มเอง",
+  "petName": "ชื่อสัตว์เลี้ยง",
+  "species": "ชนิดสัตว์",
+  "breed": "สายพันธุ์",
+  "sex": "เพศ",
+  "neutered": "ทำหมันแล้ว",
+  "birthDate": "วันเกิด",
+  "color": "สี",
+  "note": "หมายเหตุ",
+  "deceased": "เสียชีวิตแล้ว",
+  "notSet": "ไม่ระบุ",
+  "deletePetConfirm": "ลบ {name}? ข้อมูลน้ำหนักที่บันทึกเองจะถูกลบด้วย ข้อมูลของคลินิกไม่ได้รับผลกระทบ",
+  "@deletePetConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homePetNote": "ข้อมูลที่คุณเพิ่มเองเก็บไว้ในบัญชีของคุณเท่านั้น คลินิกไม่เห็น",
+  "clinicPetNote": "ข้อมูลของคลินิก แก้ไขได้ที่คลินิก",
+  "recordsFrom": "ข้อมูลจาก",
+  "tabVisits": "การรักษา",
+  "tabVaccines": "วัคซีน",
+  "tabAppointments": "นัดหมาย",
+  "tabWeights": "น้ำหนัก",
+  "noVisits": "ยังไม่มีประวัติการรักษา",
+  "noVaccines": "ยังไม่มีประวัติวัคซีน",
+  "noAppointments": "ไม่มีนัดหมาย",
+  "noWeights": "ยังไม่มีข้อมูลน้ำหนัก",
+  "nextDue": "ครั้งถัดไป {date}",
+  "@nextDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "doseNo": "เข็มที่ {n}",
+  "@doseNo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "recordedByMe": "บันทึกเอง",
+  "addWeight": "บันทึกน้ำหนัก",
+  "weightKg": "น้ำหนัก (กก.)",
+  "measuredOn": "วันที่ชั่ง",
+  "invalidNumber": "กรอกตัวเลขที่ถูกต้อง",
+  "deleteWeightConfirm": "ลบน้ำหนักนี้?",
+  "weightAtClinicNote": "น้ำหนักที่บันทึกบนข้อมูลของคลินิกจะเก็บไว้กับคลินิกนั้น",
+  "weightRecord": "บันทึกไว้กับ",
+  "latestWeight": "ล่าสุด {kg}",
+  "@latestWeight": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestionTitle": "อาจเป็นสัตว์ตัวเดียวกัน",
+  "suggestionBody": "{a} และ {b} ชื่อและชนิดเดียวกัน เป็นตัวเดียวกันไหม? ถ้าใช่ แอปจะแสดงข้อมูลรวมกัน (ไม่มีการคัดลอกข้อมูลและคลินิกจะไม่รู้)",
+  "@suggestionBody": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestionYes": "ใช่ ตัวเดียวกัน",
+  "suggestionNo": "ไม่ใช่",
+  "linkedDone": "รวมข้อมูลแล้ว",
+  "unlink": "แยกออกจากกลุ่ม",
+  "unlinkConfirm": "แยก {place} ออก? ข้อมูลไม่หาย แค่ไม่แสดงรวมกัน",
+  "@unlinkConfirm": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "linkSameAs": "เป็นตัวเดียวกับ…",
+  "linkPickTitle": "เลือกสัตว์ที่เป็นตัวเดียวกัน",
+  "linkNoOthers": "ไม่มีสัตว์ชนิดเดียวกันตัวอื่น",
+  "moveHistory": "ย้ายประวัติไปคลินิกอื่น",
+  "moveHistoryFrom": "ออกใบส่งตัวจาก {clinic}",
+  "@moveHistoryFrom": {
+    "placeholders": {
+      "clinic": {
+        "type": "String"
+      }
+    }
+  },
+  "moveHistoryBody": "ระบบจะออกรหัสและ QR ให้คุณนำไปแสดงที่คลินิกใหม่ เพื่อให้คลินิกใหม่ดึงประวัติการรักษาของ {pet} จาก {clinic} ได้ {clinic} จะได้รับแจ้ง",
+  "@moveHistoryBody": {
+    "placeholders": {
+      "pet": {
+        "type": "String"
+      },
+      "clinic": {
+        "type": "String"
+      }
+    }
+  },
+  "moveHistoryIssue": "ออกใบส่งตัว",
+  "visitTitle": "รายละเอียดการรักษา",
+  "doctor": "แพทย์",
+  "chiefComplaint": "อาการที่มา",
+  "symptoms": "อาการ",
+  "examination": "การตรวจร่างกาย",
+  "diagnosis": "การวินิจฉัย",
+  "procedures": "หัตถการ",
+  "plan": "แผนการรักษา",
+  "advice": "คำแนะนำ",
+  "prescriptions": "ยาที่ได้รับ",
+  "vitals": "สัญญาณชีพ",
+  "temperature": "อุณหภูมิ {v} °C",
+  "@temperature": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "heartRate": "ชีพจร {v} /นาที",
+  "@heartRate": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "respRate": "การหายใจ {v} /นาที",
+  "@respRate": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "visitNotFound": "ไม่พบรายละเอียดการรักษานี้",
+  "upcoming": "ที่จะถึง",
+  "past": "ที่ผ่านมา",
+  "apptEmptyUpcoming": "ไม่มีนัดหมายที่จะถึง",
+  "apptEmptyPast": "ไม่มีนัดหมายที่ผ่านมา",
+  "newAppointment": "เพิ่มนัด",
+  "bookClinic": "จองนัดกับคลินิก",
+  "bookClinicSub": "ส่งคำขอ คลินิกจะยืนยันเวลา",
+  "addExternal": "บันทึกนัดของคลินิกอื่น",
+  "addExternalSub": "คลินิกที่ไม่ได้ใช้ระบบนี้ เก็บไว้ในบัญชีคุณเท่านั้น",
+  "scanSlip": "สแกนใบนัด",
+  "scanSlipSub": "ถ่ายรูปใบนัด ให้ AI กรอกให้",
+  "outsideClinic": "คลินิกนอกระบบ",
+  "cancelAppt": "ยกเลิกนัด",
+  "cancelApptConfirm": "ยกเลิกนัดนี้? คลินิกจะได้รับแจ้ง",
+  "cancelReason": "เหตุผล (ไม่บังคับ)",
+  "apptCancelled": "ยกเลิกนัดแล้ว",
+  "keepAppt": "ไม่ยกเลิก",
+  "outcomeAsk": "ไปตามนัดนี้หรือไม่?",
+  "outcomeYes": "ไปแล้ว",
+  "outcomeNo": "ไม่ได้ไป",
+  "outcomeVaccinesNote": "วัคซีนในนัดนี้จะถูกบันทึกเป็นประวัติวัคซีน (บันทึกเอง)",
+  "deleteApptConfirm": "ลบนัดนี้?",
+  "clinic": "คลินิก",
+  "pet": "สัตว์เลี้ยง",
+  "date": "วันที่",
+  "time": "เวลา",
+  "timeOptional": "เวลา (ไม่บังคับ)",
+  "apptType": "ประเภทนัด",
+  "reason": "อาการ / เหตุผล",
+  "anyDoctor": "ไม่ระบุแพทย์",
+  "bookSent": "ส่งคำขอนัดแล้ว รอคลินิกยืนยัน",
+  "bookNeedsClinic": "ต้องผูกบัญชีกับคลินิกก่อนจึงจะจองนัดได้ — แจ้งอีเมลหรือเบอร์โทรกับเคาน์เตอร์คลินิก",
+  "noPetsAtClinic": "ยังไม่มีสัตว์เลี้ยงที่คลินิกนี้",
+  "pickTime": "เลือกเวลา",
+  "pickDate": "เลือกวันที่",
+  "timeInPast": "เลือกเวลาในอนาคต",
+  "clinicName": "ชื่อคลินิก",
+  "clinicPhone": "เบอร์โทรคลินิก",
+  "clinicHn": "HN ที่คลินิก",
+  "vaccinesList": "วัคซีน (คั่นด้วยเครื่องหมายจุลภาค)",
+  "linkToPet": "เป็นนัดของ (ผูกกับสัตว์เลี้ยง)",
+  "noPetLink": "ไม่ผูก — พิมพ์ชื่อเอง",
+  "externalSaved": "บันทึกนัดแล้ว",
+  "externalNote": "นัดของคลินิกนอกระบบเก็บไว้ในบัญชีของคุณเท่านั้น ไม่มีคลินิกใดในระบบเห็น",
+  "editAppointment": "แก้ไขนัด",
+  "slipPhoto": "รูปใบนัด",
+  "scanTakePhoto": "ถ่ายรูป",
+  "scanPickGallery": "เลือกจากคลังรูป",
+  "scanUploading": "กำลังอัปโหลดรูป…",
+  "scanReading": "AI กำลังอ่านใบนัด อาจใช้เวลา 1–2 นาที",
+  "scanNotAvailable": "เซิร์ฟเวอร์ยังไม่ได้เปิดการสแกนด้วย AI — กรอกเองได้ รูปจะแนบไว้กับนัด",
+  "scanAttachOnly": "ไม่ส่งรูปให้ AI อ่าน — กรุณากรอกข้อมูลเอง รูปที่แนบจะเก็บไว้ดูภายหลัง",
+  "scanFailed": "อ่านใบนัดไม่สำเร็จ — กรอกเองได้ รูปแนบไว้แล้ว",
+  "scanNothing": "ไม่พบข้อมูลนัดในรูป — กรอกเองได้",
+  "scanPickOne": "พบ {count} นัดในรูป เลือกนัดที่จะบันทึก",
+  "@scanPickOne": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanFilled": "กรอกจากใบนัดแล้ว กรุณาตรวจสอบก่อนบันทึก",
+  "scanUncertain": "AI อ่านไม่ชัด กรุณาตรวจสอบ",
+  "aiConsentTitle": "ขอความยินยอมให้ AI อ่านรูปใบนัด",
+  "aiConsentBody": "• รูปใบนัดจะถูกส่งไปให้ {provider} อ่าน ซึ่งประมวลผลที่ต่างประเทศ (ส่วนใหญ่สหรัฐอเมริกา) และอาจเก็บไว้ตามนโยบายของผู้ให้บริการ\n• ในรูปอาจมีชื่อคุณ ชื่อสัตว์ HN และเบอร์คลินิก — ระบบลบข้อมูลแฝงในรูป (เช่น GPS) ก่อนส่ง\n• ไม่ยินยอมก็บันทึกนัดได้ตามปกติ (แนบรูปและกรอกเอง) · ถอนความยินยอมได้ที่แท็บเพิ่มเติม › ความเป็นส่วนตัว",
+  "@aiConsentBody": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConsentDecline": "ไม่ยินยอม — แนบรูปอย่างเดียว",
+  "aiConsentAccept": "ยินยอม แล้วเลือกรูป",
+  "aiProviderUnknown": "ผู้ให้บริการ AI",
+  "referralsTitle": "ใบส่งตัว / ย้ายประวัติ",
+  "referralsEmpty": "ยังไม่มีใบส่งตัว — ออกได้จากหน้าสัตว์เลี้ยง",
+  "referralFrom": "จาก {clinic}",
+  "@referralFrom": {
+    "placeholders": {
+      "clinic": {
+        "type": "String"
+      }
+    }
+  },
+  "referralTo": "รับโดย {clinic}",
+  "@referralTo": {
+    "placeholders": {
+      "clinic": {
+        "type": "String"
+      }
+    }
+  },
+  "referralExpires": "ใช้ได้ถึง {date}",
+  "@referralExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "referralShow": "ให้คลินิกใหม่สแกน QR นี้ หรือกรอกรหัสด้านล่าง",
+  "referralCode": "รหัสใบส่งตัว",
+  "referralCopied": "คัดลอกรหัสแล้ว",
+  "referralWaiting": "รอคลินิกใหม่รับ",
+  "referralClaimed": "คลินิกใหม่กำลังตรวจสอบ",
+  "referralAccepted": "ย้ายประวัติแล้ว",
+  "referralRejected": "ถูกปฏิเสธ",
+  "referralExpired": "หมดอายุ",
+  "referralRejectReason": "เหตุผล: {reason}",
+  "@referralRejectReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "byOwner": "ออกโดยฉัน",
+  "byClinic": "ออกโดยคลินิก",
+  "notificationsTitle": "การแจ้งเตือน",
+  "notificationsEmpty": "ยังไม่มีการแจ้งเตือน",
+  "markAllRead": "อ่านทั้งหมด",
+  "historyTitle": "ประวัติการรักษาทั้งหมด",
+  "profileSection": "บัญชี",
+  "editProfile": "แก้ไขชื่อ / เบอร์โทร",
+  "linkedClinicsTitle": "คลินิกที่เชื่อมต่อ",
+  "noLinkedClinics": "ยังไม่ได้ผูกกับคลินิก",
+  "hnAt": "HN {hn}",
+  "@hnAt": {
+    "placeholders": {
+      "hn": {
+        "type": "String"
+      }
+    }
+  },
+  "notifySection": "การแจ้งเตือน",
+  "prefAppointmentUpdates": "เมื่อคลินิกยืนยันหรือเปลี่ยนนัด",
+  "prefAppointmentReminder": "เตือนก่อนถึงนัด",
+  "prefReminderHours": "เตือนล่วงหน้า",
+  "hoursBefore": "{n} ชั่วโมงก่อน",
+  "@hoursBefore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "prefVaccineReminder": "เตือนเมื่อใกล้ถึงกำหนดวัคซีน",
+  "prefEmail": "ส่งทางอีเมลด้วย",
+  "privacySection": "ความเป็นส่วนตัว",
+  "aiScanSetting": "ให้ AI อ่านรูปใบนัด",
+  "aiScanSettingSub": "ส่งรูปไปยังผู้ให้บริการ AI ต่างประเทศเพื่อกรอกฟอร์ม",
+  "aboutSection": "แอป"
+}

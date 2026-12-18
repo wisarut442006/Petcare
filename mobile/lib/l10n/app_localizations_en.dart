@@ -1,0 +1,913 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'PetCare';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get seeAll => 'See all';
+
+  @override
+  String get required => 'Required';
+
+  @override
+  String get optional => 'optional';
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String get deleted => 'Deleted';
+
+  @override
+  String get unitKg => 'kg';
+
+  @override
+  String get errorNetwork =>
+      'Cannot reach the server. Check your connection and try again.';
+
+  @override
+  String get errorServer => 'Server error. Please try again later.';
+
+  @override
+  String get errorUnknown => 'Something went wrong. Please try again.';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get languageThai => 'ไทย';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get serverSection => 'Server connection';
+
+  @override
+  String get serverChecking => 'Checking…';
+
+  @override
+  String get serverOnline => 'Connected';
+
+  @override
+  String get serverOffline => 'Cannot connect';
+
+  @override
+  String get loginTitle => 'For pet owners';
+
+  @override
+  String get email => 'E-mail';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get confirmPassword => 'Confirm password';
+
+  @override
+  String get loginButton => 'Sign in';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get noAccount => 'No account yet?';
+
+  @override
+  String get registerLink => 'Sign up';
+
+  @override
+  String get invalidEmail => 'Invalid e-mail address';
+
+  @override
+  String get invalidPhone => 'Invalid phone number';
+
+  @override
+  String get passwordRule => 'At least 8 characters with letters and digits';
+
+  @override
+  String get passwordMismatch => 'Passwords do not match';
+
+  @override
+  String get staffAccount =>
+      'This is a clinic staff account. Please use the website; this app is for pet owners.';
+
+  @override
+  String get sessionExpired => 'Your session has ended. Please sign in again.';
+
+  @override
+  String get logout => 'Sign out';
+
+  @override
+  String get logoutConfirm => 'Sign out on this device?';
+
+  @override
+  String get registerTitle => 'Sign up';
+
+  @override
+  String get registerIntro =>
+      'Use the e-mail you gave your clinic: your pets\' records there are linked automatically.';
+
+  @override
+  String get stepEmail => 'E-mail';
+
+  @override
+  String get stepOtp => 'Verify code';
+
+  @override
+  String get stepDetails => 'Account details';
+
+  @override
+  String stepOf(int n, int total, String name) {
+    return 'Step $n of $total · $name';
+  }
+
+  @override
+  String get sendOtp => 'Send code';
+
+  @override
+  String get verifyOtp => 'Verify';
+
+  @override
+  String get otpLabel => '6-digit code';
+
+  @override
+  String get otpInvalid => 'Enter the 6-digit code';
+
+  @override
+  String otpSent(String email) {
+    return 'We sent a code to $email (check your spam folder too).';
+  }
+
+  @override
+  String devOtp(String code) {
+    return 'Test server (no e-mail sent): the code is $code';
+  }
+
+  @override
+  String get changeEmailOrResend => 'Change e-mail / send a new code';
+
+  @override
+  String emailVerified(String email) {
+    return '$email verified';
+  }
+
+  @override
+  String get fullName => 'Full name';
+
+  @override
+  String get phone => 'Phone';
+
+  @override
+  String get acceptPrivacyPrefix => 'I have read and accept the ';
+
+  @override
+  String get privacyNotice => 'privacy notice';
+
+  @override
+  String get mustAcceptPrivacy =>
+      'Please read and accept the privacy notice first.';
+
+  @override
+  String get registerButton => 'Create account';
+
+  @override
+  String get forgotTitle => 'Forgot password';
+
+  @override
+  String get forgotIntro =>
+      'Enter your account e-mail and we will send a code to set a new password.';
+
+  @override
+  String get forgotOtpNote =>
+      'If this e-mail has an account, a code is on its way.';
+
+  @override
+  String get resetSignsOutOthers => 'Other devices will be signed out.';
+
+  @override
+  String get saveNewPassword => 'Set new password';
+
+  @override
+  String get consentTitle => 'Privacy notice';
+
+  @override
+  String get consentBody =>
+      'Please read and accept the current privacy notice to continue. It explains what we keep, why, and your rights under Thailand\'s PDPA.';
+
+  @override
+  String get readPrivacyNotice => 'Read the privacy notice';
+
+  @override
+  String get acceptPrivacy => 'I have read and accept';
+
+  @override
+  String get consentDecline =>
+      'If you do not accept, you can ask for your account to be deleted (contact details in the notice).';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navPets => 'Pets';
+
+  @override
+  String get navAppointments => 'Appointments';
+
+  @override
+  String get navMore => 'More';
+
+  @override
+  String homeGreeting(String name) {
+    return 'Hello, $name';
+  }
+
+  @override
+  String get homeUpcoming => 'Upcoming appointments';
+
+  @override
+  String get homeNoUpcoming => 'No upcoming appointments';
+
+  @override
+  String get homeMyPets => 'My pets';
+
+  @override
+  String get homeNoClinic =>
+      'Your account is not linked to a clinic yet — give the clinic counter the e-mail or phone you signed up with. Meanwhile you can add pets and outside appointments yourself.';
+
+  @override
+  String homeLinkedClinics(String names) {
+    return 'Linked clinics: $names';
+  }
+
+  @override
+  String homeOutcomePending(int count) {
+    return '$count outside appointment(s) waiting for you to say whether you went';
+  }
+
+  @override
+  String homeSuggestions(int count) {
+    return '$count record(s) may be the same animal — tap to check';
+  }
+
+  @override
+  String get quickBook => 'Book';
+
+  @override
+  String get quickScan => 'Scan slip';
+
+  @override
+  String get quickAddPet => 'Add pet';
+
+  @override
+  String get speciesDog => 'Dog';
+
+  @override
+  String get speciesCat => 'Cat';
+
+  @override
+  String get speciesRabbit => 'Rabbit';
+
+  @override
+  String get speciesBird => 'Bird';
+
+  @override
+  String get speciesOther => 'Other';
+
+  @override
+  String get sexMale => 'Male';
+
+  @override
+  String get sexFemale => 'Female';
+
+  @override
+  String get sexUnknown => 'Unknown';
+
+  @override
+  String get typeCheckup => 'Check-up';
+
+  @override
+  String get typeVaccine => 'Vaccination';
+
+  @override
+  String get typeFollowup => 'Follow-up';
+
+  @override
+  String get typeSurgery => 'Surgery';
+
+  @override
+  String get typeGrooming => 'Grooming';
+
+  @override
+  String get statusPending => 'Awaiting clinic';
+
+  @override
+  String get statusConfirmed => 'Confirmed';
+
+  @override
+  String get statusCheckedIn => 'Checked in';
+
+  @override
+  String get statusCompleted => 'Completed';
+
+  @override
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String get statusNoShow => 'No-show';
+
+  @override
+  String get statusScheduled => 'Scheduled';
+
+  @override
+  String get statusDone => 'Attended';
+
+  @override
+  String get statusMissed => 'Missed';
+
+  @override
+  String get petsEmpty =>
+      'No pets yet. Add one yourself, or wait for your clinic to link its records.';
+
+  @override
+  String get addPet => 'Add pet';
+
+  @override
+  String get editPet => 'Edit pet';
+
+  @override
+  String get atHome => 'At home';
+
+  @override
+  String get addedByMe => 'Added by me';
+
+  @override
+  String get petName => 'Pet name';
+
+  @override
+  String get species => 'Species';
+
+  @override
+  String get breed => 'Breed';
+
+  @override
+  String get sex => 'Sex';
+
+  @override
+  String get neutered => 'Neutered';
+
+  @override
+  String get birthDate => 'Date of birth';
+
+  @override
+  String get color => 'Colour';
+
+  @override
+  String get note => 'Note';
+
+  @override
+  String get deceased => 'Deceased';
+
+  @override
+  String get notSet => 'Not set';
+
+  @override
+  String deletePetConfirm(String name) {
+    return 'Delete $name? Weights you recorded for it are deleted too. Clinic records are not affected.';
+  }
+
+  @override
+  String get homePetNote =>
+      'Pets you add are kept in your account only; no clinic sees them.';
+
+  @override
+  String get clinicPetNote => 'Clinic record — changes are made at the clinic.';
+
+  @override
+  String get recordsFrom => 'Records from';
+
+  @override
+  String get tabVisits => 'Visits';
+
+  @override
+  String get tabVaccines => 'Vaccines';
+
+  @override
+  String get tabAppointments => 'Appointments';
+
+  @override
+  String get tabWeights => 'Weight';
+
+  @override
+  String get noVisits => 'No visits yet';
+
+  @override
+  String get noVaccines => 'No vaccinations yet';
+
+  @override
+  String get noAppointments => 'No appointments';
+
+  @override
+  String get noWeights => 'No weights yet';
+
+  @override
+  String nextDue(String date) {
+    return 'Next due $date';
+  }
+
+  @override
+  String doseNo(int n) {
+    return 'Dose $n';
+  }
+
+  @override
+  String get recordedByMe => 'Recorded by me';
+
+  @override
+  String get addWeight => 'Add weight';
+
+  @override
+  String get weightKg => 'Weight (kg)';
+
+  @override
+  String get measuredOn => 'Date weighed';
+
+  @override
+  String get invalidNumber => 'Enter a valid number';
+
+  @override
+  String get deleteWeightConfirm => 'Delete this weight?';
+
+  @override
+  String get weightAtClinicNote =>
+      'A weight added to a clinic record is kept with that clinic.';
+
+  @override
+  String get weightRecord => 'Keep with';
+
+  @override
+  String latestWeight(String kg) {
+    return 'Latest $kg';
+  }
+
+  @override
+  String get suggestionTitle => 'May be the same animal';
+
+  @override
+  String suggestionBody(String a, String b) {
+    return '$a and $b have the same name and species. Same animal? If so the app shows them together (nothing is copied and no clinic is told).';
+  }
+
+  @override
+  String get suggestionYes => 'Yes, same animal';
+
+  @override
+  String get suggestionNo => 'No';
+
+  @override
+  String get linkedDone => 'Linked';
+
+  @override
+  String get unlink => 'Unlink';
+
+  @override
+  String unlinkConfirm(String place) {
+    return 'Unlink $place? Nothing is deleted; it is just no longer shown together.';
+  }
+
+  @override
+  String get linkSameAs => 'Same animal as…';
+
+  @override
+  String get linkPickTitle => 'Choose the same animal';
+
+  @override
+  String get linkNoOthers => 'No other animal of the same species';
+
+  @override
+  String get moveHistory => 'Move history to another clinic';
+
+  @override
+  String moveHistoryFrom(String clinic) {
+    return 'Issue a referral from $clinic';
+  }
+
+  @override
+  String moveHistoryBody(String pet, String clinic) {
+    return 'You get a code and QR to show at the new clinic so it can import $pet\'s history from $clinic. $clinic is told.';
+  }
+
+  @override
+  String get moveHistoryIssue => 'Issue referral';
+
+  @override
+  String get visitTitle => 'Visit details';
+
+  @override
+  String get doctor => 'Vet';
+
+  @override
+  String get chiefComplaint => 'Reason for visit';
+
+  @override
+  String get symptoms => 'Symptoms';
+
+  @override
+  String get examination => 'Examination';
+
+  @override
+  String get diagnosis => 'Diagnosis';
+
+  @override
+  String get procedures => 'Procedures';
+
+  @override
+  String get plan => 'Plan';
+
+  @override
+  String get advice => 'Advice';
+
+  @override
+  String get prescriptions => 'Medicines';
+
+  @override
+  String get vitals => 'Vital signs';
+
+  @override
+  String temperature(String v) {
+    return 'Temperature $v °C';
+  }
+
+  @override
+  String heartRate(String v) {
+    return 'Heart rate $v /min';
+  }
+
+  @override
+  String respRate(String v) {
+    return 'Breathing $v /min';
+  }
+
+  @override
+  String get visitNotFound => 'Visit details not found';
+
+  @override
+  String get upcoming => 'Upcoming';
+
+  @override
+  String get past => 'Past';
+
+  @override
+  String get apptEmptyUpcoming => 'No upcoming appointments';
+
+  @override
+  String get apptEmptyPast => 'No past appointments';
+
+  @override
+  String get newAppointment => 'New';
+
+  @override
+  String get bookClinic => 'Book with my clinic';
+
+  @override
+  String get bookClinicSub => 'Send a request; the clinic confirms';
+
+  @override
+  String get addExternal => 'Record an outside appointment';
+
+  @override
+  String get addExternalSub =>
+      'A clinic not on PetCare; kept in your account only';
+
+  @override
+  String get scanSlip => 'Scan an appointment slip';
+
+  @override
+  String get scanSlipSub => 'Take a photo; AI fills the form';
+
+  @override
+  String get outsideClinic => 'Outside clinic';
+
+  @override
+  String get cancelAppt => 'Cancel appointment';
+
+  @override
+  String get cancelApptConfirm =>
+      'Cancel this appointment? The clinic is told.';
+
+  @override
+  String get cancelReason => 'Reason (optional)';
+
+  @override
+  String get apptCancelled => 'Appointment cancelled';
+
+  @override
+  String get keepAppt => 'Keep';
+
+  @override
+  String get outcomeAsk => 'Did you go to this appointment?';
+
+  @override
+  String get outcomeYes => 'I went';
+
+  @override
+  String get outcomeNo => 'I did not go';
+
+  @override
+  String get outcomeVaccinesNote =>
+      'The vaccines of this appointment are added to the vaccine history (recorded by you).';
+
+  @override
+  String get deleteApptConfirm => 'Delete this appointment?';
+
+  @override
+  String get clinic => 'Clinic';
+
+  @override
+  String get pet => 'Pet';
+
+  @override
+  String get date => 'Date';
+
+  @override
+  String get time => 'Time';
+
+  @override
+  String get timeOptional => 'Time (optional)';
+
+  @override
+  String get apptType => 'Type';
+
+  @override
+  String get reason => 'Reason';
+
+  @override
+  String get anyDoctor => 'Any vet';
+
+  @override
+  String get bookSent => 'Request sent — waiting for the clinic to confirm';
+
+  @override
+  String get bookNeedsClinic =>
+      'Link your account at a clinic counter first (give them your e-mail or phone).';
+
+  @override
+  String get noPetsAtClinic => 'No pets registered at this clinic';
+
+  @override
+  String get pickTime => 'Choose a time';
+
+  @override
+  String get pickDate => 'Choose a date';
+
+  @override
+  String get timeInPast => 'Choose a time in the future';
+
+  @override
+  String get clinicName => 'Clinic name';
+
+  @override
+  String get clinicPhone => 'Clinic phone';
+
+  @override
+  String get clinicHn => 'HN at the clinic';
+
+  @override
+  String get vaccinesList => 'Vaccines (comma separated)';
+
+  @override
+  String get linkToPet => 'For which pet';
+
+  @override
+  String get noPetLink => 'Not linked — type a name';
+
+  @override
+  String get externalSaved => 'Appointment saved';
+
+  @override
+  String get externalNote =>
+      'Outside appointments are kept in your account only; no clinic on PetCare sees them.';
+
+  @override
+  String get editAppointment => 'Edit appointment';
+
+  @override
+  String get slipPhoto => 'Slip photo';
+
+  @override
+  String get scanTakePhoto => 'Take photo';
+
+  @override
+  String get scanPickGallery => 'Choose from gallery';
+
+  @override
+  String get scanUploading => 'Uploading the photo…';
+
+  @override
+  String get scanReading => 'AI is reading the slip; this can take 1–2 minutes';
+
+  @override
+  String get scanNotAvailable =>
+      'AI reading is not set up on the server — fill in the form yourself; the photo stays attached.';
+
+  @override
+  String get scanAttachOnly =>
+      'Photo not sent to AI — please fill in the form; the photo stays attached.';
+
+  @override
+  String get scanFailed =>
+      'Could not read the slip — fill in the form yourself; the photo is attached.';
+
+  @override
+  String get scanNothing =>
+      'No appointment found in the photo — fill it in yourself.';
+
+  @override
+  String scanPickOne(int count) {
+    return 'Found $count appointments in the photo — choose one';
+  }
+
+  @override
+  String get scanFilled =>
+      'Filled in from the slip — please check before saving.';
+
+  @override
+  String get scanUncertain => 'AI was unsure — please check';
+
+  @override
+  String get aiConsentTitle => 'Allow AI to read slip photos';
+
+  @override
+  String aiConsentBody(String provider) {
+    return '• The slip photo is sent to $provider to be read. It is processed abroad (mostly in the USA) and may be kept under the provider\'s own policy.\n• The photo may show your name, the pet\'s name, HN and the clinic\'s phone — hidden photo data (such as GPS) is removed before sending.\n• Without consent you can still save the appointment (photo attached, filled in by hand). Withdraw any time in More › Privacy.';
+  }
+
+  @override
+  String get aiConsentDecline => 'No — attach the photo only';
+
+  @override
+  String get aiConsentAccept => 'Agree and choose photo';
+
+  @override
+  String get aiProviderUnknown => 'the AI provider';
+
+  @override
+  String get referralsTitle => 'Referrals';
+
+  @override
+  String get referralsEmpty =>
+      'No referrals yet — issue one from a pet\'s page.';
+
+  @override
+  String referralFrom(String clinic) {
+    return 'From $clinic';
+  }
+
+  @override
+  String referralTo(String clinic) {
+    return 'Received by $clinic';
+  }
+
+  @override
+  String referralExpires(String date) {
+    return 'Valid until $date';
+  }
+
+  @override
+  String get referralShow =>
+      'Let the new clinic scan this QR or enter the code below.';
+
+  @override
+  String get referralCode => 'Referral code';
+
+  @override
+  String get referralCopied => 'Code copied';
+
+  @override
+  String get referralWaiting => 'Waiting for a clinic';
+
+  @override
+  String get referralClaimed => 'Being checked by the clinic';
+
+  @override
+  String get referralAccepted => 'Accepted';
+
+  @override
+  String get referralRejected => 'Rejected';
+
+  @override
+  String get referralExpired => 'Expired';
+
+  @override
+  String referralRejectReason(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get byOwner => 'Issued by me';
+
+  @override
+  String get byClinic => 'Issued by the clinic';
+
+  @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String get notificationsEmpty => 'No notifications';
+
+  @override
+  String get markAllRead => 'Mark all read';
+
+  @override
+  String get historyTitle => 'All medical history';
+
+  @override
+  String get profileSection => 'Account';
+
+  @override
+  String get editProfile => 'Edit name / phone';
+
+  @override
+  String get linkedClinicsTitle => 'Linked clinics';
+
+  @override
+  String get noLinkedClinics => 'Not linked to a clinic yet';
+
+  @override
+  String hnAt(String hn) {
+    return 'HN $hn';
+  }
+
+  @override
+  String get notifySection => 'Notifications';
+
+  @override
+  String get prefAppointmentUpdates =>
+      'When the clinic confirms or changes an appointment';
+
+  @override
+  String get prefAppointmentReminder => 'Remind me before appointments';
+
+  @override
+  String get prefReminderHours => 'Remind me';
+
+  @override
+  String hoursBefore(int n) {
+    return '$n hours before';
+  }
+
+  @override
+  String get prefVaccineReminder => 'Vaccine due reminders';
+
+  @override
+  String get prefEmail => 'Also by e-mail';
+
+  @override
+  String get privacySection => 'Privacy';
+
+  @override
+  String get aiScanSetting => 'Let AI read slip photos';
+
+  @override
+  String get aiScanSettingSub =>
+      'Photos are sent to an AI provider abroad to fill in forms';
+
+  @override
+  String get aboutSection => 'App';
+}
