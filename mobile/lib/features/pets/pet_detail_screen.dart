@@ -162,6 +162,17 @@ class _Header extends ConsumerWidget {
     ];
     final age = f.age(main.birthDate);
     final latest = overview.weights.lastOrNull;
+    final summary = ref.watch(portalProvider).value;
+    // what each clinic recorded; the same text from two clinics is shown once
+    final allergies = <String, List<String>>{};
+    if (summary != null) {
+      for (final m in g.members) {
+        final cp = clinicPetOf(summary, m);
+        if (cp?.allergies != null) {
+          allergies.putIfAbsent(cp!.allergies!, () => []).add(cp.clinicName);
+        }
+      }
+    }
 
     return Column(
       children: [
@@ -176,7 +187,10 @@ class _Header extends ConsumerWidget {
           ),
           child: Column(
             children: [
-              PetAvatar(g.name, seed: g.key, radius: 34),
+              _PhotoButton(
+                onTap: () => editPetPhoto(context, ref, g),
+                child: GroupAvatar(g, radius: 40),
+              ),
               const SizedBox(height: 8),
               Text(
                 g.name,
@@ -207,12 +221,112 @@ class _Header extends ConsumerWidget {
                   if (main.isDeceased) Tag(t.deceased, color: AppColors.muted),
                 ],
               ),
+              if (allergies.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _AllergyBox(allergies, showClinics: allergies.length > 1),
+              ],
             ],
           ),
         ),
         for (final s in overview.suggestions)
           SuggestionCard(suggestion: s, pets: pets),
       ],
+    );
+  }
+}
+
+/// The avatar, with a small camera badge: tap to change the photo.
+class _PhotoButton extends StatelessWidget {
+  const _PhotoButton({required this.onTap, required this.child});
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: Fmt(context).t.petPhotoChange,
+      child: GestureDetector(
+        key: const Key('pet-photo'),
+        onTap: onTap,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            child,
+            Positioned(
+              right: -2,
+              bottom: -2,
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppColors.sage,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.card, width: 2),
+                ),
+                child: const Icon(
+                  Icons.photo_camera_rounded,
+                  size: 15,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Drug allergies / cautions the clinics recorded, in red like the web.
+class _AllergyBox extends StatelessWidget {
+  const _AllergyBox(this.items, {required this.showClinics});
+
+  /// text → clinics that recorded it
+  final Map<String, List<String>> items;
+  final bool showClinics;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Fmt(context).t;
+    return Container(
+      key: const Key('pet-allergies'),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: AppColors.errorTint,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.warning_amber_rounded,
+            color: AppColors.error,
+            size: 20,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t.allergiesTitle,
+                  style: const TextStyle(fontSize: 13, color: AppColors.error),
+                ),
+                for (final e in items.entries)
+                  Text(
+                    showClinics ? '${e.key} (${e.value.join(', ')})' : e.key,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.error,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

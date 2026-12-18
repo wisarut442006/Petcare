@@ -747,6 +747,58 @@ class AppLocalizationsTh extends AppLocalizations {
   String get passwordChanged => 'เปลี่ยนรหัสผ่านแล้ว';
 
   @override
+  String get googleAccount => 'บัญชี Google';
+
+  @override
+  String get googleLinked => 'เชื่อมแล้ว';
+
+  @override
+  String get googleNotLinked => 'ยังไม่เชื่อม';
+
+  @override
+  String petPhotoTitle(String pet) {
+    return 'รูปโปรไฟล์ของ $pet';
+  }
+
+  @override
+  String get petPhotoWhere => 'รูปนี้เห็นเฉพาะคุณ คลินิกไม่เห็น';
+
+  @override
+  String get petPhotoChange => 'เปลี่ยนรูป';
+
+  @override
+  String get petPhotoView => 'ดูรูป';
+
+  @override
+  String get petPhotoTake => 'ถ่ายรูป';
+
+  @override
+  String get petPhotoPick => 'เลือกจากคลังภาพ';
+
+  @override
+  String get petPhotoDelete => 'ลบรูป';
+
+  @override
+  String get petPhotoSaved => 'อัปเดตรูปแล้ว';
+
+  @override
+  String get petPhotoDeleted => 'ลบรูปแล้ว';
+
+  @override
+  String petPhotoDeleteTitle(String pet) {
+    return 'ลบรูปโปรไฟล์ของ $pet?';
+  }
+
+  @override
+  String get petPhotoDeleteLoss => 'รูปจะถูกลบ กู้คืนไม่ได้';
+
+  @override
+  String get petPhotoDeleteSafe => 'ประวัติการรักษาและข้อมูลอื่นยังอยู่ครบ';
+
+  @override
+  String get allergiesTitle => 'ประวัติแพ้ยา / ข้อควรระวัง';
+
+  @override
   String get moveHistory => 'ย้ายประวัติไปคลินิกอื่น';
 
   @override

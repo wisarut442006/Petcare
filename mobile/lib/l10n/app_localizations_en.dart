@@ -748,6 +748,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordChanged => 'Password changed';
 
   @override
+  String get googleAccount => 'Google account';
+
+  @override
+  String get googleLinked => 'Linked';
+
+  @override
+  String get googleNotLinked => 'Not linked';
+
+  @override
+  String petPhotoTitle(String pet) {
+    return '$pet\'s profile photo';
+  }
+
+  @override
+  String get petPhotoWhere => 'Only you see this photo. Clinics don\'t.';
+
+  @override
+  String get petPhotoChange => 'Change photo';
+
+  @override
+  String get petPhotoView => 'View photo';
+
+  @override
+  String get petPhotoTake => 'Take a photo';
+
+  @override
+  String get petPhotoPick => 'Choose from gallery';
+
+  @override
+  String get petPhotoDelete => 'Remove photo';
+
+  @override
+  String get petPhotoSaved => 'Photo updated';
+
+  @override
+  String get petPhotoDeleted => 'Photo removed';
+
+  @override
+  String petPhotoDeleteTitle(String pet) {
+    return 'Remove $pet\'s profile photo?';
+  }
+
+  @override
+  String get petPhotoDeleteLoss =>
+      'The photo is deleted. It cannot be restored.';
+
+  @override
+  String get petPhotoDeleteSafe =>
+      'Medical history and other details stay as they are';
+
+  @override
+  String get allergiesTitle => 'Drug allergies / cautions';
+
+  @override
   String get moveHistory => 'Move history to another clinic';
 
   @override

@@ -461,6 +461,36 @@
   "noPasswordYet": "ยังไม่ได้ตั้งรหัสผ่าน (เข้าด้วย Google)",
   "currentPassword": "รหัสผ่านปัจจุบัน",
   "passwordChanged": "เปลี่ยนรหัสผ่านแล้ว",
+  "googleAccount": "บัญชี Google",
+  "googleLinked": "เชื่อมแล้ว",
+  "googleNotLinked": "ยังไม่เชื่อม",
+  "petPhotoTitle": "รูปโปรไฟล์ของ {pet}",
+  "@petPhotoTitle": {
+    "placeholders": {
+      "pet": {
+        "type": "String"
+      }
+    }
+  },
+  "petPhotoWhere": "รูปนี้เห็นเฉพาะคุณ คลินิกไม่เห็น",
+  "petPhotoChange": "เปลี่ยนรูป",
+  "petPhotoView": "ดูรูป",
+  "petPhotoTake": "ถ่ายรูป",
+  "petPhotoPick": "เลือกจากคลังภาพ",
+  "petPhotoDelete": "ลบรูป",
+  "petPhotoSaved": "อัปเดตรูปแล้ว",
+  "petPhotoDeleted": "ลบรูปแล้ว",
+  "petPhotoDeleteTitle": "ลบรูปโปรไฟล์ของ {pet}?",
+  "@petPhotoDeleteTitle": {
+    "placeholders": {
+      "pet": {
+        "type": "String"
+      }
+    }
+  },
+  "petPhotoDeleteLoss": "รูปจะถูกลบ กู้คืนไม่ได้",
+  "petPhotoDeleteSafe": "ประวัติการรักษาและข้อมูลอื่นยังอยู่ครบ",
+  "allergiesTitle": "ประวัติแพ้ยา / ข้อควรระวัง",
   "moveHistory": "ย้ายประวัติไปคลินิกอื่น",
   "moveHistoryFrom": "ออกใบส่งตัวจาก {clinic}",
   "@moveHistoryFrom": {

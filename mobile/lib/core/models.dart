@@ -113,6 +113,10 @@ class PetRef {
   bool get isDeceased => _b(raw['is_deceased']);
 }
 
+/// URL of the owner's own photo of a record (never a clinic's; no clinic sees it).
+String ownerPhotoUrl(String key, String version) =>
+    '/api/portal/pets/$key/photo?v=$version';
+
 /// One animal: every record the owner linked together.
 class PetGroup {
   const PetGroup({
@@ -121,12 +125,21 @@ class PetGroup {
     required this.name,
     required this.species,
     required this.members,
+    this.photoKey,
+    this.photoVersion,
   });
   final String key;
   final List<String> keys;
   final String name;
   final String species;
   final List<PetRef> members;
+
+  /// The record holding the animal's photo (the owner's own), if any.
+  final String? photoKey;
+  final String? photoVersion;
+  String? get photoUrl => photoKey == null || photoVersion == null
+      ? null
+      : ownerPhotoUrl(photoKey!, photoVersion!);
 
   bool get hasHomeRecord => members.any((m) => m.isHome);
   PetRef? get homeRecord => members.where((m) => m.isHome).firstOrNull;
@@ -138,6 +151,8 @@ class PetGroup {
     name: _s(j['name']) ?? '',
     species: _s(j['species']) ?? 'other',
     members: _list(j['members']).map(PetRef.new).toList(),
+    photoKey: _s(j['photo_key']),
+    photoVersion: j['photo_version']?.toString(),
   );
 }
 
@@ -500,6 +515,12 @@ class ClinicPet {
   String get name => _s(raw['name']) ?? '';
   bool get isDeceased => _b(raw['is_deceased']);
   DateTime? get nextVaccineDue => _date(raw['next_vaccine_due']);
+
+  /// Drug allergies / cautions the clinic recorded.
+  String? get allergies {
+    final s = _s(raw['allergies'])?.trim();
+    return s == null || s.isEmpty ? null : s;
+  }
 }
 
 class Invoice {

@@ -47,7 +47,7 @@ class PetsScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
-                    PetAvatar(g.name, seed: g.key, radius: 26),
+                    GroupAvatar(g, radius: 26),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(

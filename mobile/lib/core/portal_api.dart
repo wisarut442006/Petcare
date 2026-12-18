@@ -249,6 +249,18 @@ class PortalApi {
     return (j['slip_id'] as num).toInt();
   }
 
+  /// Sets or replaces the owner's own photo of a record. Kept with the
+  /// owner's account only: no clinic sees it.
+  Future<void> uploadPetPhoto(String key, String filePath) async {
+    final form = FormData.fromMap({
+      'file': await MultipartFile.fromFile(filePath),
+    });
+    await _send('PUT', '/api/portal/pets/$key/photo', data: form);
+  }
+
+  Future<void> deletePetPhoto(String key) =>
+      _send('DELETE', '/api/portal/pets/$key/photo');
+
   /// Reads a slip with AI (can take up to ~2.5 minutes when models are busy).
   Future<List<SlipDraft>> scanSlip(int slipId) async {
     final j = await _send(

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -361,5 +362,124 @@ void main() {
     expect(find.text('INV-002'), findsOneWidget);
     expect(find.text('1,250.00 บาท'), findsWidgets); // paid total + the bill
     expect(find.text('300.50 บาท'), findsWidgets);
+  });
+
+  testWidgets('pet detail: allergies box, owner-only photo; '
+      'More shows Google status', (tester) async {
+    final mali = {
+      'key': 'p3',
+      'kind': 'clinic',
+      'pet_id': 3,
+      'clinic_id': 1,
+      'clinic_name': 'Happy Vet',
+      'name': 'Mali',
+      'species': 'dog',
+      'sex': 'female',
+    };
+    final group = {
+      'key': 'p3',
+      'keys': ['p3'],
+      'name': 'Mali',
+      'species': 'dog',
+      'members': [mali],
+      'photo_key': 'p3',
+      'photo_version': '5',
+    };
+    final (server, _) = await pumpApp(
+      tester,
+      saved: const Tokens(access: 'A1', refresh: 'R1'),
+      routes: {
+        'GET /api/auth/me': (_, _) => (
+          200,
+          me(
+            clinics: [
+              {'clinic_id': 1, 'clinic_name': 'Happy Vet', 'hn': 'HN001'},
+            ],
+          ),
+        ),
+        'GET /api/portal/pets': (_, _) => (
+          200,
+          {
+            'refs': [mali],
+            'groups': [group],
+            'suggestions': [],
+          },
+        ),
+        'GET /api/portal/pets/p3': (_, _) => (
+          200,
+          {
+            'group': group,
+            'refs': [mali],
+            'suggestions': [],
+            'visits': [],
+            'vaccinations': [],
+            'appointments': [],
+            'weights': [],
+            'others': [],
+          },
+        ),
+        'GET /api/portal': (_, _) => (
+          200,
+          {
+            'clinics': [],
+            'pets': [
+              {
+                'pet_id': 3,
+                'clinic_id': 1,
+                'clinic_name': 'Happy Vet',
+                'name': 'Mali',
+                'allergies': 'Penicillin',
+                'photo_version': null,
+              },
+            ],
+            'invoices': [],
+          },
+        ),
+        'GET /api/portal/settings': (_, _) => (
+          200,
+          {
+            'profile': {
+              'full_name': 'Somchai Jaidee',
+              'has_password': true,
+              'google_linked': true,
+            },
+            'prefs': {},
+          },
+        ),
+      },
+    );
+
+    await tester.tap(find.byKey(const ValueKey('nav-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mali').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pet-allergies')), findsOneWidget);
+    expect(find.text('Penicillin'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('pet-photo')));
+    await tester.pumpAndSettle();
+    expect(find.text('รูปโปรไฟล์ของ Mali'), findsOneWidget);
+    expect(find.text('รูปนี้เห็นเฉพาะคุณ คลินิกไม่เห็น'), findsOneWidget);
+    expect(find.text('ลบรูป'), findsOneWidget);
+    // the owner's own photo, never the clinic's
+    expect(
+      server.calls.any((c) => c.startsWith('GET /api/portal/pets/p3/photo')),
+      isTrue,
+    );
+    expect(server.calls.any((c) => c.contains('/api/pets/')), isFalse);
+    await tester.tapAt(const Offset(10, 10)); // close the sheet
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byKey(const Key('pet-allergies')))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('nav-3')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('google-status')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('บัญชี Google'), findsOneWidget);
+    expect(find.text('เชื่อมแล้ว'), findsOneWidget);
   });
 }

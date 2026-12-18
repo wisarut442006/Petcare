@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/format.dart';
 import '../../core/portal_api.dart';
+import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../auth/auth_widgets.dart';
 import '../pets/pet_avatar.dart';
@@ -206,6 +207,21 @@ class MoreScreen extends ConsumerWidget {
                   );
                 },
               ),
+              if (settings.value != null)
+                Builder(
+                  builder: (context) {
+                    final linked =
+                        settings.value!.profile['google_linked'] == true;
+                    return ListTile(
+                      key: const Key('google-status'),
+                      leading: const Icon(Icons.account_circle_outlined),
+                      title: Text(t.googleAccount),
+                      trailing: linked
+                          ? Tag(t.googleLinked)
+                          : Tag(t.googleNotLinked, color: AppColors.muted),
+                    );
+                  },
+                ),
             ],
           ),
 

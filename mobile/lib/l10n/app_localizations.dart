@@ -1409,6 +1409,102 @@ abstract class AppLocalizations {
   /// **'เปลี่ยนรหัสผ่านแล้ว'**
   String get passwordChanged;
 
+  /// No description provided for @googleAccount.
+  ///
+  /// In th, this message translates to:
+  /// **'บัญชี Google'**
+  String get googleAccount;
+
+  /// No description provided for @googleLinked.
+  ///
+  /// In th, this message translates to:
+  /// **'เชื่อมแล้ว'**
+  String get googleLinked;
+
+  /// No description provided for @googleNotLinked.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่เชื่อม'**
+  String get googleNotLinked;
+
+  /// No description provided for @petPhotoTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'รูปโปรไฟล์ของ {pet}'**
+  String petPhotoTitle(String pet);
+
+  /// No description provided for @petPhotoWhere.
+  ///
+  /// In th, this message translates to:
+  /// **'รูปนี้เห็นเฉพาะคุณ คลินิกไม่เห็น'**
+  String get petPhotoWhere;
+
+  /// No description provided for @petPhotoChange.
+  ///
+  /// In th, this message translates to:
+  /// **'เปลี่ยนรูป'**
+  String get petPhotoChange;
+
+  /// No description provided for @petPhotoView.
+  ///
+  /// In th, this message translates to:
+  /// **'ดูรูป'**
+  String get petPhotoView;
+
+  /// No description provided for @petPhotoTake.
+  ///
+  /// In th, this message translates to:
+  /// **'ถ่ายรูป'**
+  String get petPhotoTake;
+
+  /// No description provided for @petPhotoPick.
+  ///
+  /// In th, this message translates to:
+  /// **'เลือกจากคลังภาพ'**
+  String get petPhotoPick;
+
+  /// No description provided for @petPhotoDelete.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบรูป'**
+  String get petPhotoDelete;
+
+  /// No description provided for @petPhotoSaved.
+  ///
+  /// In th, this message translates to:
+  /// **'อัปเดตรูปแล้ว'**
+  String get petPhotoSaved;
+
+  /// No description provided for @petPhotoDeleted.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบรูปแล้ว'**
+  String get petPhotoDeleted;
+
+  /// No description provided for @petPhotoDeleteTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบรูปโปรไฟล์ของ {pet}?'**
+  String petPhotoDeleteTitle(String pet);
+
+  /// No description provided for @petPhotoDeleteLoss.
+  ///
+  /// In th, this message translates to:
+  /// **'รูปจะถูกลบ กู้คืนไม่ได้'**
+  String get petPhotoDeleteLoss;
+
+  /// No description provided for @petPhotoDeleteSafe.
+  ///
+  /// In th, this message translates to:
+  /// **'ประวัติการรักษาและข้อมูลอื่นยังอยู่ครบ'**
+  String get petPhotoDeleteSafe;
+
+  /// No description provided for @allergiesTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'ประวัติแพ้ยา / ข้อควรระวัง'**
+  String get allergiesTitle;
+
   /// No description provided for @moveHistory.
   ///
   /// In th, this message translates to:

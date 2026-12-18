@@ -244,7 +244,7 @@ class _PetChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              PetAvatar(group.name, seed: group.key, radius: 16),
+              GroupAvatar(group, radius: 16),
               const SizedBox(width: 8),
               Text(
                 group.name,
