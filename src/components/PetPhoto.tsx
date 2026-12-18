@@ -4,17 +4,36 @@ import { api, asClinic, SPECIES_EMOJI } from "@/lib/client";
 import { Icon } from "./icons";
 import { cx, useToast } from "./ui";
 
-/** URL of a pet's profile photo, or null when it has none. */
-export const petPhotoUrl = (pet: { pet_id: number; photo_version?: string | number | null; clinic_id?: number | null }) =>
-  // a pet from the owner portal's combined list carries its clinic: the photo is read from there
-  pet.photo_version ? asClinic(`/api/pets/${pet.pet_id}/photo?v=${pet.photo_version}`, pet.clinic_id) : null;
+type PhotoPet = {
+  pet_id: number;
+  name: string;
+  species: string;
+  photo_version?: string | number | null;
+  clinic_id?: number | null;
+  /** owner views: the record holding the owner's own photo (migration 016), never the clinic's */
+  photo_key?: string | null;
+};
 
-/** Round pet photo (species emoji when none). `editable` adds the camera button to upload / change it. */
-export function PetAvatar({ pet, size = 80, editable, onChanged, className }: {
-  pet: { pet_id: number; name: string; species: string; photo_version?: string | number | null; clinic_id?: number | null };
+/** URL of a pet's profile photo, or null when it has none. */
+export const petPhotoUrl = (pet: PhotoPet) => {
+  if (!pet.photo_version) return null;
+  // owner portal: the owner's own photo of the animal
+  if (pet.photo_key) return `/api/portal/pets/${pet.photo_key}/photo?v=${pet.photo_version}`;
+  // staff: the clinic's photo
+  return asClinic(`/api/pets/${pet.pet_id}/photo?v=${pet.photo_version}`, pet.clinic_id);
+};
+
+/**
+ * Round pet photo (species emoji when none). `editable` adds the camera button to upload / change it:
+ * into the clinic's photo (staff), or — with `ownerKey` (owner portal) — into the owner's own photo of
+ * that record, which no clinic sees.
+ */
+export function PetAvatar({ pet, size = 80, editable, ownerKey, onChanged, className }: {
+  pet: PhotoPet;
   size?: number;
   editable?: boolean;
-  onChanged?: (version: number | null) => void;
+  ownerKey?: string;
+  onChanged?: (version: number | string | null, key?: string | null) => void;
   className?: string;
 }) {
   const toast = useToast();
@@ -27,9 +46,15 @@ export function PetAvatar({ pet, size = 80, editable, onChanged, className }: {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const r = await api<{ photo_version: number }>(`/pets/${pet.pet_id}/photo`, { method: "PUT", body: fd, clinic: pet.clinic_id });
-      toast("อัปเดตรูปแล้ว");
-      onChanged?.(r.photo_version);
+      if (ownerKey) {
+        const r = await api<{ photo_key: string; photo_version: string }>(`/portal/pets/${ownerKey}/photo`, { method: "PUT", body: fd });
+        toast("อัปเดตรูปแล้ว");
+        onChanged?.(r.photo_version, r.photo_key);
+      } else {
+        const r = await api<{ photo_version: number }>(`/pets/${pet.pet_id}/photo`, { method: "PUT", body: fd, clinic: pet.clinic_id });
+        toast("อัปเดตรูปแล้ว");
+        onChanged?.(r.photo_version);
+      }
     } catch (e) {
       toast((e as Error).message, "err");
     } finally {

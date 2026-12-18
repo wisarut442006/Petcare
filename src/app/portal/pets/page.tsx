@@ -71,7 +71,7 @@ function PortalPets() {
 function PetCard({ g, clinicPet, today, book }: { g: PetGroup; clinicPet: (r: PetRef) => any; today: string; book: (i: any) => void }) {
   const main = g.members.find((m) => m.key === g.key)!;
   const home = g.members.find((m) => m.kind === "home");
-  // the newest clinic record carries the clinic's details (photo, weight, last visit, vaccines)
+  // the newest clinic record carries the clinic's details (weight, last visit, vaccines); the photo is the owner's own
   const cp = clinicPet(main);
   const info = home ?? main;
   const age = cp?.age_years ?? ageYears(info.birth_date);
@@ -80,7 +80,7 @@ function PetCard({ g, clinicPet, today, book }: { g: PetGroup; clinicPet: (r: Pe
   return (
     <div className="flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200/80">
       <Link href={href} className="flex flex-1 flex-col items-center px-6 pb-5 pt-6 text-center hover:bg-slate-50/60">
-        <PetAvatar pet={cp ?? { pet_id: 0, name: info.name, species: info.species, photo_version: null }} size={104} />
+        <PetAvatar pet={{ pet_id: 0, name: info.name, species: info.species, photo_key: g.photo_key, photo_version: g.photo_version }} size={104} />
         <p className="mt-3 text-lg font-semibold text-slate-900">{g.name}</p>
         <div className="mt-1 flex flex-wrap justify-center gap-1.5">
           <Badge tone="teal">{SPECIES_LABEL[info.species]}</Badge>

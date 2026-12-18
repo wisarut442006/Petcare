@@ -26,8 +26,10 @@ export type PetRef = {
   color: string | null;
   note: string | null;
   is_deceased: boolean;
+  photo_version: string | null;
 };
-export type PetGroup = { key: string; keys: string[]; name: string; species: string; members: PetRef[] };
+/** photo_key / photo_version: the owner's own photo of the animal (never a clinic's) */
+export type PetGroup = { key: string; keys: string[]; name: string; species: string; members: PetRef[]; photo_key: string | null; photo_version: string | null };
 export type OwnerPets = { refs: PetRef[]; groups: PetGroup[]; suggestions: { a: string; b: string }[] };
 
 export const placeOf = (r: PetRef) => r.clinic_name ?? "เพิ่มเอง";
