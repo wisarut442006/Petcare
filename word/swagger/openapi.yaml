@@ -1,8 +1,8 @@
 openapi: "3.0.3"
 info:
   title: "PetCare — ระบบโรงพยาบาลสัตว์ API"
-  version: "1.0.0"
-  description: "เอกสาร API ของระบบโรงพยาบาลสัตว์ (Next.js Route Handlers ใต้ `/api`) สร้างจากโค้ดใน `src/app/api` ทุกเส้นทางตรงกับตารางที่ 5.1–5.11 ในเอกสาร Word\n\n**การยืนยันตัวตน** — `POST /auth/login` คืน `access_token` (อายุ 30 นาที) และ `refresh_token` (7 วัน ใช้ได้ครั้งเดียว) ส่ง Access Token ทาง header `Authorization: Bearer <token>` หรือ httpOnly cookie `access_token` (เว็บตั้งให้อัตโนมัติ)\n\n**สิทธิ์ (RBAC)** — 5 บทบาท: OWNER, RECEPTIONIST, VET, NURSE, MANAGER ไม่มีสิทธิ์ → 403 ข้อมูลแยกตามคลินิกด้วย PostgreSQL Row-Level Security\n\n**ข้อผิดพลาด** — ทุก endpoint ตอบเป็น `{ \"error\": \"ข้อความภาษาไทย\", \"details\"?: ... }` พร้อมรหัส HTTP 400/401/403/404/409/429/500"
+  version: "1.1.0"
+  description: "เอกสาร API ของระบบโรงพยาบาลสัตว์ (Next.js Route Handlers ใต้ `/api`) สร้างจากโค้ดใน `src/app/api` ทุกเส้นทางตรงกับตารางที่ 5.1–5.11 ในเอกสาร Word\n\n**การยืนยันตัวตน** — `POST /auth/login` คืน `access_token` (อายุ 30 นาที) และ `refresh_token` (7 วัน ใช้ได้ครั้งเดียว) ส่ง Access Token ทาง header `Authorization: Bearer <token>` หรือ httpOnly cookie `access_token` (เว็บตั้งให้อัตโนมัติ)\n\n**สิทธิ์ (RBAC)** — 5 บทบาท: OWNER, RECEPTIONIST, VET, NURSE, MANAGER ไม่มีสิทธิ์ → 403 ข้อมูลแยกตามคลินิกด้วย PostgreSQL Row-Level Security ส่วนข้อมูลของบัญชีเจ้าของ (คลินิกภายนอก สัตว์ที่เพิ่มเอง ลิงก์ ความยินยอม) ไม่ผูกคลินิกและคลินิกเข้าถึงไม่ได้\n\n**PDPA** — สมัครสมาชิกต้องส่ง `accept_privacy: true` บัญชีที่ยังไม่ยอมรับนโยบายฉบับปัจจุบันยอมรับได้ที่ `POST /auth/consent`\n\n**ข้อผิดพลาด** — ทุก endpoint ตอบเป็น `{ \"error\": \"ข้อความภาษาไทย\", \"details\"?: ... }` พร้อมรหัส HTTP 400/401/403/404/409/429/500"
 servers:
   - url: "http://localhost:3000/api"
     description: "เครื่องนักพัฒนา (npm run dev)"
@@ -88,6 +88,8 @@ paths:
               schema:
                 type: "object"
                 additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
         "401":
           "$ref": "#/components/responses/E401"
         "403":
@@ -217,10 +219,14 @@ paths:
                 verification_token:
                   type: "string"
                   description: "ตั๋วจาก /auth/register/verify-otp (เว็บใช้ cookie แทนได้)"
+                accept_privacy:
+                  type: "boolean"
+                  description: "ต้องเป็น true (ยอมรับนโยบายความเป็นส่วนตัว) — ไม่ส่ง → 400 PRIVACY_REQUIRED"
               required:
                 - "full_name"
                 - "phone"
                 - "password"
+                - "accept_privacy"
       responses:
         "200":
           description: "สำเร็จ"
@@ -232,6 +238,8 @@ paths:
           "$ref": "#/components/responses/E400"
         "401":
           "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
         "409":
           "$ref": "#/components/responses/E409"
       security: []
@@ -479,9 +487,13 @@ paths:
                 signup_ticket:
                   type: "string"
                   description: "แอปมือถือส่งใน body / เว็บใช้ cookie"
+                accept_privacy:
+                  type: "boolean"
+                  description: "ต้องเป็น true (ยอมรับนโยบายความเป็นส่วนตัว) — ไม่ส่ง → 400 PRIVACY_REQUIRED"
               required:
                 - "full_name"
                 - "phone"
+                - "accept_privacy"
       responses:
         "200":
           description: "สำเร็จ"
@@ -493,6 +505,8 @@ paths:
           "$ref": "#/components/responses/E400"
         "401":
           "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
         "409":
           "$ref": "#/components/responses/E409"
       security: []
@@ -595,11 +609,15 @@ paths:
                 verification_token:
                   type: "string"
                   description: "ตั๋วยืนยันอีเมลจาก /auth/register/verify-otp"
+                accept_privacy:
+                  type: "boolean"
+                  description: "ต้องเป็น true: ยอมรับนโยบายความเป็นส่วนตัว และข้อตกลงการประมวลผลข้อมูล (DPA) ในนามคลินิก"
               required:
                 - "clinic"
                 - "full_name"
                 - "phone"
                 - "password"
+                - "accept_privacy"
       responses:
         "200":
           description: "สำเร็จ"
@@ -611,6 +629,8 @@ paths:
           "$ref": "#/components/responses/E400"
         "401":
           "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
         "409":
           "$ref": "#/components/responses/E409"
       security: []
@@ -639,6 +659,60 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Session"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+  "/auth/consent":
+    get:
+      tags:
+        - "Auth"
+      summary: "สถานะความยินยอม (PDPA): ยอมรับนโยบายฉบับปัจจุบันแล้วหรือยัง และยินยอมให้ AI อ่านรูปใบนัดหรือไม่"
+      description: "**สิทธิ์:** ทุกบทบาทที่เข้าสู่ระบบ\n\nอ้างอิงเอกสาร: ตารางที่ 5.1 การยืนยันตัวตน (Authentication)"
+      operationId: "get_auth_consent"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+    post:
+      tags:
+        - "Auth"
+      summary: "ยอมรับนโยบายความเป็นส่วนตัวฉบับปัจจุบัน และให้/ถอนความยินยอมสแกนใบนัดด้วย AI (บันทึกลง consent_events)"
+      description: "**สิทธิ์:** ทุกบทบาทที่เข้าสู่ระบบ\n\nอ้างอิงเอกสาร: ตารางที่ 5.1 การยืนยันตัวตน (Authentication)"
+      operationId: "post_auth_consent"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                privacy:
+                  type: "boolean"
+                  description: "true = ยอมรับนโยบายฉบับปัจจุบัน"
+                ai_scan:
+                  type: "boolean"
+                  description: "true = ยินยอม / false = ถอนความยินยอม (เฉพาะ OWNER — บทบาทอื่นได้ 403)"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
         "400":
           "$ref": "#/components/responses/E400"
         "401":
@@ -4885,7 +4959,7 @@ paths:
     get:
       tags:
         - "Owner Portal"
-      summary: "หน้าหลักพอร์ทัล: สัตว์เลี้ยง นัดหมาย วัคซีน บิล ของคลินิกที่กำลังดู และรายชื่อคลินิกที่ผูกไว้"
+      summary: "หน้าหลักพอร์ทัล: สัตว์เลี้ยง นัดหมาย วัคซีน บิล รวมจากทุกคลินิกที่ผูกบัญชีไว้ (ส่ง header X-Clinic-Id เพื่อดูคลินิกเดียวได้)"
       description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
       operationId: "get_portal"
       responses:
@@ -4915,12 +4989,16 @@ paths:
               schema:
                 type: "object"
                 additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
         "401":
           "$ref": "#/components/responses/E401"
         "403":
           "$ref": "#/components/responses/E403"
         "404":
           "$ref": "#/components/responses/E404"
+        "409":
+          "$ref": "#/components/responses/E409"
   "/portal/files":
     get:
       tags:
@@ -5067,6 +5145,990 @@ paths:
           "$ref": "#/components/responses/E401"
         "403":
           "$ref": "#/components/responses/E403"
+  "/portal/appointments":
+    get:
+      tags:
+        - "Owner Portal"
+      summary: "นัดหมายทุกรายการในรายการเดียว: คลินิกในระบบที่ผูกบัญชี + คลินิกภายนอกที่เจ้าของบันทึกเอง (มีป้ายบอกที่มา)"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "get_portal_appointments"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          "$ref": "#/components/responses/E409"
+  "/portal/external-appointments":
+    get:
+      tags:
+        - "Owner Portal"
+      summary: "นัดหมายกับคลินิกภายนอกที่เจ้าของบันทึกเอง"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "get_portal_external_appointments"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          "$ref": "#/components/responses/E409"
+    post:
+      tags:
+        - "Owner Portal"
+      summary: "บันทึกนัดหมายกับคลินิกภายนอก (กรอกเอง หรือจากผลสแกนใบนัด)"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "post_portal_external_appointments"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                clinic_name:
+                  type: "string"
+                clinic_phone:
+                  type: "string"
+                clinic_hn:
+                  type: "string"
+                  description: "HN ที่คลินิกภายนอก"
+                pet_name:
+                  type: "string"
+                pet_key:
+                  type: "string"
+                  description: "p<pet_id> หรือ h<home_pet_id> — ผูกกับสัตว์ตัวที่มีอยู่"
+                species:
+                  type: "string"
+                  enum:
+                    - "dog"
+                    - "cat"
+                    - "rabbit"
+                    - "bird"
+                    - "other"
+                appointment_date:
+                  type: "string"
+                  format: "date"
+                  example: "2026-12-16"
+                appointment_time:
+                  type: "string"
+                  description: "HH:MM"
+                type:
+                  type: "string"
+                  enum:
+                    - "checkup"
+                    - "vaccine"
+                    - "followup"
+                    - "surgery"
+                    - "grooming"
+                  description: "ไม่ส่ง = checkup"
+                vaccines:
+                  type: "array"
+                  items:
+                    type: "string"
+                  description: "ชื่อวัคซีน (นัดฉีดวัคซีน)"
+                note:
+                  type: "string"
+                slip_id:
+                  type: "integer"
+                  description: "รูปใบนัดจาก POST /portal/external-slips"
+              required:
+                - "clinic_name"
+                - "pet_name"
+                - "appointment_date"
+      responses:
+        "201":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          "$ref": "#/components/responses/E409"
+  "/portal/external-appointments/{id}":
+    get:
+      tags:
+        - "Owner Portal"
+      summary: "รายละเอียดนัดคลินิกภายนอก"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "get_portal_external_appointments_id"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          "$ref": "#/components/responses/E409"
+    put:
+      tags:
+        - "Owner Portal"
+      summary: "แก้ไขนัดคลินิกภายนอก หรือเปลี่ยนสถานะ"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "put_portal_external_appointments_id"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                clinic_name:
+                  type: "string"
+                clinic_phone:
+                  type: "string"
+                clinic_hn:
+                  type: "string"
+                pet_name:
+                  type: "string"
+                pet_key:
+                  type: "string"
+                species:
+                  type: "string"
+                  enum:
+                    - "dog"
+                    - "cat"
+                    - "rabbit"
+                    - "bird"
+                    - "other"
+                appointment_date:
+                  type: "string"
+                  format: "date"
+                  example: "2026-12-16"
+                appointment_time:
+                  type: "string"
+                type:
+                  type: "string"
+                  enum:
+                    - "checkup"
+                    - "vaccine"
+                    - "followup"
+                    - "surgery"
+                    - "grooming"
+                vaccines:
+                  type: "array"
+                  items:
+                    type: "string"
+                note:
+                  type: "string"
+                status:
+                  type: "string"
+                  enum:
+                    - "scheduled"
+                    - "done"
+                    - "missed"
+                    - "cancelled"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          "$ref": "#/components/responses/E409"
+    delete:
+      tags:
+        - "Owner Portal"
+      summary: "ลบนัดคลินิกภายนอก (รวมรูปใบนัดที่แนบ)"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "delete_portal_external_appointments_id"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          "$ref": "#/components/responses/E409"
+  "/portal/external-appointments/{id}/outcome":
+    post:
+      tags:
+        - "Owner Portal"
+      summary: "ตอบว่าไปตามนัดหรือไม่ ถ้าไปและฉีดวัคซีน บันทึกประวัติวัคซีนและวันครบกำหนดเข็มถัดไป"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "post_portal_external_appointments_id_outcome"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                attended:
+                  type: "boolean"
+                vaccinated_at:
+                  type: "string"
+                  format: "date"
+                  example: "2026-12-16"
+                vaccines:
+                  type: "array"
+                  items:
+                    type: "object"
+                    properties:
+                      vaccine_name:
+                        type: "string"
+                      next_due_date:
+                        type: "string"
+                        format: "date"
+                        example: "2026-12-16"
+                    required:
+                      - "vaccine_name"
+              required:
+                - "attended"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          "$ref": "#/components/responses/E409"
+  "/portal/external-slips":
+    post:
+      tags:
+        - "Owner Portal"
+      summary: "อัปโหลดรูปใบนัดจากคลินิกภายนอก (JPG/PNG/WebP ไม่เกิน 10 MB) ได้ slip_id"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "post_portal_external_slips"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: "object"
+              properties:
+                file:
+                  type: "string"
+                  format: "binary"
+                  description: "รูปใบนัด"
+              required:
+                - "file"
+      responses:
+        "201":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          "$ref": "#/components/responses/E409"
+  "/portal/external-slips/{id}":
+    get:
+      tags:
+        - "Owner Portal"
+      summary: "เปิดรูปใบนัดของตนเอง"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "get_portal_external_slips_id"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            "image/*":
+              schema:
+                type: "string"
+                format: "binary"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          "$ref": "#/components/responses/E409"
+  "/portal/external-slips/{id}/scan":
+    post:
+      tags:
+        - "Owner Portal"
+      summary: "ให้ AI (Gemini หรือ Claude) อ่านรูปใบนัด คืนข้อมูลนัดไว้เติมฟอร์ม — ต้องยินยอมก่อน (403 AI_CONSENT_REQUIRED), ไม่ได้ตั้งค่า → 503, โมเดลไม่ว่าง → 429"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "post_portal_external_slips_id_scan"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "429":
+          "$ref": "#/components/responses/E429"
+        "502":
+          "$ref": "#/components/responses/E502"
+        "503":
+          "$ref": "#/components/responses/E503"
+  "/portal/external-vaccinations":
+    get:
+      tags:
+        - "Owner Portal"
+      summary: "ประวัติวัคซีนจากคลินิกภายนอกที่เจ้าของบันทึกเอง"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "get_portal_external_vaccinations"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          "$ref": "#/components/responses/E409"
+    post:
+      tags:
+        - "Owner Portal"
+      summary: "บันทึกวัคซีนที่ฉีดที่คลินิกภายนอก"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "post_portal_external_vaccinations"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                clinic_name:
+                  type: "string"
+                pet_name:
+                  type: "string"
+                pet_key:
+                  type: "string"
+                species:
+                  type: "string"
+                  enum:
+                    - "dog"
+                    - "cat"
+                    - "rabbit"
+                    - "bird"
+                    - "other"
+                vaccine_name:
+                  type: "string"
+                vaccinated_at:
+                  type: "string"
+                  format: "date"
+                  example: "2026-12-16"
+                next_due_date:
+                  type: "string"
+                  format: "date"
+                  example: "2026-12-16"
+                note:
+                  type: "string"
+              required:
+                - "clinic_name"
+                - "pet_name"
+                - "vaccine_name"
+                - "vaccinated_at"
+      responses:
+        "201":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          "$ref": "#/components/responses/E409"
+  "/portal/external-vaccinations/{id}":
+    delete:
+      tags:
+        - "Owner Portal"
+      summary: "ลบประวัติวัคซีนคลินิกภายนอก"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "delete_portal_external_vaccinations_id"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          "$ref": "#/components/responses/E409"
+  "/portal/pets":
+    get:
+      tags:
+        - "Owner Portal"
+      summary: "สัตว์เลี้ยงทุกตัวของบัญชี (ทะเบียนทุกคลินิก + ที่เพิ่มเอง) จัดกลุ่มตามลิงก์ และคำแนะนำ “ตัวเดียวกันไหม?”"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "get_portal_pets"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+    post:
+      tags:
+        - "Owner Portal"
+      summary: "เพิ่มสัตว์เลี้ยงเอง (ไม่ผูกคลินิก) คืนคำแนะนำสัตว์ที่อาจเป็นตัวเดียวกัน"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "post_portal_pets"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                name:
+                  type: "string"
+                species:
+                  type: "string"
+                  enum:
+                    - "dog"
+                    - "cat"
+                    - "rabbit"
+                    - "bird"
+                    - "other"
+                breed:
+                  type: "string"
+                sex:
+                  type: "string"
+                  enum:
+                    - "male"
+                    - "female"
+                    - "unknown"
+                neutered:
+                  type: "boolean"
+                birth_date:
+                  type: "string"
+                  format: "date"
+                  example: "2026-12-16"
+                color:
+                  type: "string"
+                note:
+                  type: "string"
+              required:
+                - "name"
+                - "species"
+      responses:
+        "201":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+  "/portal/pets/{key}":
+    get:
+      tags:
+        - "Owner Portal"
+      summary: "ภาพรวมสัตว์หนึ่งตัวรวมทุกทะเบียนที่ลิงก์ไว้ (อ่านสดจากแต่ละที่ ไม่คัดลอกข้อมูล)"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "get_portal_pets_key"
+      parameters:
+        - name: "key"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[ph][0-9]+$"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+    put:
+      tags:
+        - "Owner Portal"
+      summary: "แก้ข้อมูลสัตว์ที่เพิ่มเอง (เฉพาะ key แบบ h — ทะเบียนคลินิกได้ 400)"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "put_portal_pets_key"
+      parameters:
+        - name: "key"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[ph][0-9]+$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                name:
+                  type: "string"
+                species:
+                  type: "string"
+                  enum:
+                    - "dog"
+                    - "cat"
+                    - "rabbit"
+                    - "bird"
+                    - "other"
+                breed:
+                  type: "string"
+                sex:
+                  type: "string"
+                  enum:
+                    - "male"
+                    - "female"
+                    - "unknown"
+                neutered:
+                  type: "boolean"
+                birth_date:
+                  type: "string"
+                  format: "date"
+                  example: "2026-12-16"
+                color:
+                  type: "string"
+                note:
+                  type: "string"
+                is_deceased:
+                  type: "boolean"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+    delete:
+      tags:
+        - "Owner Portal"
+      summary: "ลบสัตว์ที่เพิ่มเอง (เฉพาะ key แบบ h)"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "delete_portal_pets_key"
+      parameters:
+        - name: "key"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[ph][0-9]+$"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+  "/portal/pets/{key}/weights":
+    get:
+      tags:
+        - "Owner Portal"
+      summary: "น้ำหนักรวมจากทุกทะเบียนที่ลิงก์ไว้ (แต่ละจุดบอกที่มา place) สำหรับกราฟ"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "get_portal_pets_key_weights"
+      parameters:
+        - name: "key"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[ph][0-9]+$"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+    post:
+      tags:
+        - "Owner Portal"
+      summary: "บันทึกน้ำหนักที่บ้าน"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "post_portal_pets_key_weights"
+      parameters:
+        - name: "key"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[ph][0-9]+$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                weight_kg:
+                  type: "number"
+                measured_on:
+                  type: "string"
+                  format: "date"
+                  example: "2026-12-16"
+                  description: "ไม่ส่ง = วันนี้"
+                note:
+                  type: "string"
+              required:
+                - "weight_kg"
+      responses:
+        "201":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+  "/portal/pets/{key}/weights/{wid}":
+    delete:
+      tags:
+        - "Owner Portal"
+      summary: "ลบน้ำหนักที่บันทึกเอง"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "delete_portal_pets_key_weights_wid"
+      parameters:
+        - name: "key"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[ph][0-9]+$"
+        - name: "wid"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+  "/portal/pet-links":
+    post:
+      tags:
+        - "Owner Portal"
+      summary: "ลิงก์สัตว์หลายทะเบียนว่าเป็นตัวเดียวกัน"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "post_portal_pet_links"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                keys:
+                  type: "array"
+                  items:
+                    type: "string"
+                  description: "อย่างน้อย 2 key เช่น [\"p12\", \"h3\"]"
+                via:
+                  type: "string"
+                  enum:
+                    - "owner"
+                    - "match"
+              required:
+                - "keys"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+  "/portal/pet-links/{key}":
+    delete:
+      tags:
+        - "Owner Portal"
+      summary: "ยกเลิกลิงก์ของทะเบียนนี้ออกจากกลุ่ม"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "delete_portal_pet_links_key"
+      parameters:
+        - name: "key"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[ph][0-9]+$"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+  "/portal/pet-links/dismiss":
+    post:
+      tags:
+        - "Owner Portal"
+      summary: "ตอบ “ไม่ใช่ตัวเดียวกัน” ไม่ให้แนะนำคู่นี้อีก"
+      description: "**สิทธิ์:** OWNER\n\nอ้างอิงเอกสาร: ตารางที่ 5.11 พอร์ทัลเจ้าของสัตว์ (Pet Owner Portal)"
+      operationId: "post_portal_pet_links_dismiss"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                a:
+                  type: "string"
+                b:
+                  type: "string"
+              required:
+                - "a"
+                - "b"
+      responses:
+        "200":
+          description: "สำเร็จ"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
 components:
   securitySchemes:
     bearerAuth:

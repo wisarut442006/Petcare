@@ -1,7 +1,8 @@
 # เอกสาร API แบบ Swagger (OpenAPI 3.0)
 
-เอกสาร API ของระบบโรงพยาบาลสัตว์ ประกอบด้วย 130 operation ใน 102 เส้นทาง ตรงกับ Route Handler ทุกไฟล์ใน `src/app/api`
-แบ่งหมวด (tag) ตามตารางที่ 5.1–5.11 ในไฟล์ Word
+เอกสาร API ของระบบโรงพยาบาลสัตว์ (เวอร์ชัน 1.1.0) ประกอบด้วย 156 operation ใน 119 เส้นทาง ตรงกับ Route Handler ทุกไฟล์ใน `src/app/api`
+แบ่งหมวด (tag) ตามตารางที่ 5.1–5.11 ในไฟล์ Word — รวม endpoint ใหม่ของบัญชีเจ้าของ: นัดรวมทุกคลินิก, คลินิกภายนอก + สแกนใบนัดด้วย AI,
+สัตว์เลี้ยงที่เพิ่มเอง + ลิงก์ตัวเดียวกัน (`/portal/...`) และความยินยอม PDPA (`/auth/consent`)
 
 | ไฟล์ | ใช้ทำอะไร |
 |---|---|
@@ -51,7 +52,8 @@ Remove-Item -Recurse -Force public\swagger    # Windows PowerShell
 
 - ทุกเส้นทางขึ้นต้นด้วย `/api` รับ-ส่ง JSON ยกเว้นการอัปโหลดไฟล์ใช้ `multipart/form-data`
 - Access Token อายุ 30 นาที, Refresh Token 7 วัน ใช้ได้ครั้งเดียว (`POST /auth/refresh`)
-- ข้อผิดพลาด: `{ "error": "ข้อความ", "details": ... }` รหัส 400 / 401 / 403 / 404 / 409 / 429 / 500
+- ข้อผิดพลาด: `{ "error": "ข้อความ", "details": ... }` รหัส 400 / 401 / 403 / 404 / 409 / 429 / 500 (บาง endpoint มี 410 / 502 / 503 ระบุไว้ในแต่ละ operation)
+- สมัครสมาชิก (`/auth/register`, `/auth/register/clinic`, `/auth/google/complete`) ต้องส่ง `accept_privacy: true`
 - 5 บทบาท: OWNER, RECEPTIONIST, VET, NURSE, MANAGER — แต่ละ operation ระบุบทบาทที่เรียกได้ในคำอธิบาย
 
 ไฟล์ในโฟลเดอร์นี้แยกจากโค้ดหลัก ไม่ได้ติดตั้ง Swagger ลงในแอป หากโค้ด API เปลี่ยน ต้องปรับไฟล์เหล่านี้ตาม
