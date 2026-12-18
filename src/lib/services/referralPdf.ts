@@ -117,9 +117,15 @@ export async function referralPdf(r: { code: string; created_at: string; expires
   if (!s.visits.length) para("หมายเหตุ", "ยังไม่มีบันทึกการตรวจรักษา");
   for (const v of s.visits as any[]) {
     ensure(46);
-    doc.font("th-bold").fontSize(11).fillColor(SLATE900).text(`${thDate(v.visit_date)} · ${v.diagnosis ?? v.chief_complaint ?? "-"}`, L, y, { width: W * 0.7 });
-    doc.font("th").fontSize(9).fillColor(SLATE600).text(v.doctor_name ?? "", L + W * 0.7, y + 2, { width: W * 0.3, align: "right" });
-    y = doc.y + 2;
+    // Two columns: the row ends below the taller one (an empty column must not pull it back up).
+    const top = y;
+    doc.font("th-bold").fontSize(11).fillColor(SLATE900).text(`${thDate(v.visit_date)} · ${v.diagnosis ?? v.chief_complaint ?? "-"}`, L, top, { width: W * 0.7 });
+    let bottom = doc.y;
+    if (v.doctor_name) {
+      doc.font("th").fontSize(9).fillColor(SLATE600).text(v.doctor_name, L + W * 0.7, top + 2, { width: W * 0.3, align: "right" });
+      bottom = Math.max(bottom, doc.y);
+    }
+    y = bottom + 2;
     const vitals = [v.weight_kg && `${v.weight_kg} กก.`, v.temperature_c && `${v.temperature_c}°C`, v.heart_rate && `HR ${v.heart_rate}`, v.respiratory_rate && `RR ${v.respiratory_rate}`].filter(Boolean).join(" · ");
     para("อาการ", v.symptoms, L + 10, W - 10);
     para("ตรวจร่างกาย", v.examination, L + 10, W - 10);
@@ -139,9 +145,14 @@ export async function referralPdf(r: { code: string; created_at: string; expires
   for (const v of s.vaccinations as any[]) {
     ensure(16);
     doc.font("th").fontSize(10).fillColor(SLATE900);
-    doc.text(`${thDate(v.vaccinated_at)}  ${v.vaccine_name} (เข็มที่ ${v.dose_no})`, L, y, { width: W * 0.62 });
-    doc.fillColor(SLATE600).text(v.next_due_date ? `เข็มถัดไป ${thDate(v.next_due_date)}` : "", L + W * 0.62, y, { width: W * 0.38, align: "right" });
-    y = doc.y + 2;
+    const top = y;
+    doc.text(`${thDate(v.vaccinated_at)}  ${v.vaccine_name} (เข็มที่ ${v.dose_no})`, L, top, { width: W * 0.62 });
+    let bottom = doc.y;
+    if (v.next_due_date) {
+      doc.fillColor(SLATE600).text(`เข็มถัดไป ${thDate(v.next_due_date)}`, L + W * 0.62, top, { width: W * 0.38, align: "right" });
+      bottom = Math.max(bottom, doc.y);
+    }
+    y = bottom + 2;
   }
 
   // images (thumbnails)
