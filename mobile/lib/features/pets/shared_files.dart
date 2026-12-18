@@ -122,38 +122,56 @@ class SharedFileCard extends ConsumerWidget {
   }
 }
 
+String _fileUrl(SharedFile f, {required bool thumb}) =>
+    '/api/portal/files/${f.id}?clinic_id=${f.clinicId}${thumb ? '&variant=thumb' : ''}';
+
 /// The small picture of a shared file, or an icon when it has none.
-class FileThumb extends ConsumerWidget {
+class FileThumb extends StatelessWidget {
   const FileThumb(this.file, {super.key});
   final SharedFile file;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    Widget icon(IconData i) => Container(
-      color: AppColors.sageTint,
-      alignment: Alignment.center,
-      child: Icon(i, color: AppColors.sageDark, size: 36),
-    );
+  Widget build(BuildContext context) {
     if (!file.isImage && !file.hasThumb) {
-      return icon(Icons.description_outlined);
+      return const ThumbIcon(Icons.description_outlined);
     }
-    final bytes = ref.watch(
-      fileBytesProvider((
-        clinicId: file.clinicId,
-        fileId: file.id,
-        thumb: file.hasThumb,
-      )),
-    );
-    return bytes.when(
-      data: (b) => Image.memory(
-        b,
-        fit: BoxFit.cover,
-        gaplessPlayback: true,
-        errorBuilder: (_, _, _) => icon(Icons.broken_image_outlined),
-      ),
-      loading: () => Container(color: AppColors.grey),
-      error: (_, _) => icon(Icons.broken_image_outlined),
-    );
+    return AuthImage(_fileUrl(file, thumb: file.hasThumb));
+  }
+}
+
+/// A square tile with an icon, for files without a picture.
+class ThumbIcon extends StatelessWidget {
+  const ThumbIcon(this.icon, {super.key});
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    color: AppColors.sageTint,
+    alignment: Alignment.center,
+    child: Icon(icon, color: AppColors.sageDark, size: 36),
+  );
+}
+
+/// An image loaded with the sign-in token, cropped to fill its box.
+class AuthImage extends ConsumerWidget {
+  const AuthImage(this.url, {super.key});
+  final String url;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref
+        .watch(authBytesProvider(url))
+        .when(
+          data: (b) => Image.memory(
+            b,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) =>
+                const ThumbIcon(Icons.broken_image_outlined),
+          ),
+          loading: () => Container(color: AppColors.grey),
+          error: (_, _) => const ThumbIcon(Icons.broken_image_outlined),
+        );
   }
 }
 
@@ -167,19 +185,22 @@ void openSharedFile(BuildContext context, WidgetRef ref, SharedFile file) {
       ref,
       path: '/api/portal/files/${file.id}',
       query: {'clinic_id': file.clinicId},
-      fileName: '$name${_extension(file.mime, name)}',
+      fileName: '$name${fileExtension(file.mime, name)}',
     );
     return;
   }
-  Navigator.of(
+  openImageViewer(
     context,
-    rootNavigator: true,
-  ).push(MaterialPageRoute<void>(builder: (_) => _ImageViewer(file)));
+    url: _fileUrl(file, thumb: false),
+    title:
+        file.label ?? file.caption ?? Fmt(context).fileCategory(file.category),
+    caption: file.caption,
+  );
 }
 
 /// The extension a phone app needs to recognise the file, unless the name
 /// already has one.
-String _extension(String mime, String name) {
+String fileExtension(String mime, String name) {
   if (RegExp(r'\.[A-Za-z0-9]{2,4}$').hasMatch(name)) return '';
   return switch (mime) {
     'application/pdf' => '.pdf',
@@ -189,20 +210,29 @@ String _extension(String mime, String name) {
   };
 }
 
+/// Full-screen, zoomable view of an image behind the sign-in token.
+void openImageViewer(
+  BuildContext context, {
+  required String url,
+  required String title,
+  String? caption,
+}) {
+  Navigator.of(context, rootNavigator: true).push(
+    MaterialPageRoute<void>(
+      builder: (_) => _ImageViewer(url: url, title: title, caption: caption),
+    ),
+  );
+}
+
 class _ImageViewer extends ConsumerWidget {
-  const _ImageViewer(this.file);
-  final SharedFile file;
+  const _ImageViewer({required this.url, required this.title, this.caption});
+  final String url;
+  final String title;
+  final String? caption;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final f = Fmt(context);
-    final bytes = ref.watch(
-      fileBytesProvider((
-        clinicId: file.clinicId,
-        fileId: file.id,
-        thumb: false,
-      )),
-    );
+    final bytes = ref.watch(authBytesProvider(url));
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
@@ -210,7 +240,7 @@ class _ImageViewer extends ConsumerWidget {
         foregroundColor: Colors.white,
         iconTheme: const IconThemeData(color: Colors.white),
         title: Text(
-          file.label ?? file.caption ?? f.fileCategory(file.category),
+          title,
           style: const TextStyle(color: Colors.white, fontSize: 17),
         ),
       ),
@@ -223,16 +253,16 @@ class _ImageViewer extends ConsumerWidget {
             const Center(child: CircularProgressIndicator(color: Colors.white)),
         error: (e, _) => ErrorView(
           error: e,
-          onRetry: () => ref.invalidate(fileBytesProvider),
+          onRetry: () => ref.invalidate(authBytesProvider(url)),
         ),
       ),
-      bottomNavigationBar: file.caption == null
+      bottomNavigationBar: caption == null
           ? null
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  file.caption!,
+                  caption!,
                   style: const TextStyle(color: Colors.white),
                 ),
               ),

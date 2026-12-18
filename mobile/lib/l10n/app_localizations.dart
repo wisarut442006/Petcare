@@ -1895,6 +1895,30 @@ abstract class AppLocalizations {
   /// **'ผู้ให้บริการ AI'**
   String get aiProviderUnknown;
 
+  /// No description provided for @referralPdf.
+  ///
+  /// In th, this message translates to:
+  /// **'เปิด PDF ใบส่งตัว'**
+  String get referralPdf;
+
+  /// No description provided for @referralSent.
+  ///
+  /// In th, this message translates to:
+  /// **'ประวัติที่ส่งไปกับใบส่งตัว'**
+  String get referralSent;
+
+  /// No description provided for @referralSentNote.
+  ///
+  /// In th, this message translates to:
+  /// **'ข้อมูลชุดนี้ถูกบันทึกไว้ตอนออกใบส่งตัว คลินิกใหม่จะเห็นตามนี้'**
+  String get referralSentNote;
+
+  /// No description provided for @referralSentSummary.
+  ///
+  /// In th, this message translates to:
+  /// **'การรักษา {visits} ครั้ง · วัคซีน {vaccines} รายการ · รูป/ผลตรวจ {files} รายการ'**
+  String referralSentSummary(int visits, int vaccines, int files);
+
   /// No description provided for @referralsTitle.
   ///
   /// In th, this message translates to:

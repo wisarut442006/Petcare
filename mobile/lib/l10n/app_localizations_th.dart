@@ -1010,6 +1010,21 @@ class AppLocalizationsTh extends AppLocalizations {
   String get aiProviderUnknown => 'ผู้ให้บริการ AI';
 
   @override
+  String get referralPdf => 'เปิด PDF ใบส่งตัว';
+
+  @override
+  String get referralSent => 'ประวัติที่ส่งไปกับใบส่งตัว';
+
+  @override
+  String get referralSentNote =>
+      'ข้อมูลชุดนี้ถูกบันทึกไว้ตอนออกใบส่งตัว คลินิกใหม่จะเห็นตามนี้';
+
+  @override
+  String referralSentSummary(int visits, int vaccines, int files) {
+    return 'การรักษา $visits ครั้ง · วัคซีน $vaccines รายการ · รูป/ผลตรวจ $files รายการ';
+  }
+
+  @override
   String get referralsTitle => 'ใบส่งตัว / ย้ายประวัติ';
 
   @override

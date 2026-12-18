@@ -38,36 +38,6 @@ class VisitScreen extends ConsumerWidget {
               ...c.filesOf(visitId),
           ];
 
-          Widget section(String title, String? text) => text == null
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      SelectableText(text),
-                    ],
-                  ),
-                );
-
-          final vitals = [
-            if (visit.number('weight_kg') != null)
-              f.kg(visit.number('weight_kg')!),
-            if (visit.number('temperature_c') != null)
-              t.temperature('${visit.number('temperature_c')}'),
-            if (visit.number('heart_rate') != null)
-              t.heartRate('${visit.number('heart_rate')!.round()}'),
-            if (visit.number('respiratory_rate') != null)
-              t.respRate('${visit.number('respiratory_rate')!.round()}'),
-          ];
-
           return ListView(
             padding: const EdgeInsets.only(bottom: 32),
             children: [
@@ -84,30 +54,7 @@ class VisitScreen extends ConsumerWidget {
                   ].join(' · '),
                 ),
               ),
-              section(t.chiefComplaint, visit.field('chief_complaint')),
-              if (vitals.isNotEmpty) section(t.vitals, vitals.join(' · ')),
-              section(t.symptoms, visit.field('symptoms')),
-              section(t.examination, visit.field('examination')),
-              section(t.diagnosis, visit.field('diagnosis')),
-              section(t.procedures, visit.field('procedures')),
-              section(t.plan, visit.field('plan')),
-              section(t.advice, visit.field('advice')),
-              if (visit.prescriptions.isNotEmpty) ...[
-                SectionHeader(t.prescriptions),
-                for (final p in visit.prescriptions)
-                  ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.medication_outlined),
-                    title: Text('${p['name']}'),
-                    subtitle: Text(
-                      [
-                        if (p['quantity'] != null)
-                          '${p['quantity']} ${p['unit'] ?? ''}'.trim(),
-                        if (p['dosage'] != null) '${p['dosage']}',
-                      ].join(' · '),
-                    ),
-                  ),
-              ],
+              VisitDetails(visit),
               if (files.isNotEmpty) ...[
                 SectionHeader(t.tabFiles),
                 SizedBox(
@@ -126,6 +73,76 @@ class VisitScreen extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// What a visit's record says: complaint, vitals, findings, plan and
+/// prescriptions. Empty parts are left out.
+class VisitDetails extends StatelessWidget {
+  const VisitDetails(this.visit, {super.key});
+  final VisitDetail visit;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = Fmt(context);
+    final t = f.t;
+    Widget section(String title, String? text) => text == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(color: Theme.of(context).colorScheme.primary),
+                ),
+                const SizedBox(height: 2),
+                SelectableText(text),
+              ],
+            ),
+          );
+
+    final vitals = [
+      if (visit.number('weight_kg') != null) f.kg(visit.number('weight_kg')!),
+      if (visit.number('temperature_c') != null)
+        t.temperature('${visit.number('temperature_c')}'),
+      if (visit.number('heart_rate') != null)
+        t.heartRate('${visit.number('heart_rate')!.round()}'),
+      if (visit.number('respiratory_rate') != null)
+        t.respRate('${visit.number('respiratory_rate')!.round()}'),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        section(t.chiefComplaint, visit.field('chief_complaint')),
+        if (vitals.isNotEmpty) section(t.vitals, vitals.join(' · ')),
+        section(t.symptoms, visit.field('symptoms')),
+        section(t.examination, visit.field('examination')),
+        section(t.diagnosis, visit.field('diagnosis')),
+        section(t.procedures, visit.field('procedures')),
+        section(t.plan, visit.field('plan')),
+        section(t.advice, visit.field('advice')),
+        if (visit.prescriptions.isNotEmpty) ...[
+          SectionHeader(t.prescriptions),
+          for (final p in visit.prescriptions)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.medication_outlined),
+              title: Text('${p['name']}'),
+              subtitle: Text(
+                [
+                  if (p['quantity'] != null)
+                    '${p['quantity']} ${p['unit'] ?? ''}'.trim(),
+                  if (p['dosage'] != null) '${p['dosage']}',
+                ].join(' · '),
+              ),
+            ),
+        ],
+      ],
     );
   }
 }

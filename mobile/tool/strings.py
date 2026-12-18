@@ -343,6 +343,10 @@ S = {
     "aiProviderUnknown": ("ผู้ให้บริการ AI", "the AI provider"),
 
     # more, referrals, notifications, settings
+    "referralPdf": ("เปิด PDF ใบส่งตัว", "Open the referral PDF"),
+    "referralSent": ("ประวัติที่ส่งไปกับใบส่งตัว", "Records sent with this referral"),
+    "referralSentNote": ("ข้อมูลชุดนี้ถูกบันทึกไว้ตอนออกใบส่งตัว คลินิกใหม่จะเห็นตามนี้", "Saved when the referral was issued; the new clinic sees exactly this"),
+    "referralSentSummary": ("การรักษา {visits} ครั้ง · วัคซีน {vaccines} รายการ · รูป/ผลตรวจ {files} รายการ", "{visits} visits · {vaccines} vaccines · {files} images/results"),
     "referralsTitle": ("ใบส่งตัว / ย้ายประวัติ", "Referrals"),
     "referralsEmpty": ("ยังไม่มีใบส่งตัว — ออกได้จากหน้าสัตว์เลี้ยง", "No referrals yet — issue one from a pet's page."),
     "referralFrom": ("จาก {clinic}", "From {clinic}"),
@@ -381,7 +385,7 @@ S = {
     "aboutSection": ("แอป", "App"),
 }
 
-PLACEHOLDER_TYPES = {"n": "int", "total": "int", "count": "int", "y": "int", "m": "int"}
+PLACEHOLDER_TYPES = {"visits": "int", "vaccines": "int", "files": "int", "n": "int", "total": "int", "count": "int", "y": "int", "m": "int"}
 
 
 def arb(lang_index: int, locale: str) -> dict:

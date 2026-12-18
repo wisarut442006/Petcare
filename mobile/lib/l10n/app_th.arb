@@ -594,6 +594,23 @@
   "aiConsentDecline": "ไม่ยินยอม — แนบรูปอย่างเดียว",
   "aiConsentAccept": "ยินยอม แล้วเลือกรูป",
   "aiProviderUnknown": "ผู้ให้บริการ AI",
+  "referralPdf": "เปิด PDF ใบส่งตัว",
+  "referralSent": "ประวัติที่ส่งไปกับใบส่งตัว",
+  "referralSentNote": "ข้อมูลชุดนี้ถูกบันทึกไว้ตอนออกใบส่งตัว คลินิกใหม่จะเห็นตามนี้",
+  "referralSentSummary": "การรักษา {visits} ครั้ง · วัคซีน {vaccines} รายการ · รูป/ผลตรวจ {files} รายการ",
+  "@referralSentSummary": {
+    "placeholders": {
+      "visits": {
+        "type": "int"
+      },
+      "vaccines": {
+        "type": "int"
+      },
+      "files": {
+        "type": "int"
+      }
+    }
+  },
   "referralsTitle": "ใบส่งตัว / ย้ายประวัติ",
   "referralsEmpty": "ยังไม่มีใบส่งตัว — ออกได้จากหน้าสัตว์เลี้ยง",
   "referralFrom": "จาก {clinic}",

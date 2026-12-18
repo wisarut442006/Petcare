@@ -140,28 +140,26 @@ final sharedFilesProvider = FutureProvider.autoDispose
           : const [];
     });
 
-/// The bytes of a shared image (sent with the sign-in token, so it cannot be
-/// a plain image URL). Kept for a few minutes so scrolling back is instant.
-final fileBytesProvider = FutureProvider.autoDispose
-    .family<Uint8List, ({int clinicId, int fileId, bool thumb})>((
-      ref,
-      q,
-    ) async {
-      ref.watch(currentUserIdProvider);
-      final res = await ref
-          .watch(dioProvider)
-          .get<List<int>>(
-            '/api/portal/files/${q.fileId}',
-            queryParameters: {
-              'clinic_id': q.clinicId,
-              if (q.thumb) 'variant': 'thumb',
-            },
-            options: Options(responseType: ResponseType.bytes),
-          );
-      final keep = ref.keepAlive();
-      Timer(const Duration(minutes: 5), keep.close);
-      return Uint8List.fromList(res.data ?? const []);
-    });
+/// The bytes behind a URL that needs the sign-in token (a shared image, a
+/// referral image…), so it cannot be a plain image URL. Kept for a few
+/// minutes so scrolling back is instant.
+final authBytesProvider = FutureProvider.autoDispose.family<Uint8List, String>((
+  ref,
+  url,
+) async {
+  ref.watch(currentUserIdProvider);
+  final res = await ref
+      .watch(dioProvider)
+      .get<List<int>>(url, options: Options(responseType: ResponseType.bytes));
+  final keep = ref.keepAlive();
+  Timer(const Duration(minutes: 5), keep.close);
+  return Uint8List.fromList(res.data ?? const []);
+});
+
+/// GET /api/referrals/:id — the owner's view, with the records it carries.
+final referralDetailProvider = FutureProvider.autoDispose.family<Json, int>(
+  (ref, id) => _get(ref, '/api/referrals/$id'),
+);
 
 /// Writes. Screens call these, then invalidate the providers that changed.
 class PortalApi {

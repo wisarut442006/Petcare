@@ -1015,6 +1015,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiProviderUnknown => 'the AI provider';
 
   @override
+  String get referralPdf => 'Open the referral PDF';
+
+  @override
+  String get referralSent => 'Records sent with this referral';
+
+  @override
+  String get referralSentNote =>
+      'Saved when the referral was issued; the new clinic sees exactly this';
+
+  @override
+  String referralSentSummary(int visits, int vaccines, int files) {
+    return '$visits visits · $vaccines vaccines · $files images/results';
+  }
+
+  @override
   String get referralsTitle => 'Referrals';
 
   @override
