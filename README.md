@@ -246,7 +246,7 @@ Pet Hotel: เลือกช่วงวันที่ → ดูกรงว�
 
 ### เอกสาร API (Swagger / OpenAPI 3.0)
 
-เอกสาร API (130 operation) อยู่ที่ [`word/swagger/`](word/swagger/) แยกจากระบบหลัก ไม่ถูก build และไม่ถูก deploy — ยังไม่รวม endpoint ที่เพิ่มหลัง 16 ธ.ค. 2569 (นัดรวม/คลินิกภายนอก, สัตว์เลี้ยงที่เพิ่มเอง/ลิงก์, `/auth/consent`) ดูรายการในตารางด้านบน
+เอกสาร API (156 operation ใน 119 เส้นทาง ครบทุก endpoint รวมนัดรวม/คลินิกภายนอก, สัตว์เลี้ยงที่เพิ่มเอง/ลิงก์ และ `/auth/consent`) อยู่ที่ [`word/swagger/`](word/swagger/) แยกจากระบบหลัก ไม่ถูก build และไม่ถูก deploy
 
 - `openapi.yaml` / `openapi.json` — นำเข้า Swagger Editor, Postman หรือ Insomnia ได้
 - `index.html` — ดับเบิลคลิกเปิดด้วยเบราว์เซอร์เพื่ออ่านเอกสารได้ทันที (ต้องต่ออินเทอร์เน็ต)
