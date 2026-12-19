@@ -2324,8 +2324,128 @@ abstract class AppLocalizations {
   /// No description provided for @editProfile.
   ///
   /// In th, this message translates to:
-  /// **'แก้ไขชื่อ / เบอร์โทร'**
+  /// **'แก้ไขโปรไฟล์'**
   String get editProfile;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'โปรไฟล์'**
+  String get profileTitle;
+
+  /// No description provided for @profileOpen.
+  ///
+  /// In th, this message translates to:
+  /// **'ดูและแก้ไขโปรไฟล์'**
+  String get profileOpen;
+
+  /// No description provided for @profileSince.
+  ///
+  /// In th, this message translates to:
+  /// **'ใช้ PetCare ตั้งแต่ {date}'**
+  String profileSince(String date);
+
+  /// No description provided for @profilePhotoPrivate.
+  ///
+  /// In th, this message translates to:
+  /// **'รูปนี้เห็นเฉพาะคุณ คลินิกไม่เห็น'**
+  String get profilePhotoPrivate;
+
+  /// No description provided for @profileStatPets.
+  ///
+  /// In th, this message translates to:
+  /// **'สัตว์เลี้ยง'**
+  String get profileStatPets;
+
+  /// No description provided for @profileStatClinics.
+  ///
+  /// In th, this message translates to:
+  /// **'คลินิกที่เชื่อม'**
+  String get profileStatClinics;
+
+  /// No description provided for @profileStatUpcoming.
+  ///
+  /// In th, this message translates to:
+  /// **'นัดที่จะถึง'**
+  String get profileStatUpcoming;
+
+  /// No description provided for @profileEmailLogin.
+  ///
+  /// In th, this message translates to:
+  /// **'อีเมล · ใช้เข้าสู่ระบบ'**
+  String get profileEmailLogin;
+
+  /// No description provided for @profileEmailLocked.
+  ///
+  /// In th, this message translates to:
+  /// **'อีเมลใช้เข้าสู่ระบบ จึงเปลี่ยนไม่ได้'**
+  String get profileEmailLocked;
+
+  /// No description provided for @profileEmailLockedShort.
+  ///
+  /// In th, this message translates to:
+  /// **'เปลี่ยนไม่ได้'**
+  String get profileEmailLockedShort;
+
+  /// No description provided for @profileGoogleOn.
+  ///
+  /// In th, this message translates to:
+  /// **'เข้าสู่ระบบด้วย Google ได้'**
+  String get profileGoogleOn;
+
+  /// No description provided for @profileGoogleOff.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่ได้เชื่อม'**
+  String get profileGoogleOff;
+
+  /// No description provided for @profileClinicNote.
+  ///
+  /// In th, this message translates to:
+  /// **'เปลี่ยนในแอปแล้ว ข้อมูลที่คลินิกเก็บไว้จะไม่เปลี่ยนตาม ถ้าย้ายเบอร์ แจ้งคลินิกด้วยนะ'**
+  String get profileClinicNote;
+
+  /// No description provided for @profileNoPhone.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่ได้ใส่เบอร์'**
+  String get profileNoPhone;
+
+  /// No description provided for @avatarTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'รูปโปรไฟล์'**
+  String get avatarTitle;
+
+  /// No description provided for @avatarChange.
+  ///
+  /// In th, this message translates to:
+  /// **'เปลี่ยนรูป'**
+  String get avatarChange;
+
+  /// No description provided for @avatarDeleteTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบรูปโปรไฟล์?'**
+  String get avatarDeleteTitle;
+
+  /// No description provided for @avatarDeleteLoss.
+  ///
+  /// In th, this message translates to:
+  /// **'รูปจะถูกลบ กู้คืนไม่ได้'**
+  String get avatarDeleteLoss;
+
+  /// No description provided for @avatarDeleteSafe.
+  ///
+  /// In th, this message translates to:
+  /// **'บัญชีและข้อมูลสัตว์เลี้ยงยังอยู่ครบ'**
+  String get avatarDeleteSafe;
+
+  /// No description provided for @avatarDelete.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบรูปโปรไฟล์'**
+  String get avatarDelete;
 
   /// No description provided for @linkedClinicsTitle.
   ///

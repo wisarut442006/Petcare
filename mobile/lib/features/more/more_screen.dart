@@ -9,8 +9,7 @@ import '../../core/locale.dart';
 import '../../core/portal_api.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
-import '../auth/auth_widgets.dart';
-import '../pets/pet_avatar.dart';
+import 'profile_screen.dart';
 
 /// The More tab: profile, shortcuts (notifications, referrals, bills), two
 /// dropdowns (linked clinics; settings & privacy) and sign-out.
@@ -36,43 +35,7 @@ class MoreScreen extends ConsumerWidget {
         // room for the floating tab bar
         padding: const EdgeInsets.only(bottom: 110),
         children: [
-          AppCard(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-            child: Row(
-              children: [
-                PetAvatar(me.fullName, radius: 24),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        me.fullName,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        [me.email, if (me.phone != null) me.phone!].join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined),
-                  tooltip: t.editProfile,
-                  onPressed: () => _editProfile(context, ref),
-                ),
-              ],
-            ),
-          ),
+          const _ProfileCard(),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
             child: IntrinsicHeight(
@@ -443,55 +406,108 @@ class _DropItem extends StatelessWidget {
   }
 }
 
-Future<void> _editProfile(BuildContext context, WidgetRef ref) async {
-  final t = Fmt(context).t;
-  final me = ref.read(meProvider);
-  final name = TextEditingController(text: me.fullName);
-  final phone = TextEditingController(text: me.phone ?? '');
-  final form = GlobalKey<FormState>();
-  final save = await showDialog<bool>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text(t.editProfile),
-      content: Form(
-        key: form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: name,
-              decoration: InputDecoration(labelText: t.fullName),
-              validator: (v) => (v ?? '').trim().isEmpty ? t.required : null,
+/// The account at the top of the More tab: photo (the owner's own), name,
+/// phone and e-mail. Tapping it opens the profile page.
+class _ProfileCard extends ConsumerWidget {
+  const _ProfileCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Fmt(context).t;
+    final me = ref.watch(meProvider);
+    const sub = TextStyle(fontSize: 13, color: AppColors.muted);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const ValueKey('profile-card'),
+          onTap: () => context.push('/profile'),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        const UserAvatar(radius: 32),
+                        Positioned(
+                          right: -2,
+                          bottom: -2,
+                          child: Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: AppColors.sage,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                            child: const Icon(
+                              Icons.photo_camera_outlined,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            me.fullName,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (me.phone != null) Text(me.phone!, style: sub),
+                          Text(
+                            me.email,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: sub,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Divider(height: 1, color: AppColors.line),
+                SizedBox(
+                  height: 44,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          t.profileOpen,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.sageDark,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right,
+                        size: 20,
+                        color: AppColors.sageDark,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            TextFormField(
-              controller: phone,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(labelText: t.phone),
-              validator: (v) => validatePhone(t, v),
-            ),
-          ],
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(c, false),
-          child: Text(t.cancel),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (form.currentState!.validate()) Navigator.pop(c, true);
-          },
-          child: Text(t.save),
-        ),
-      ],
-    ),
-  );
-  if (save != true || !context.mounted) return;
-  await runAction(context, () async {
-    await ref.read(portalApiProvider).updateSettings({
-      'full_name': name.text.trim(),
-      'phone': phone.text.trim(),
-    });
-    await ref.read(authProvider.notifier).reloadMe();
-  }, done: t.saved);
+    );
+  }
 }

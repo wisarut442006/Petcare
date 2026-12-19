@@ -1260,7 +1260,72 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileSection => 'Account';
 
   @override
-  String get editProfile => 'Edit name / phone';
+  String get editProfile => 'Edit profile';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get profileOpen => 'View and edit profile';
+
+  @override
+  String profileSince(String date) {
+    return 'Using PetCare since $date';
+  }
+
+  @override
+  String get profilePhotoPrivate => 'Only you see this photo. Clinics don\'t.';
+
+  @override
+  String get profileStatPets => 'Pets';
+
+  @override
+  String get profileStatClinics => 'Linked clinics';
+
+  @override
+  String get profileStatUpcoming => 'Upcoming';
+
+  @override
+  String get profileEmailLogin => 'E-mail · used to sign in';
+
+  @override
+  String get profileEmailLocked =>
+      'Your e-mail is how you sign in, so it can\'t be changed.';
+
+  @override
+  String get profileEmailLockedShort => 'Can\'t be changed';
+
+  @override
+  String get profileGoogleOn => 'You can sign in with Google';
+
+  @override
+  String get profileGoogleOff => 'Not linked';
+
+  @override
+  String get profileClinicNote =>
+      'Changes here don\'t update what your clinics keep on file. If your number changes, let your clinic know too.';
+
+  @override
+  String get profileNoPhone => 'No phone number';
+
+  @override
+  String get avatarTitle => 'Profile photo';
+
+  @override
+  String get avatarChange => 'Change photo';
+
+  @override
+  String get avatarDeleteTitle => 'Remove your profile photo?';
+
+  @override
+  String get avatarDeleteLoss => 'The photo is deleted. It cannot be restored.';
+
+  @override
+  String get avatarDeleteSafe =>
+      'Your account and pets\' details stay as they are';
+
+  @override
+  String get avatarDelete => 'Remove profile photo';
 
   @override
   String get linkedClinicsTitle => 'Linked clinics';

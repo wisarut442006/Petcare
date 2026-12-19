@@ -751,6 +751,71 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'เข้าสู่ระบบ'), findsOneWidget);
   });
 
+  testWidgets('profile: More card → profile page → edit name and phone', (
+    tester,
+  ) async {
+    var name = 'Somchai Jaidee';
+    final (server, _) = await pumpApp(
+      tester,
+      saved: const Tokens(access: 'A1', refresh: 'R1'),
+      routes: {
+        'GET /api/auth/me': (_, _) => (
+          200,
+          {
+            ...me(),
+            'full_name': name,
+            'created_at': '2026-12-01T03:00:00Z',
+            'avatar_version': null,
+          },
+        ),
+        'GET /api/portal/settings': (_, _) => (
+          200,
+          {
+            'profile': {'has_password': true, 'google_linked': true},
+            'prefs': {},
+          },
+        ),
+        'PATCH /api/portal/settings': (_, b) {
+          name = b['full_name'] as String;
+          return (200, {'profile': {}, 'prefs': {}});
+        },
+      },
+    );
+    await tester.tap(find.byKey(const ValueKey('nav-3')));
+    await tester.pumpAndSettle();
+    expect(find.text('ดูและแก้ไขโปรไฟล์'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('profile-card')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ใช้ PetCare ตั้งแต่ ธันวาคม 2569'), findsOneWidget);
+    expect(find.text('รูปนี้เห็นเฉพาะคุณ คลินิกไม่เห็น'), findsOneWidget);
+    expect(find.text('owner@example.com'), findsOneWidget);
+    expect(find.text('เข้าสู่ระบบด้วย Google ได้'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('profile-edit')));
+    await tester.pumpAndSettle();
+    expect(find.text('อีเมลใช้เข้าสู่ระบบ จึงเปลี่ยนไม่ได้'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-name')),
+      'Somchai Rakmaew',
+    );
+    await tester.tap(find.byKey(const ValueKey('profile-save')));
+    await tester.pumpAndSettle();
+    expect(server.calls, contains('PATCH /api/portal/settings'));
+    expect(
+      find.byKey(const ValueKey('profile-save')),
+      findsNothing,
+      reason: 'closed',
+    );
+    expect(find.text('Somchai Rakmaew'), findsWidgets);
+
+    // the photo sheet: no photo yet → take / choose only, no remove
+    await tester.tap(find.byKey(const ValueKey('avatar-camera')));
+    await tester.pumpAndSettle();
+    expect(find.text('เลือกจากคลังภาพ'), findsOneWidget);
+    expect(find.text('ลบรูปโปรไฟล์'), findsNothing);
+  });
+
   testWidgets('settings dropdown opens the notification settings page', (
     tester,
   ) async {

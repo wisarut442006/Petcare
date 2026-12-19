@@ -1249,7 +1249,70 @@ class AppLocalizationsTh extends AppLocalizations {
   String get profileSection => 'บัญชี';
 
   @override
-  String get editProfile => 'แก้ไขชื่อ / เบอร์โทร';
+  String get editProfile => 'แก้ไขโปรไฟล์';
+
+  @override
+  String get profileTitle => 'โปรไฟล์';
+
+  @override
+  String get profileOpen => 'ดูและแก้ไขโปรไฟล์';
+
+  @override
+  String profileSince(String date) {
+    return 'ใช้ PetCare ตั้งแต่ $date';
+  }
+
+  @override
+  String get profilePhotoPrivate => 'รูปนี้เห็นเฉพาะคุณ คลินิกไม่เห็น';
+
+  @override
+  String get profileStatPets => 'สัตว์เลี้ยง';
+
+  @override
+  String get profileStatClinics => 'คลินิกที่เชื่อม';
+
+  @override
+  String get profileStatUpcoming => 'นัดที่จะถึง';
+
+  @override
+  String get profileEmailLogin => 'อีเมล · ใช้เข้าสู่ระบบ';
+
+  @override
+  String get profileEmailLocked => 'อีเมลใช้เข้าสู่ระบบ จึงเปลี่ยนไม่ได้';
+
+  @override
+  String get profileEmailLockedShort => 'เปลี่ยนไม่ได้';
+
+  @override
+  String get profileGoogleOn => 'เข้าสู่ระบบด้วย Google ได้';
+
+  @override
+  String get profileGoogleOff => 'ยังไม่ได้เชื่อม';
+
+  @override
+  String get profileClinicNote =>
+      'เปลี่ยนในแอปแล้ว ข้อมูลที่คลินิกเก็บไว้จะไม่เปลี่ยนตาม ถ้าย้ายเบอร์ แจ้งคลินิกด้วยนะ';
+
+  @override
+  String get profileNoPhone => 'ยังไม่ได้ใส่เบอร์';
+
+  @override
+  String get avatarTitle => 'รูปโปรไฟล์';
+
+  @override
+  String get avatarChange => 'เปลี่ยนรูป';
+
+  @override
+  String get avatarDeleteTitle => 'ลบรูปโปรไฟล์?';
+
+  @override
+  String get avatarDeleteLoss => 'รูปจะถูกลบ กู้คืนไม่ได้';
+
+  @override
+  String get avatarDeleteSafe => 'บัญชีและข้อมูลสัตว์เลี้ยงยังอยู่ครบ';
+
+  @override
+  String get avatarDelete => 'ลบรูปโปรไฟล์';
 
   @override
   String get linkedClinicsTitle => 'คลินิกที่เชื่อมต่อ';

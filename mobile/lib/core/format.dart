@@ -36,6 +36,10 @@ class Fmt {
     return '${DateFormat('EEE', _lang).format(d)} ${date(d)}';
   }
 
+  /// Month and year: "ธันวาคม 2569" / "December 2026".
+  String monthYear(DateTime d) =>
+      '${DateFormat('MMMM', _lang).format(d)} ${_th ? d.year + 543 : d.year}';
+
   /// Short month name: "ธ.ค." / "Dec".
   String monthShort(DateTime d) => DateFormat('MMM', _lang).format(d);
 
