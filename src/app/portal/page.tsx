@@ -7,7 +7,11 @@ import { Badge, Card, cx, Empty, ErrorBox, Loading, Stat, Table, Td } from "@/co
 import { APPT_STATUS, APPT_TYPE, bkkDate, fmtDate, fmtDateTime, SEX_LABEL, SPECIES_LABEL, useApi } from "@/lib/client";
 import { EXT_STATUS, SourceBadge } from "./external";
 import { NOTIF_STYLE } from "./parts";
+import { petHref, placeOf, type OwnerPets, type PetGroup } from "./petGroups";
 import { usePortal } from "./PortalShell";
+
+/** One animal on the home page: its group (records the owner linked) + each clinic record's portal row */
+type Animal = { g: PetGroup; rows: any[]; main: any | null; lastVisit: string | null; due: any | null };
 
 export default function PortalHome() {
   const me = useMe();
@@ -15,17 +19,28 @@ export default function PortalHome() {
   const today = bkkDate();
   // every clinic (in the system + outside ones the owner recorded), not just the one being looked at
   const all = useApi<{ items: any[] }>("/portal/appointments");
+  // each animal once, however many clinics it is registered at (as on /portal/pets and in the app)
+  const owned = useApi<OwnerPets>("/portal/pets");
 
-  if (error) return <ErrorBox error={error} />;
-  if (!data) return <Loading />;
+  if (error || owned.error) return <ErrorBox error={error ?? owned.error} />;
+  if (!data || !owned.data) return <Loading />;
+
+  const animals: Animal[] = owned.data.groups.map((g) => {
+    const rows = g.members.filter((m) => m.kind === "clinic").map((m) => data.pets.find((p: any) => p.pet_id === m.pet_id)).filter(Boolean);
+    const main = data.pets.find((p: any) => `p${p.pet_id}` === g.key) ?? rows[0] ?? null;
+    const lastVisit = rows.map((p) => p.last_visit).filter(Boolean).sort().at(-1) ?? null;
+    const due = rows.filter((p) => p.next_vaccine_due).sort((a, b) => a.next_vaccine_due.localeCompare(b.next_vaccine_due))[0] ?? null;
+    return { g, rows, main, lastVisit, due };
+  });
 
   const upcoming = (all.data?.items ?? []).filter((a: any) =>
     a.source === "clinic" ? new Date(a.appointment_at) >= new Date() && ["pending", "confirmed", "checked_in"].includes(a.status) : a.status === "scheduled" && a.appointment_date >= today,
   );
-  const due = data.pets
-    .filter((p: any) => p.next_vaccine_due && p.next_vaccine_due <= bkkDate(14))
-    .sort((a: any, b: any) => a.next_vaccine_due.localeCompare(b.next_vaccine_due));
-  const overdue = due.filter((p: any) => p.next_vaccine_due < today).length;
+  // per animal: the soonest vaccine due at any of its clinics
+  const due = animals
+    .filter((a) => a.due && a.due.next_vaccine_due <= bkkDate(14))
+    .sort((a, b) => a.due.next_vaccine_due.localeCompare(b.due.next_vaccine_due));
+  const overdue = due.filter((a) => a.due.next_vaccine_due < today).length;
   const hour = Number(new Date().toLocaleString("en-US", { timeZone: "Asia/Bangkok", hour: "numeric", hour12: false }));
   const greet = hour < 12 ? "สวัสดีตอนเช้า" : hour < 17 ? "สวัสดีตอนบ่าย" : "สวัสดีตอนเย็น";
 
@@ -42,7 +57,7 @@ export default function PortalHome() {
       {!data.owner ? <NotLinked email={me.email} /> : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat icon="paw" label="สัตว์เลี้ยง" value={`${data.pets.length} ตัว`} hint={data.clinics.length > 1 ? `จาก ${data.clinics.length} คลินิก` : data.clinics[0]?.clinic_name} />
+            <Stat icon="paw" label="สัตว์เลี้ยง" value={`${animals.length} ตัว`} hint={data.clinics.length > 1 ? `จาก ${data.clinics.length} คลินิก` : data.clinics[0]?.clinic_name} />
             <Stat icon="calendar" tone="sky" label="นัดที่จะถึง (ทุกคลินิก)" value={upcoming.length}
               hint={upcoming[0] ? `ครั้งถัดไป ${upcoming[0].has_time ? fmtDateTime(upcoming[0].appointment_at) : fmtDate(upcoming[0].appointment_date)} · ${upcoming[0].clinic_name}` : "ยังไม่มีนัด"} />
             <Stat icon="syringe" tone={overdue ? "rose" : "amber"} label="วัคซีนใน 14 วัน" value={due.length}
@@ -53,9 +68,9 @@ export default function PortalHome() {
           <div className="grid gap-6 xl:grid-cols-3">
             <div className="space-y-6 xl:col-span-2">
               <Card title="สัตว์เลี้ยงของฉัน" action={<Link href="/portal/pets" className="text-sm font-medium text-teal-700 hover:underline">ดูทั้งหมด</Link>}>
-                {!data.pets.length ? <Empty text="ยังไม่มีสัตว์เลี้ยงในระบบ กรุณาติดต่อเคาน์เตอร์คลินิก" /> : (
+                {!animals.length ? <Empty text="ยังไม่มีสัตว์เลี้ยงในระบบ กรุณาติดต่อเคาน์เตอร์คลินิก" /> : (
                   <div className="grid gap-4 sm:grid-cols-2">
-                    {data.pets.slice(0, 4).map((p: any) => <PetMini key={p.pet_id} p={p} today={today} many={data.clinics.length > 1} />)}
+                    {animals.slice(0, 4).map((a) => <PetMini key={a.g.key} a={a} today={today} />)}
                   </div>
                 )}
               </Card>
@@ -84,13 +99,13 @@ export default function PortalHome() {
               <Card title="ต้องทำเร็ว ๆ นี้" pad={false}>
                 {!due.length ? <p className="px-5 py-6 text-sm text-slate-500">ไม่มีวัคซีนที่ต้องฉีดใน 14 วันข้างหน้า</p> : (
                   <ul className="divide-y divide-slate-100">
-                    {due.map((p: any) => {
+                    {due.map(({ g, due: p }) => {
                       const late = p.next_vaccine_due < today;
                       return (
-                        <li key={p.pet_id} className="flex items-center gap-3 px-5 py-3">
-                          <PetAvatar pet={p} size={40} />
+                        <li key={g.key} className="flex items-center gap-3 px-5 py-3">
+                          <PetAvatar pet={groupAvatar(g)} size={40} />
                           <div className="min-w-0 flex-1 text-sm">
-                            <p className="font-medium text-slate-900">{p.name}{data.clinics.length > 1 && <span className="font-normal text-slate-400"> · {p.clinic_name}</span>}</p>
+                            <p className="font-medium text-slate-900">{g.name}{data.clinics.length > 1 && <span className="font-normal text-slate-400"> · {p.clinic_name}</span>}</p>
                             <p className={late ? "text-rose-600" : "text-amber-700"}>วัคซีน{late ? "เลยกำหนด" : "ครบกำหนด"} {fmtDate(p.next_vaccine_due)}</p>
                           </div>
                           <button onClick={() => book({ pet_id: p.pet_id, clinic_id: p.clinic_id, type: "vaccine" })} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-teal-700 ring-1 ring-teal-200 hover:bg-teal-50">
@@ -147,19 +162,26 @@ export default function PortalHome() {
   );
 }
 
-function PetMini({ p, today, many }: { p: any; today: string; many: boolean }) {
-  const late = p.next_vaccine_due && p.next_vaccine_due < today;
+/** The owner's own photo of the animal (never a clinic's) */
+const groupAvatar = (g: PetGroup) => ({ pet_id: 0, name: g.name, species: g.species, photo_key: g.photo_key, photo_version: g.photo_version });
+
+function PetMini({ a, today }: { a: Animal; today: string }) {
+  const { g, main, lastVisit, due } = a;
+  const ref = g.members.find((m) => m.key === g.key) ?? g.members[0];
+  const info = g.members.find((m) => m.kind === "home") ?? ref;
+  const places = g.members.map(placeOf).filter((v, i, xs) => xs.indexOf(v) === i).join(" · ");
+  const late = due && due.next_vaccine_due < today;
   return (
-    <Link href={`/portal/pets/${p.pet_id}`} className="flex items-center gap-4 rounded-xl p-3 ring-1 ring-slate-200 transition hover:bg-slate-50 hover:ring-teal-300">
-      <PetAvatar pet={p} size={56} />
+    <Link href={petHref(ref)} className="flex items-center gap-4 rounded-xl p-3 ring-1 ring-slate-200 transition hover:bg-slate-50 hover:ring-teal-300">
+      <PetAvatar pet={groupAvatar(g)} size={56} />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold text-slate-900">{p.name}</p>
-        {many && <p className="truncate text-xs text-teal-700">{p.clinic_name}</p>}
-        <p className="truncate text-sm text-slate-500">{SPECIES_LABEL[p.species]} · {p.breed ?? "-"} · {SEX_LABEL[p.sex]}</p>
+        <p className="truncate font-semibold text-slate-900">{g.name}</p>
+        <p className="truncate text-xs text-teal-700" title={places}>{places}</p>
+        <p className="truncate text-sm text-slate-500">{SPECIES_LABEL[info.species]} · {info.breed ?? main?.breed ?? "-"} · {SEX_LABEL[info.sex] ?? "-"}</p>
         <p className="mt-0.5 truncate text-xs text-slate-500">
-          {p.age_years != null ? `${p.age_years} ปี` : "ไม่ทราบอายุ"}{p.weight_kg ? ` · ${Number(p.weight_kg)} กก.` : ""} · ตรวจล่าสุด {p.last_visit ? fmtDate(p.last_visit) : "-"}
+          {main?.age_years != null ? `${main.age_years} ปี` : "ไม่ทราบอายุ"}{main?.weight_kg ? ` · ${Number(main.weight_kg)} กก.` : ""} · ตรวจล่าสุด {lastVisit ? fmtDate(lastVisit) : "-"}
         </p>
-        {p.next_vaccine_due && <p className={cx("mt-0.5 text-xs font-medium", late ? "text-rose-600" : "text-slate-500")}>วัคซีนถัดไป {fmtDate(p.next_vaccine_due)}</p>}
+        {due && <p className={cx("mt-0.5 text-xs font-medium", late ? "text-rose-600" : "text-slate-500")}>วัคซีนถัดไป {fmtDate(due.next_vaccine_due)}{g.members.length > 1 ? ` · ${due.clinic_name}` : ""}</p>}
       </div>
       <Icon name="chevronRight" size={18} className="text-slate-300" />
     </Link>

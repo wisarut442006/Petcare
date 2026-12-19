@@ -88,7 +88,13 @@ function HomePet({ petKey }: { petKey: string }) {
     <div className="space-y-6">
       <Card>
         <div className="flex flex-wrap items-start gap-5">
-          <PetAvatar pet={{ pet_id: 0, name: p.name, species: p.species, photo_version: null }} size={96} />
+          <PetAvatar
+            pet={{ pet_id: 0, name: p.name, species: p.species, photo_key: data.group.photo_key, photo_version: data.group.photo_version }}
+            size={96}
+            editable
+            ownerKey={data.group.photo_key ?? petKey}
+            onChanged={reload}
+          />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-2xl font-bold text-slate-900">{p.name}</h2>

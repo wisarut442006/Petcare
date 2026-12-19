@@ -1,5 +1,6 @@
 import { route } from "@/lib/api";
 import { query, queryOne, runAsClinic } from "@/lib/db";
+import { ownerPhotosByPetId } from "@/lib/services/ownerPets";
 import { ownerLinks } from "@/lib/services/session";
 
 // GET /api/portal — Pet Owner Portal across EVERY clinic the account is linked to: pets and bills
@@ -9,7 +10,8 @@ import { ownerLinks } from "@/lib/services/session";
 export const GET = route(
   ["OWNER"],
   async ({ user }) => {
-    const links = await ownerLinks(user.userId);
+    // the owner's own photos (never the clinic's): the animal's photo for each clinic record
+    const [links, photos] = await Promise.all([ownerLinks(user.userId), ownerPhotosByPetId(user.userId)]);
     const perClinic = await Promise.all(
       links.map((link) =>
         runAsClinic(link.clinic_id, async () => {
@@ -17,7 +19,6 @@ export const GET = route(
             queryOne(`SELECT owner_id, hn, full_name, phone, email, address FROM owners WHERE owner_id = $1`, [link.owner_id]),
             query(
               `SELECT p.*, date_part('year', age(p.birth_date))::int AS age_years,
-                      (SELECT floor(extract(epoch FROM ph.updated_at) * 1000)::bigint FROM pet_photos ph WHERE ph.pet_id = p.pet_id) AS photo_version,
                       (SELECT max(visit_date) FROM visits v WHERE v.pet_id = p.pet_id AND v.status <> 'CANCELLED') AS last_visit,
                       (SELECT min(next_due_date) FROM vaccinations va WHERE va.pet_id = p.pet_id AND va.next_due_date IS NOT NULL
                           AND NOT EXISTS (SELECT 1 FROM vaccinations v2 WHERE v2.pet_id = va.pet_id AND v2.vaccine_name = va.vaccine_name
@@ -32,7 +33,7 @@ export const GET = route(
             ),
           ]);
           const tag = { clinic_id: link.clinic_id, clinic_name: link.clinic_name };
-          return { link, owner, pets: pets.map((p) => ({ ...p, ...tag })), invoices: invoices.map((i) => ({ ...i, ...tag })) };
+          return { link, owner, pets: pets.map((p: any) => ({ ...p, ...tag, ...(photos.get(p.pet_id) ?? { photo_key: null, photo_version: null }) })), invoices: invoices.map((i) => ({ ...i, ...tag })) };
         }),
       ),
     );

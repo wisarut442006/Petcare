@@ -1,5 +1,6 @@
 import { body, isStaff, notFound, reqInt, route } from "@/lib/api";
 import { query, queryOne } from "@/lib/db";
+import { ownerPhotosByPetId } from "@/lib/services/ownerPets";
 import { assertPetAccess, petFields } from "@/lib/services/pets";
 
 type P = { id: string };
@@ -16,6 +17,8 @@ export const GET = route<P>("any", async ({ user, params }) => {
     [id],
   );
   if (!pet) throw notFound();
+  // the owner sees their own photo of the animal, never the clinic's (migration 016)
+  if (!isStaff(user)) Object.assign(pet, (await ownerPhotosByPetId(user.userId)).get(id) ?? { photo_key: null, photo_version: null });
   // clinical working notes (HPI, differentials, internal note…) are for staff only — never in the owner view;
   // advice (คำแนะนำสำหรับเจ้าของ) and vitals are for the owner too
   const staffCols = isStaff(user)

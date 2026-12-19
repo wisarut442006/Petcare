@@ -14,13 +14,21 @@ export function PetProfile({ pet, actions, compact, media, ownerView, petKey, on
   petKey?: string;
 }) {
   const [tab, setTab] = useState<"history" | "media" | "vaccines" | "appointments" | "boarding">("history");
-  const [photoVersion, setPhotoVersion] = useState<string | number | null | undefined>(undefined);
+  // after an upload here, before the page reloads
+  const [photo, setPhoto] = useState<{ photo_version: string | number | null; photo_key?: string | null } | null>(null);
   const [weights, setWeights] = useState(false);
   return (
     <div className="space-y-6">
       <Card>
         <div className="flex flex-wrap items-start gap-5">
-          <PetAvatar pet={{ ...pet, photo_version: photoVersion === undefined ? pet.photo_version : photoVersion }} size={88} editable onChanged={(v) => { setPhotoVersion(v); onPhotoChanged?.(); }} />
+          <PetAvatar
+            pet={{ ...pet, ...photo }}
+            size={88}
+            editable
+            // owner portal: the owner's own photo of the animal (no clinic sees it), set on the record that holds it
+            ownerKey={ownerView ? (photo?.photo_key ?? pet.photo_key ?? petKey) : undefined}
+            onChanged={(v, key) => { setPhoto({ photo_version: v, ...(key ? { photo_key: key } : {}) }); onPhotoChanged?.(); }}
+          />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold text-slate-900">{pet.name}</h1>

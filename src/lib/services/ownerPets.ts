@@ -30,11 +30,17 @@ export type PetRef = {
   color: string | null;
   note: string | null;
   is_deceased: boolean;
+  /** the owner's own photo of this record (016), as a cache-busting version; null = none */
+  photo_version: string | null;
 };
 
 /** Same name for matching: case, spaces and dots ignored. */
 export const petNameKey = (s: string) => s.toLowerCase().replace(/[\s.]+/g, "");
 const pair = (a: string, b: string): [string, string] => (a < b ? [a, b] : [b, a]);
+
+/** The owner's photo version of the record named by the SQL expression `key` (user is $1). */
+const PHOTO_VERSION = (key: string) =>
+  `(SELECT floor(extract(epoch FROM ph.updated_at) * 1000)::bigint FROM owner_pet_photos ph WHERE ph.user_id = $1 AND ph.pet_key = ${key}) AS photo_version`;
 
 /** Every record of the owner's pets: clinic records (active clinics the account is linked to) + home ones. */
 export function ownerPetRefs(userId: number): Promise<PetRef[]> {
@@ -42,7 +48,8 @@ export function ownerPetRefs(userId: number): Promise<PetRef[]> {
     const [clinic, home] = await Promise.all([
       query<PetRef>(
         `SELECT 'p' || p.pet_id AS key, 'clinic' AS kind, p.pet_id, NULL::int AS home_pet_id, o.clinic_id, c.name AS clinic_name,
-                p.name, p.species, p.breed, p.sex, p.neutered, p.birth_date, p.color, NULL::text AS note, p.is_deceased
+                p.name, p.species, p.breed, p.sex, p.neutered, p.birth_date, p.color, NULL::text AS note, p.is_deceased,
+                ${PHOTO_VERSION("'p' || p.pet_id")}
            FROM pets p JOIN owners o ON o.owner_id = p.owner_id JOIN clinics c ON c.clinic_id = o.clinic_id
           WHERE o.user_id = $1 AND c.status = 'active'
           ORDER BY p.pet_id`,
@@ -50,7 +57,8 @@ export function ownerPetRefs(userId: number): Promise<PetRef[]> {
       ),
       query<PetRef>(
         `SELECT 'h' || home_pet_id AS key, 'home' AS kind, NULL::int AS pet_id, home_pet_id, NULL::int AS clinic_id, NULL AS clinic_name,
-                name, species, breed, sex, neutered, birth_date, color, note, is_deceased
+                name, species, breed, sex, neutered, birth_date, color, note, is_deceased,
+                ${PHOTO_VERSION("'h' || home_pet_id")}
            FROM home_pets WHERE user_id = $1 ORDER BY home_pet_id`,
         [userId],
       ),
@@ -87,12 +95,19 @@ export type PetGroup = {
   name: string;
   species: string;
   members: PetRef[];
+  /** the animal's photo: the main record's, else the first linked record's that has one */
+  photo_key: string | null;
+  photo_version: string | null;
 };
 
 function toGroup(members: PetRef[]): PetGroup {
   const main = [...members].reverse().find((m) => m.kind === "clinic") ?? members[0];
   const home = members.find((m) => m.kind === "home");
-  return { key: main.key, keys: members.map((m) => m.key), name: (home ?? main).name, species: (home ?? main).species, members };
+  const photo = [main, ...members].find((m) => m.photo_version != null);
+  return {
+    key: main.key, keys: members.map((m) => m.key), name: (home ?? main).name, species: (home ?? main).species, members,
+    photo_key: photo?.key ?? null, photo_version: photo?.photo_version ?? null,
+  };
 }
 
 /** Suggestion: two records in different groups with the same name and species, not turned down before. */
@@ -315,6 +330,7 @@ export async function deleteHomePet(userId: number, homePetId: number) {
     const row = await queryOne(`DELETE FROM home_pets WHERE home_pet_id = $1 AND user_id = $2 RETURNING home_pet_id`, [homePetId, userId]);
     if (!row) throw notFound("ไม่พบสัตว์เลี้ยง");
     await query(`DELETE FROM pet_links WHERE user_id = $1 AND (key_a = $2 OR key_b = $2)`, [userId, key]);
+    await query(`DELETE FROM owner_pet_photos WHERE user_id = $1 AND pet_key = $2`, [userId, key]);
     await query(`DELETE FROM pet_match_dismissals WHERE user_id = $1 AND (key_a = $2 OR key_b = $2)`, [userId, key]);
     await query(`UPDATE external_appointments SET pet_key = NULL WHERE user_id = $1 AND pet_key = $2`, [userId, key]);
     await query(`UPDATE external_vaccinations SET pet_key = NULL WHERE user_id = $1 AND pet_key = $2`, [userId, key]);
@@ -478,4 +494,48 @@ export async function petOverview(userId: number, key: string) {
     ].sort((a, b) => new Date(a.appointment_at).getTime() - new Date(b.appointment_at).getTime()),
     weights,
   };
+}
+
+// ---------------- the owner's own photos (016) ----------------
+// Never stored with, or shown to, a clinic. A clinic's own photo of a patient (pet_photos) is never
+// shown to the owner either: owner views carry only these.
+
+export type OwnerPhoto = { photo_key: string | null; photo_version: string | null };
+
+/** The animal's photo for each of the owner's clinic records, by pet_id (for owner views of clinic data). */
+export async function ownerPhotosByPetId(userId: number): Promise<Map<number, OwnerPhoto>> {
+  const { groups } = await state(userId);
+  const out = new Map<number, OwnerPhoto>();
+  for (const g of groups)
+    for (const m of g.members) if (m.pet_id != null) out.set(m.pet_id, { photo_key: g.photo_key, photo_version: g.photo_version });
+  return out;
+}
+
+export async function ownerPetPhoto(userId: number, key: string) {
+  await assertOwnPetKey(userId, parsePetKey(key));
+  const row = await outside(() =>
+    queryOne<{ mime: string; data: Buffer }>(`SELECT mime, data FROM owner_pet_photos WHERE user_id = $1 AND pet_key = $2`, [userId, key]),
+  );
+  if (!row) throw notFound("ยังไม่มีรูป");
+  return row;
+}
+
+/** Stores an already-processed image (see processPetPhoto) as the record's photo. */
+export async function setOwnerPetPhoto(userId: number, key: string, data: Buffer) {
+  await assertOwnPetKey(userId, parsePetKey(key));
+  const row = await outside(() =>
+    queryOne<{ updated_at: string }>(
+      `INSERT INTO owner_pet_photos (user_id, pet_key, mime, data) VALUES ($1, $2, 'image/webp', $3)
+       ON CONFLICT (user_id, pet_key) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data, updated_at = now()
+       RETURNING updated_at`,
+      [userId, key, data],
+    ),
+  );
+  return { photo_key: key, photo_version: String(new Date(row!.updated_at).getTime()) };
+}
+
+export async function deleteOwnerPetPhoto(userId: number, key: string) {
+  await assertOwnPetKey(userId, parsePetKey(key));
+  await outside(() => query(`DELETE FROM owner_pet_photos WHERE user_id = $1 AND pet_key = $2`, [userId, key]));
+  return { ok: true };
 }

@@ -1,0 +1,661 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:petcare_owner/core/api_client.dart';
+import 'package:petcare_owner/core/auth/google_auth.dart';
+import 'package:petcare_owner/core/auth/token_store.dart';
+import 'package:petcare_owner/core/locale.dart';
+import 'package:petcare_owner/main.dart';
+
+import 'fake_server.dart';
+
+Future<(FakeServer, TokenStore)> pumpApp(
+  WidgetTester tester, {
+  Map<String, Object> prefs = const {},
+  Map<String, Handler> routes = const {},
+  Tokens? saved,
+  GoogleIdTokens? google,
+}) async {
+  SharedPreferences.setMockInitialValues(prefs);
+  final sp = await SharedPreferences.getInstance();
+  final server = FakeServer({...emptyPortal(), ...routes});
+  final store = TokenStore.memory();
+  if (saved != null) await store.save(saved);
+  await tester.pumpWidget(
+    ProviderScope(
+      retry: noRetry,
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(sp),
+        tokenStoreProvider.overrideWithValue(store),
+        httpAdapterProvider.overrideWithValue(server),
+        googleIdTokensProvider.overrideWithValue(
+          google ?? FakeGoogle('id-token'),
+        ),
+      ],
+      child: const PetCareApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return (server, store);
+}
+
+/// The Google account picker: returns [token] (null = the person closed it).
+class FakeGoogle implements GoogleIdTokens {
+  FakeGoogle(this.token);
+  final String? token;
+  final List<String> asked = [];
+
+  @override
+  Future<String?> fetch(String serverClientId) async {
+    asked.add(serverClientId);
+    return token;
+  }
+}
+
+const _providers = {'GET /api/auth/providers': _providersOk};
+(int, Object?) _providersOk(RequestOptions _, Map<String, dynamic> _) => (
+  200,
+  {
+    'google': true,
+    'google_client_id': 'web-client.apps',
+    'email_delivery': true,
+  },
+);
+
+void main() {
+  testWidgets('signed out: login screen in Thai by default', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('แอปสำหรับเจ้าของสัตว์เลี้ยง'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'เข้าสู่ระบบ'), findsOneWidget);
+  });
+
+  testWidgets('uses the saved language', (tester) async {
+    await pumpApp(tester, prefs: {'language': 'en'});
+    expect(find.text('For pet owners'), findsOneWidget);
+  });
+
+  testWidgets('settings opens from the login screen and lists both languages', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.ensureVisible(find.text('ตั้งค่า'));
+    await tester.tap(find.text('ตั้งค่า'));
+    await tester.pumpAndSettle();
+    expect(find.text('ไทย'), findsOneWidget);
+    expect(find.text('English'), findsOneWidget);
+  });
+
+  testWidgets('sign in → home greets the owner; tokens are kept', (
+    tester,
+  ) async {
+    final (server, store) = await pumpApp(
+      tester,
+      routes: {
+        'POST /api/auth/login': (_, b) => b['password'] == 'secret123'
+            ? (200, session())
+            : (401, {'error': 'wrong'}),
+        'GET /api/auth/me': (req, _) =>
+            req.headers['Authorization'] == 'Bearer A1'
+            ? (200, me())
+            : (401, {'error': 'login'}),
+      },
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'owner@example.com',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
+    await tester.tap(find.widgetWithText(FilledButton, 'เข้าสู่ระบบ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('สวัสดี Somchai'), findsOneWidget);
+    expect(store.current?.refresh, 'R1');
+    expect(
+      server.calls,
+      containsAll([
+        'POST /api/auth/login',
+        'GET /api/auth/me',
+        'GET /api/portal/appointments',
+      ]),
+    );
+  });
+
+  testWidgets('wrong password shows the server message', (tester) async {
+    await pumpApp(
+      tester,
+      routes: {
+        'POST /api/auth/login': (_, _) =>
+            (401, {'error': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง (เหลือ 4 ครั้ง)'}),
+      },
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'owner@example.com',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'nope');
+    await tester.tap(find.widgetWithText(FilledButton, 'เข้าสู่ระบบ'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('อีเมลหรือรหัสผ่านไม่ถูกต้อง (เหลือ 4 ครั้ง)'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('staff accounts are refused and signed out again', (
+    tester,
+  ) async {
+    final (server, store) = await pumpApp(
+      tester,
+      routes: {
+        'POST /api/auth/login': (_, _) => (200, session(roles: ['VET'])),
+        'POST /api/auth/logout': (_, _) => (200, {'ok': true}),
+      },
+    );
+    await tester.enterText(find.byType(TextFormField).at(0), 'vet@example.com');
+    await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
+    await tester.tap(find.widgetWithText(FilledButton, 'เข้าสู่ระบบ'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('บัญชีพนักงานคลินิก'), findsOneWidget);
+    expect(store.current, isNull);
+    expect(server.calls, contains('POST /api/auth/logout'));
+  });
+
+  testWidgets('saved session + new privacy notice → consent gate, then home', (
+    tester,
+  ) async {
+    var accepted = false;
+    final (server, _) = await pumpApp(
+      tester,
+      saved: const Tokens(access: 'A1', refresh: 'R1'),
+      routes: {
+        'GET /api/auth/me': (_, _) => (200, me(privacyOk: accepted)),
+        'POST /api/auth/consent': (_, b) {
+          accepted = b['privacy'] == true;
+          return (200, {'privacy_ok': accepted});
+        },
+      },
+    );
+    expect(find.text('ฉันได้อ่านและยอมรับ'), findsOneWidget);
+    await tester.tap(find.text('ฉันได้อ่านและยอมรับ'));
+    await tester.pumpAndSettle();
+    expect(find.text('สวัสดี Somchai'), findsOneWidget);
+    expect(server.calls, contains('POST /api/auth/consent'));
+  });
+
+  testWidgets(
+    'expired access token is refreshed once and the request retried',
+    (tester) async {
+      final (server, store) = await pumpApp(
+        tester,
+        saved: const Tokens(access: 'OLD', refresh: 'R1'),
+        routes: {
+          'GET /api/auth/me': (req, _) =>
+              req.headers['Authorization'] == 'Bearer A2'
+              ? (200, me())
+              : (401, {'error': 'expired'}),
+          'POST /api/auth/refresh': (_, b) => b['refresh_token'] == 'R1'
+              ? (200, session(access: 'A2', refresh: 'R2'))
+              : (401, {'error': 'bad'}),
+        },
+      );
+      expect(find.text('สวัสดี Somchai'), findsOneWidget);
+      expect(store.current?.access, 'A2');
+      expect(store.current?.refresh, 'R2');
+      expect(
+        server.calls.where((c) => c == 'POST /api/auth/refresh').length,
+        1,
+      );
+    },
+  );
+
+  testWidgets('refused refresh token → back to login, tokens forgotten', (
+    tester,
+  ) async {
+    final (_, store) = await pumpApp(
+      tester,
+      saved: const Tokens(access: 'OLD', refresh: 'GONE'),
+      routes: {
+        'GET /api/auth/me': (_, _) => (401, {'error': 'expired'}),
+        'POST /api/auth/refresh': (_, _) => (401, {'error': 'bad'}),
+      },
+    );
+    expect(find.widgetWithText(FilledButton, 'เข้าสู่ระบบ'), findsOneWidget);
+    expect(store.current, isNull);
+  });
+
+  testWidgets('home lists upcoming appointments and pets; tabs switch', (
+    tester,
+  ) async {
+    final soon = DateTime.now()
+        .add(const Duration(days: 2))
+        .toUtc()
+        .toIso8601String();
+    await pumpApp(
+      tester,
+      saved: const Tokens(access: 'A1', refresh: 'R1'),
+      routes: {
+        'GET /api/auth/me': (_, _) => (
+          200,
+          me(
+            clinics: [
+              {
+                'clinic_id': 1,
+                'clinic_name': 'Happy Vet',
+                'province': 'Bangkok',
+                'hn': 'HN001',
+              },
+            ],
+          ),
+        ),
+        'GET /api/portal/appointments': (_, _) => (
+          200,
+          {
+            'clinics': [],
+            'items': [
+              {
+                'key': 'c1-5',
+                'source': 'clinic',
+                'id': 5,
+                'clinic_id': 1,
+                'clinic_name': 'Happy Vet',
+                'pet_name': 'Mali',
+                'species': 'dog',
+                'appointment_at': soon,
+                'has_time': true,
+                'type': 'vaccine',
+                'status': 'confirmed',
+              },
+            ],
+            'suggest': {'clinics': [], 'pets': []},
+            'scan_available': false,
+          },
+        ),
+        'GET /api/portal/pets': (_, _) => (
+          200,
+          {
+            'refs': [],
+            'groups': [
+              {
+                'key': 'p3',
+                'keys': ['p3'],
+                'name': 'Mali',
+                'species': 'dog',
+                'members': [
+                  {
+                    'key': 'p3',
+                    'kind': 'clinic',
+                    'pet_id': 3,
+                    'clinic_id': 1,
+                    'clinic_name': 'Happy Vet',
+                    'name': 'Mali',
+                    'species': 'dog',
+                    'sex': 'female',
+                  },
+                ],
+              },
+            ],
+            'suggestions': [],
+          },
+        ),
+      },
+    );
+    expect(find.textContaining('ฉีดวัคซีน'), findsWidgets);
+    expect(find.text('Mali'), findsWidgets); // pet switcher + pet card
+
+    // the tab bar shows a label only on the open tab
+    await tester.tap(find.byKey(const ValueKey('nav-2')));
+    await tester.pumpAndSettle();
+    expect(find.text('ยืนยันแล้ว'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('nav-1')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Happy Vet'), findsWidgets);
+  });
+
+  testWidgets('home lists vaccines due; bills show totals by status', (
+    tester,
+  ) async {
+    String day(int d) {
+      final x = DateTime.now().add(Duration(days: d));
+      return '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
+    }
+
+    await pumpApp(
+      tester,
+      saved: const Tokens(access: 'A1', refresh: 'R1'),
+      routes: {
+        'GET /api/auth/me': (_, _) => (
+          200,
+          me(
+            clinics: [
+              {'clinic_id': 1, 'clinic_name': 'Happy Vet', 'hn': 'HN001'},
+            ],
+          ),
+        ),
+        'GET /api/portal': (_, _) => (
+          200,
+          {
+            'clinics': [],
+            'pets': [
+              {
+                'pet_id': 3,
+                'clinic_id': 1,
+                'clinic_name': 'Happy Vet',
+                'name': 'Mali',
+                'next_vaccine_due': day(3),
+              },
+              {
+                'pet_id': 4,
+                'clinic_id': 1,
+                'clinic_name': 'Happy Vet',
+                'name': 'Later',
+                'next_vaccine_due': day(60),
+              },
+            ],
+            'invoices': [
+              {
+                'invoice_id': 1,
+                'invoice_no': 'INV-001',
+                'status': 'paid',
+                'total': 1250,
+                'created_at': '2026-12-01T03:00:00Z',
+                'clinic_id': 1,
+                'clinic_name': 'Happy Vet',
+              },
+              {
+                'invoice_id': 2,
+                'invoice_no': 'INV-002',
+                'status': 'issued',
+                'total': 300.5,
+                'created_at': '2026-12-02T03:00:00Z',
+                'clinic_id': 1,
+                'clinic_name': 'Happy Vet',
+              },
+            ],
+          },
+        ),
+      },
+    );
+    expect(find.text('วัคซีนที่ใกล้ถึงกำหนด'), findsOneWidget);
+    expect(find.text('จองนัดฉีด'), findsOneWidget);
+    expect(find.text('Later'), findsNothing); // due in 60 days: not yet
+
+    await tester.tap(find.byKey(const ValueKey('nav-3')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ใบเสร็จ / ค่ารักษา'));
+    await tester.pumpAndSettle();
+    expect(find.text('INV-001'), findsOneWidget);
+    expect(find.text('INV-002'), findsOneWidget);
+    expect(find.text('1,250.00 บาท'), findsWidgets); // paid total + the bill
+    expect(find.text('300.50 บาท'), findsWidgets);
+  });
+
+  testWidgets('pet detail: allergies box, owner-only photo; '
+      'More shows Google status', (tester) async {
+    final mali = {
+      'key': 'p3',
+      'kind': 'clinic',
+      'pet_id': 3,
+      'clinic_id': 1,
+      'clinic_name': 'Happy Vet',
+      'name': 'Mali',
+      'species': 'dog',
+      'sex': 'female',
+    };
+    final group = {
+      'key': 'p3',
+      'keys': ['p3'],
+      'name': 'Mali',
+      'species': 'dog',
+      'members': [mali],
+      'photo_key': 'p3',
+      'photo_version': '5',
+    };
+    final (server, _) = await pumpApp(
+      tester,
+      saved: const Tokens(access: 'A1', refresh: 'R1'),
+      routes: {
+        'GET /api/auth/me': (_, _) => (
+          200,
+          me(
+            clinics: [
+              {'clinic_id': 1, 'clinic_name': 'Happy Vet', 'hn': 'HN001'},
+            ],
+          ),
+        ),
+        'GET /api/portal/pets': (_, _) => (
+          200,
+          {
+            'refs': [mali],
+            'groups': [group],
+            'suggestions': [],
+          },
+        ),
+        'GET /api/portal/pets/p3': (_, _) => (
+          200,
+          {
+            'group': group,
+            'refs': [mali],
+            'suggestions': [],
+            'visits': [],
+            'vaccinations': [],
+            'appointments': [],
+            'weights': [],
+            'others': [],
+          },
+        ),
+        'GET /api/portal': (_, _) => (
+          200,
+          {
+            'clinics': [],
+            'pets': [
+              {
+                'pet_id': 3,
+                'clinic_id': 1,
+                'clinic_name': 'Happy Vet',
+                'name': 'Mali',
+                'allergies': 'Penicillin',
+                'photo_version': null,
+              },
+            ],
+            'invoices': [],
+          },
+        ),
+        'GET /api/portal/settings': (_, _) => (
+          200,
+          {
+            'profile': {
+              'full_name': 'Somchai Jaidee',
+              'has_password': true,
+              'google_linked': true,
+            },
+            'prefs': {},
+          },
+        ),
+      },
+    );
+
+    await tester.tap(find.byKey(const ValueKey('nav-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mali').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pet-allergies')), findsOneWidget);
+    expect(find.text('Penicillin'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('pet-photo')));
+    await tester.pumpAndSettle();
+    expect(find.text('รูปโปรไฟล์ของ Mali'), findsOneWidget);
+    expect(find.text('รูปนี้เห็นเฉพาะคุณ คลินิกไม่เห็น'), findsOneWidget);
+    expect(find.text('ลบรูป'), findsOneWidget);
+    // the owner's own photo, never the clinic's
+    expect(
+      server.calls.any((c) => c.startsWith('GET /api/portal/pets/p3/photo')),
+      isTrue,
+    );
+    expect(server.calls.any((c) => c.contains('/api/pets/')), isFalse);
+    await tester.tapAt(const Offset(10, 10)); // close the sheet
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byKey(const Key('pet-allergies')))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('nav-3')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('google-status')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('บัญชี Google'), findsOneWidget);
+    expect(find.text('เชื่อมแล้ว'), findsOneWidget);
+  });
+
+  testWidgets('Google: a new account asks for name + phone, then signs in', (
+    tester,
+  ) async {
+    final google = FakeGoogle('id-new');
+    final (server, store) = await pumpApp(
+      tester,
+      google: google,
+      routes: {
+        ..._providers,
+        'POST /api/auth/google/token': (_, b) => b['id_token'] == 'id-new'
+            ? (
+                202,
+                {
+                  'signup_ticket': 'T1',
+                  'email': 'new@gmail.com',
+                  'name': 'New Person',
+                },
+              )
+            : (401, {'error': 'bad'}),
+        'POST /api/auth/google/complete': (_, b) =>
+            b['signup_ticket'] == 'T1' && b['accept_privacy'] == true
+            ? (200, session())
+            : (400, {'error': 'bad'}),
+        'GET /api/auth/me': (_, _) => (200, me()),
+      },
+    );
+    expect(find.byType(GoogleLogo), findsOneWidget);
+    await tester.tap(find.byKey(const Key('google-sign-in')));
+    await tester.pumpAndSettle();
+    expect(google.asked, ['web-client.apps']);
+    expect(find.text('new@gmail.com'), findsOneWidget);
+    expect(find.text('New Person'), findsOneWidget, reason: 'name from Google');
+
+    await tester.enterText(find.byKey(const Key('google-phone')), '0812345678');
+    await tester.tap(find.widgetWithText(FilledButton, 'สมัครและเข้าสู่ระบบ'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('กรุณาอ่านและยอมรับนโยบายความเป็นส่วนตัวก่อนสมัคร'),
+      findsOneWidget,
+    );
+    expect(server.calls, isNot(contains('POST /api/auth/google/complete')));
+
+    await tester.tap(find.byKey(const Key('google-privacy')));
+    await tester.tap(find.widgetWithText(FilledButton, 'สมัครและเข้าสู่ระบบ'));
+    await tester.pumpAndSettle();
+    expect(find.text('สวัสดี Somchai'), findsOneWidget);
+    expect(store.current?.refresh, 'R1');
+  });
+
+  testWidgets(
+    'Google: existing account signs straight in; closing the picker does nothing',
+    (tester) async {
+      final (server, _) = await pumpApp(
+        tester,
+        google: FakeGoogle(null),
+        routes: {..._providers},
+      );
+      await tester.tap(find.byKey(const Key('google-sign-in')));
+      await tester.pumpAndSettle();
+      expect(server.calls, isNot(contains('POST /api/auth/google/token')));
+      expect(find.text('แอปสำหรับเจ้าของสัตว์เลี้ยง'), findsOneWidget);
+      expect(find.textContaining('ผิดพลาด'), findsNothing);
+    },
+  );
+
+  testWidgets('Google: existing account signs straight in', (tester) async {
+    await pumpApp(
+      tester,
+      routes: {
+        ..._providers,
+        'POST /api/auth/google/token': (_, _) => (200, session()),
+        'GET /api/auth/me': (_, _) => (200, me()),
+      },
+    );
+    await tester.tap(find.byKey(const Key('google-sign-in')));
+    await tester.pumpAndSettle();
+    expect(find.text('สวัสดี Somchai'), findsOneWidget);
+  });
+
+  testWidgets(
+    'More: link Google (same e-mail); a mismatch shows the server message',
+    (tester) async {
+      var linked = false;
+      var mismatch = true;
+      final (server, _) = await pumpApp(
+        tester,
+        saved: const Tokens(access: 'A1', refresh: 'R1'),
+        routes: {
+          ..._providers,
+          'GET /api/auth/me': (_, _) => (200, me()),
+          'GET /api/portal/settings': (_, _) => (
+            200,
+            {
+              'profile': {
+                'full_name': 'Somchai Jaidee',
+                'has_password': true,
+                'google_linked': linked,
+              },
+              'prefs': {},
+            },
+          ),
+          'POST /api/auth/google/link': (_, b) {
+            if (mismatch) {
+              return (
+                400,
+                {
+                  'error': 'ต้องใช้บัญชี Google ที่อีเมลตรงกับบัญชีนี้ (owner@example.com)',
+                  'code': 'EMAIL_MISMATCH',
+                },
+              );
+            }
+            linked = true;
+            return (200, {'google_linked': true});
+          },
+        },
+      );
+      await tester.tap(find.byKey(const ValueKey('nav-3')));
+      await tester.pumpAndSettle();
+      final tile = find.byKey(const Key('google-status'));
+      await tester.scrollUntilVisible(
+        tile,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        find.descendant(of: tile, matching: find.byType(GoogleLogo)),
+        findsOneWidget,
+      );
+      expect(find.text('ยังไม่เชื่อม'), findsOneWidget);
+
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('อีเมลตรงกับบัญชีนี้'), findsOneWidget);
+      expect(find.text('ยังไม่เชื่อม'), findsOneWidget);
+
+      mismatch = false;
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(find.text('เชื่อมแล้ว'), findsOneWidget);
+      expect(
+        server.calls.where((c) => c == 'POST /api/auth/google/link').length,
+        2,
+      );
+    },
+  );
+}
