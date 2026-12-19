@@ -58,6 +58,8 @@ class Me {
     required this.clinics,
     required this.privacyOk,
     required this.aiScanConsent,
+    this.createdAt,
+    this.avatarVersion,
   });
 
   final int userId;
@@ -68,6 +70,14 @@ class Me {
   final List<ClinicLink> clinics;
   final bool privacyOk;
   final bool aiScanConsent;
+
+  /// When the account was made.
+  final DateTime? createdAt;
+
+  /// The owner's own profile photo (only they see it); null = none.
+  final String? avatarVersion;
+  String? get avatarUrl =>
+      avatarVersion == null ? null : '/api/portal/avatar?v=$avatarVersion';
 
   bool get isOwner => roles.contains('OWNER');
 
@@ -80,6 +90,8 @@ class Me {
     clinics: _list(j['clinics']).map(ClinicLink.fromJson).toList(),
     privacyOk: _b(j['privacy_ok']),
     aiScanConsent: _b(j['ai_scan_consent']),
+    createdAt: _ts(j['created_at']),
+    avatarVersion: j['avatar_version']?.toString(),
   );
 }
 

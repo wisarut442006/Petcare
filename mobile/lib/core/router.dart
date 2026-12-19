@@ -16,6 +16,7 @@ import '../features/home/home_screen.dart';
 import '../features/home/shell.dart';
 import '../features/more/bills_screen.dart';
 import '../features/more/password_screen.dart';
+import '../features/more/profile_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/more/notifications_screen.dart';
 import '../features/more/referrals_screen.dart';
@@ -158,6 +159,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/scan', builder: (_, _) => const ScanSlipScreen()),
       GoRoute(path: '/referrals', builder: (_, _) => const ReferralsScreen()),
       GoRoute(path: '/bills', builder: (_, _) => const BillsScreen()),
+      GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+      GoRoute(
+        path: '/profile/edit',
+        builder: (_, _) => const ProfileEditScreen(),
+      ),
       GoRoute(
         path: '/password',
         builder: (_, s) => PasswordScreen(hasPassword: s.extra != false),

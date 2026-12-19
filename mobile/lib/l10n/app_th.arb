@@ -734,7 +734,34 @@
   "markAllRead": "อ่านทั้งหมด",
   "historyTitle": "ประวัติการรักษาทั้งหมด",
   "profileSection": "บัญชี",
-  "editProfile": "แก้ไขชื่อ / เบอร์โทร",
+  "editProfile": "แก้ไขโปรไฟล์",
+  "profileTitle": "โปรไฟล์",
+  "profileOpen": "ดูและแก้ไขโปรไฟล์",
+  "profileSince": "ใช้ PetCare ตั้งแต่ {date}",
+  "@profileSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "profilePhotoPrivate": "รูปนี้เห็นเฉพาะคุณ คลินิกไม่เห็น",
+  "profileStatPets": "สัตว์เลี้ยง",
+  "profileStatClinics": "คลินิกที่เชื่อม",
+  "profileStatUpcoming": "นัดที่จะถึง",
+  "profileEmailLogin": "อีเมล · ใช้เข้าสู่ระบบ",
+  "profileEmailLocked": "อีเมลใช้เข้าสู่ระบบ จึงเปลี่ยนไม่ได้",
+  "profileEmailLockedShort": "เปลี่ยนไม่ได้",
+  "profileGoogleOn": "เข้าสู่ระบบด้วย Google ได้",
+  "profileGoogleOff": "ยังไม่ได้เชื่อม",
+  "profileClinicNote": "เปลี่ยนในแอปแล้ว ข้อมูลที่คลินิกเก็บไว้จะไม่เปลี่ยนตาม ถ้าย้ายเบอร์ แจ้งคลินิกด้วยนะ",
+  "profileNoPhone": "ยังไม่ได้ใส่เบอร์",
+  "avatarTitle": "รูปโปรไฟล์",
+  "avatarChange": "เปลี่ยนรูป",
+  "avatarDeleteTitle": "ลบรูปโปรไฟล์?",
+  "avatarDeleteLoss": "รูปจะถูกลบ กู้คืนไม่ได้",
+  "avatarDeleteSafe": "บัญชีและข้อมูลสัตว์เลี้ยงยังอยู่ครบ",
+  "avatarDelete": "ลบรูปโปรไฟล์",
   "linkedClinicsTitle": "คลินิกที่เชื่อมต่อ",
   "noLinkedClinics": "ยังไม่ได้ผูกกับคลินิก",
   "hnAt": "HN {hn}",

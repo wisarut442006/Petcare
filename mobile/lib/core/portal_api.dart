@@ -261,6 +261,16 @@ class PortalApi {
   Future<void> deletePetPhoto(String key) =>
       _send('DELETE', '/api/portal/pets/$key/photo');
 
+  /// Sets or replaces the account's profile photo. Only the owner sees it.
+  Future<void> uploadAvatar(String filePath) async {
+    final form = FormData.fromMap({
+      'file': await MultipartFile.fromFile(filePath),
+    });
+    await _send('PUT', '/api/portal/avatar', data: form);
+  }
+
+  Future<void> deleteAvatar() => _send('DELETE', '/api/portal/avatar');
+
   /// Reads a slip with AI (can take up to ~2.5 minutes when models are busy).
   Future<List<SlipDraft>> scanSlip(int slipId) async {
     final j = await _send(
