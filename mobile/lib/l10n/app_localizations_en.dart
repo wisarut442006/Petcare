@@ -1224,6 +1224,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prefEmail => 'Also by e-mail';
 
   @override
+  String get prefPush => 'Phone notifications';
+
+  @override
+  String get pushBlocked =>
+      'Notifications for this app are off in the phone\'s settings';
+
+  @override
+  String get pushAskTitle => 'Get notifications on this phone';
+
+  @override
+  String get pushAskBody =>
+      'When a clinic confirms or changes an appointment, before appointments, and when a vaccine is due.\n\nYou can change this later in More → Notifications.';
+
+  @override
+  String get pushAllow => 'Allow';
+
+  @override
+  String get pushLater => 'Not now';
+
+  @override
+  String get pushView => 'View';
+
+  @override
   String get privacySection => 'Privacy';
 
   @override

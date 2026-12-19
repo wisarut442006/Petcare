@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,9 +8,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:petcare_owner/core/api_client.dart';
+import 'package:petcare_owner/features/appointments/appointments_screen.dart';
 import 'package:petcare_owner/core/auth/google_auth.dart';
 import 'package:petcare_owner/core/auth/token_store.dart';
 import 'package:petcare_owner/core/locale.dart';
+import 'package:petcare_owner/core/push.dart';
 import 'package:petcare_owner/main.dart';
 
 import 'fake_server.dart';
@@ -19,6 +23,7 @@ Future<(FakeServer, TokenStore)> pumpApp(
   Map<String, Handler> routes = const {},
   Tokens? saved,
   GoogleIdTokens? google,
+  FakePush? push,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
@@ -35,6 +40,7 @@ Future<(FakeServer, TokenStore)> pumpApp(
         googleIdTokensProvider.overrideWithValue(
           google ?? FakeGoogle('id-token'),
         ),
+        pushMessagingProvider.overrideWithValue(push ?? FakePush.off()),
       ],
       child: const PetCareApp(),
     ),
@@ -54,6 +60,48 @@ class FakeGoogle implements GoogleIdTokens {
     asked.add(serverClientId);
     return token;
   }
+}
+
+/// The phone's push service. [FakePush.off] = a build without Firebase.
+class FakePush implements PushMessaging {
+  FakePush({this.allowed = false, this.grant = true, this.launchedBy})
+    : available = true;
+  FakePush.off()
+    : available = false,
+      allowed = false,
+      grant = false,
+      launchedBy = null;
+
+  final bool available;
+  bool allowed;
+
+  /// What the person answers to the system permission prompt.
+  final bool grant;
+  final PushMessage? launchedBy;
+  int prompts = 0;
+  final foregroundCtl = StreamController<PushMessage>.broadcast();
+  final openedCtl = StreamController<PushMessage>.broadcast();
+
+  @override
+  Future<bool> start() async => available;
+  @override
+  Future<bool> permitted() async => allowed;
+  @override
+  Future<bool> requestPermission() async {
+    prompts++;
+    return allowed = grant;
+  }
+
+  @override
+  Future<String?> token() async => 'fcm-token-0123456789-abcdef';
+  @override
+  Stream<String> get tokenRefresh => const Stream.empty();
+  @override
+  Stream<PushMessage> get foreground => foregroundCtl.stream;
+  @override
+  Stream<PushMessage> get opened => openedCtl.stream;
+  @override
+  Future<PushMessage?> initial() async => launchedBy;
 }
 
 const _providers = {'GET /api/auth/providers': _providersOk};
@@ -667,4 +715,161 @@ void main() {
       );
     },
   );
+
+  group('push notifications', () {
+    Map<String, Handler> devices(List<Map<String, dynamic>> log) => {
+      'GET /api/auth/me': (_, _) => (200, me()),
+      'POST /api/devices': (_, b) {
+        log.add({'op': 'add', ...b});
+        return (200, {'ok': true});
+      },
+      'DELETE /api/devices': (_, b) {
+        log.add({'op': 'remove', ...b});
+        return (200, {'ok': true});
+      },
+      'POST /api/auth/logout': (_, _) => (200, {'ok': true}),
+    };
+
+    testWidgets('asks once; Allow → this phone is registered; '
+        'sign-out removes it before the session ends', (tester) async {
+      final log = <Map<String, dynamic>>[];
+      final push = FakePush();
+      final (server, _) = await pumpApp(
+        tester,
+        saved: const Tokens(access: 'A1', refresh: 'R1'),
+        push: push,
+        routes: devices(log),
+      );
+      expect(find.text('รับการแจ้งเตือนบนมือถือ'), findsOneWidget);
+      await tester.tap(find.text('อนุญาต'));
+      await tester.pumpAndSettle();
+      expect(push.prompts, 1);
+      expect(log, [
+        {
+          'op': 'add',
+          'token': 'fcm-token-0123456789-abcdef',
+          'platform': 'android',
+        },
+      ]);
+
+      await tester.tap(find.byKey(const ValueKey('nav-3')));
+      await tester.pumpAndSettle();
+      final out = find.text('ออกจากระบบ');
+      await tester.scrollUntilVisible(
+        out,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      // past the floating tab bar
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      await tester.tap(out);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ออกจากระบบ').last);
+      await tester.pumpAndSettle();
+      expect(log.last, {
+        'op': 'remove',
+        'token': 'fcm-token-0123456789-abcdef',
+      });
+      expect(
+        server.calls.indexOf('DELETE /api/devices'),
+        lessThan(server.calls.indexOf('POST /api/auth/logout')),
+      );
+    });
+
+    testWidgets('"Not now" is remembered and nothing is registered', (
+      tester,
+    ) async {
+      final log = <Map<String, dynamic>>[];
+      final push = FakePush();
+      await pumpApp(
+        tester,
+        saved: const Tokens(access: 'A1', refresh: 'R1'),
+        push: push,
+        routes: devices(log),
+      );
+      await tester.tap(find.text('ไว้ทีหลัง'));
+      await tester.pumpAndSettle();
+      expect(push.prompts, 0);
+      expect(log, isEmpty);
+      final sp = await SharedPreferences.getInstance();
+      expect(sp.getBool('push_asked'), isTrue);
+    });
+
+    testWidgets('already allowed: registers without asking; '
+        'a message while open shows a bar whose View opens appointments', (
+      tester,
+    ) async {
+      final log = <Map<String, dynamic>>[];
+      final push = FakePush(allowed: true);
+      await pumpApp(
+        tester,
+        saved: const Tokens(access: 'A1', refresh: 'R1'),
+        push: push,
+        routes: devices(log),
+      );
+      expect(find.text('รับการแจ้งเตือนบนมือถือ'), findsNothing);
+      expect(log.single['op'], 'add');
+
+      push.foregroundCtl.add(
+        const PushMessage(
+          title: 'คลินิกยืนยันนัดแล้ว',
+          body: 'ข้าวปั้น · 28 ธ.ค.',
+          link: '/portal/appointments',
+        ),
+      );
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(
+        find.text('คลินิกยืนยันนัดแล้ว\nข้าวปั้น · 28 ธ.ค.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byType(SnackBarAction));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppointmentsScreen), findsOneWidget);
+    });
+
+    testWidgets('opened from a referral notification → referrals page', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        saved: const Tokens(access: 'A1', refresh: 'R1'),
+        push: FakePush(
+          allowed: true,
+          launchedBy: const PushMessage(title: 'x', link: '/portal/referrals'),
+        ),
+        routes: {
+          ...devices([]),
+          'GET /api/portal/referrals': (_, _) => (200, <Object>[]),
+        },
+      );
+      expect(find.text('ใบส่งตัว / ย้ายประวัติ'), findsOneWidget);
+    });
+
+    test('notification links → app pages', () {
+      expect(routeForLink('/portal/appointments?ext=3'), (
+        path: '/appointments',
+        tab: true,
+      ));
+      expect(routeForLink('/portal/appointments?book=vaccine'), (
+        path: '/appointments',
+        tab: true,
+      ));
+      expect(routeForLink('/portal/pets?match=1'), (path: '/pets', tab: true));
+      expect(routeForLink('/portal/referrals'), (
+        path: '/referrals',
+        tab: false,
+      ));
+      expect(routeForLink('https://x.app/portal/referrals'), (
+        path: '/referrals',
+        tab: false,
+      ));
+      expect(routeForLink(null), (path: '/notifications', tab: false));
+      expect(routeForLink('/somewhere-else'), (
+        path: '/notifications',
+        tab: false,
+      ));
+    });
+  });
 }

@@ -7,6 +7,7 @@ import '../../core/auth/auth_controller.dart';
 import '../../core/auth/google_auth.dart';
 import '../../core/format.dart';
 import '../../core/portal_api.dart';
+import '../../core/push.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../auth/auth_widgets.dart';
@@ -22,6 +23,7 @@ class MoreScreen extends ConsumerWidget {
     final me = ref.watch(meProvider);
     final settings = ref.watch(settingsProvider);
     final unread = ref.watch(notificationsProvider).value?.unread ?? 0;
+    final pushAllowed = ref.watch(pushPermissionProvider).value;
     final api = ref.read(portalApiProvider);
 
     Future<void> setPref(String key, Object value) async {
@@ -32,6 +34,21 @@ class MoreScreen extends ConsumerWidget {
         }),
       );
       if (ok) ref.invalidate(settingsProvider);
+    }
+
+    /// Turning phone notifications on also asks the phone for permission
+    /// (if it was refused before, Android only allows it from its settings).
+    Future<void> setPush(bool on) async {
+      await setPref('push', on);
+      if (!on || pushAllowed != false) return;
+      final push = ref.read(pushMessagingProvider);
+      if (await push.requestPermission()) {
+        await ref.read(pushRegistrarProvider).register().catchError((_) {});
+      } else if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(t.pushBlocked)));
+      }
+      ref.invalidate(pushPermissionProvider);
     }
 
     return Scaffold(
@@ -120,6 +137,15 @@ class MoreScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(settingsProvider),
             data: (s) => TileGroup(
               children: [
+                SwitchListTile(
+                  key: const ValueKey('pref-push'),
+                  title: Text(t.prefPush),
+                  subtitle: pushAllowed == false && s.prefs.flag('push')
+                      ? Text(t.pushBlocked)
+                      : null,
+                  value: s.prefs.flag('push'),
+                  onChanged: setPush,
+                ),
                 SwitchListTile(
                   title: Text(t.prefAppointmentUpdates),
                   value: s.prefs.flag('appointment_updates'),

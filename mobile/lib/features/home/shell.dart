@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/portal_api.dart';
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
+import 'push_listener.dart';
 
 /// Bottom tabs: Home, Pets, Appointments, More — a floating dark pill.
 class AppShell extends ConsumerWidget {
@@ -22,7 +23,7 @@ class AppShell extends ConsumerWidget {
       (Icons.grid_view_rounded, t.navMore, unread),
     ];
     return Scaffold(
-      body: shell,
+      body: PushListener(child: shell),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
