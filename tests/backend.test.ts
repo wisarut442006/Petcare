@@ -1072,6 +1072,13 @@ test("APP push device tokens + mobile Google sign-in endpoint", async () => {
   assert.ok([401, 503].includes(g.status), `bad Google token rejected (got ${g.status})`);
   const t = await call("POST", "/auth/google/complete", undefined, { signup_ticket: "bogus", full_name: "x", phone: "0812345678" });
   assert.equal(t.status, 401, "body ticket is verified too");
+
+  // linking Google to a signed-in account
+  assert.equal((await call("POST", "/auth/google/link", undefined, { id_token: "x" })).status, 401, "sign-in required");
+  const none = await call("POST", "/auth/google/link", tok, {});
+  assert.ok([400, 503].includes(none.status), `id_token required (got ${none.status})`);
+  const l = await call("POST", "/auth/google/link", tok, { id_token: "not-a-jwt" });
+  assert.ok([401, 503].includes(l.status), `bad Google token rejected (got ${l.status})`);
 });
 
 test.after(async () => {

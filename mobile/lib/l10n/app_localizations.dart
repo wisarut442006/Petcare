@@ -1427,6 +1427,48 @@ abstract class AppLocalizations {
   /// **'ยังไม่เชื่อม'**
   String get googleNotLinked;
 
+  /// No description provided for @googleLinkHint.
+  ///
+  /// In th, this message translates to:
+  /// **'แตะเพื่อเชื่อมบัญชี Google ของ {email}'**
+  String googleLinkHint(String email);
+
+  /// No description provided for @googleLinkDone.
+  ///
+  /// In th, this message translates to:
+  /// **'เชื่อมบัญชี Google แล้ว ครั้งหน้าเข้าสู่ระบบด้วย Google ได้เลย'**
+  String get googleLinkDone;
+
+  /// No description provided for @googleNotConfigured.
+  ///
+  /// In th, this message translates to:
+  /// **'เซิร์ฟเวอร์ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วย Google'**
+  String get googleNotConfigured;
+
+  /// No description provided for @continueWithGoogle.
+  ///
+  /// In th, this message translates to:
+  /// **'เข้าสู่ระบบด้วย Google'**
+  String get continueWithGoogle;
+
+  /// No description provided for @orDivider.
+  ///
+  /// In th, this message translates to:
+  /// **'หรือ'**
+  String get orDivider;
+
+  /// No description provided for @googleSignupTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'สมัครด้วย Google'**
+  String get googleSignupTitle;
+
+  /// No description provided for @googleSignupIntro.
+  ///
+  /// In th, this message translates to:
+  /// **'บัญชี Google นี้ยังไม่มีบัญชี PetCare กรอกชื่อและเบอร์โทรเพื่อสร้างบัญชีใหม่ (คลินิกใช้เบอร์โทรผูกบัญชีให้)'**
+  String get googleSignupIntro;
+
   /// No description provided for @petPhotoTitle.
   ///
   /// In th, this message translates to:

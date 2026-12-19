@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_controller.dart';
+import '../../core/auth/google_auth.dart';
 import '../../l10n/app_localizations.dart';
 import 'auth_widgets.dart';
 
@@ -18,6 +19,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
+  bool _googleBusy = false;
   Object? _error;
 
   @override
@@ -40,6 +42,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _google() async {
+    setState(() {
+      _googleBusy = true;
+      _error = null;
+    });
+    try {
+      final signup = await ref.read(authProvider.notifier).signInWithGoogle();
+      // signed in: the router moves on; a new Google account finishes sign-up
+      if (signup != null && mounted) {
+        context.push('/google-signup', extra: signup);
+      }
+    } on GoogleCancelled {
+      // closed the account picker
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
     }
   }
 
@@ -94,6 +116,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   busy: _busy,
                   onPressed: _submit,
                   label: t.loginButton,
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Expanded(child: Divider()),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(t.orDivider),
+                    ),
+                    const Expanded(child: Divider()),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                GoogleButton(
+                  busy: _googleBusy,
+                  onPressed: _busy ? () {} : _google,
+                  label: t.continueWithGoogle,
                 ),
                 FormError(_error),
               ],

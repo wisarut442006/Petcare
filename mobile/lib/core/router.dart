@@ -8,6 +8,7 @@ import '../features/appointments/external_form_screen.dart';
 import '../features/appointments/scan_slip_screen.dart';
 import '../features/auth/consent_screen.dart';
 import '../features/auth/forgot_password_screen.dart';
+import '../features/auth/google_signup_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/splash_screen.dart';
@@ -24,10 +25,17 @@ import '../features/pets/pets_screen.dart';
 import '../features/pets/visit_screen.dart';
 import '../features/settings/settings_screen.dart';
 import 'auth/auth_controller.dart';
+import 'auth/google_auth.dart';
 import 'models.dart';
 
 /// Screens open without signing in.
-const _publicPaths = ['/login', '/register', '/forgot-password', '/settings'];
+const _publicPaths = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/google-signup',
+  '/settings',
+];
 
 /// Where [auth] may be, given the location asked for; null = stay.
 @visibleForTesting
@@ -64,6 +72,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/forgot-password',
         builder: (_, _) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/google-signup',
+        builder: (_, s) => GoogleSignupScreen(signup: s.extra! as GoogleSignup),
       ),
       GoRoute(path: '/consent', builder: (_, _) => const ConsentScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),

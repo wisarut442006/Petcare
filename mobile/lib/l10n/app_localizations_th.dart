@@ -756,6 +756,32 @@ class AppLocalizationsTh extends AppLocalizations {
   String get googleNotLinked => 'ยังไม่เชื่อม';
 
   @override
+  String googleLinkHint(String email) {
+    return 'แตะเพื่อเชื่อมบัญชี Google ของ $email';
+  }
+
+  @override
+  String get googleLinkDone =>
+      'เชื่อมบัญชี Google แล้ว ครั้งหน้าเข้าสู่ระบบด้วย Google ได้เลย';
+
+  @override
+  String get googleNotConfigured =>
+      'เซิร์ฟเวอร์ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วย Google';
+
+  @override
+  String get continueWithGoogle => 'เข้าสู่ระบบด้วย Google';
+
+  @override
+  String get orDivider => 'หรือ';
+
+  @override
+  String get googleSignupTitle => 'สมัครด้วย Google';
+
+  @override
+  String get googleSignupIntro =>
+      'บัญชี Google นี้ยังไม่มีบัญชี PetCare กรอกชื่อและเบอร์โทรเพื่อสร้างบัญชีใหม่ (คลินิกใช้เบอร์โทรผูกบัญชีให้)';
+
+  @override
   String petPhotoTitle(String pet) {
     return 'รูปโปรไฟล์ของ $pet';
   }

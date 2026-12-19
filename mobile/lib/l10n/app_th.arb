@@ -464,6 +464,20 @@
   "googleAccount": "บัญชี Google",
   "googleLinked": "เชื่อมแล้ว",
   "googleNotLinked": "ยังไม่เชื่อม",
+  "googleLinkHint": "แตะเพื่อเชื่อมบัญชี Google ของ {email}",
+  "@googleLinkHint": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "googleLinkDone": "เชื่อมบัญชี Google แล้ว ครั้งหน้าเข้าสู่ระบบด้วย Google ได้เลย",
+  "googleNotConfigured": "เซิร์ฟเวอร์ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วย Google",
+  "continueWithGoogle": "เข้าสู่ระบบด้วย Google",
+  "orDivider": "หรือ",
+  "googleSignupTitle": "สมัครด้วย Google",
+  "googleSignupIntro": "บัญชี Google นี้ยังไม่มีบัญชี PetCare กรอกชื่อและเบอร์โทรเพื่อสร้างบัญชีใหม่ (คลินิกใช้เบอร์โทรผูกบัญชีให้)",
   "petPhotoTitle": "รูปโปรไฟล์ของ {pet}",
   "@petPhotoTitle": {
     "placeholders": {

@@ -757,6 +757,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get googleNotLinked => 'Not linked';
 
   @override
+  String googleLinkHint(String email) {
+    return 'Tap to link the Google account $email';
+  }
+
+  @override
+  String get googleLinkDone =>
+      'Google account linked. You can sign in with Google next time.';
+
+  @override
+  String get googleNotConfigured =>
+      'Google sign-in is not set up on the server.';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get orDivider => 'or';
+
+  @override
+  String get googleSignupTitle => 'Sign up with Google';
+
+  @override
+  String get googleSignupIntro =>
+      'This Google account has no PetCare account yet. Enter your name and phone to create one (clinics use the phone number to link your account).';
+
+  @override
   String petPhotoTitle(String pet) {
     return '$pet\'s profile photo';
   }

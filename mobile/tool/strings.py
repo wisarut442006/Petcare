@@ -256,6 +256,13 @@ S = {
     "googleAccount": ("บัญชี Google", "Google account"),
     "googleLinked": ("เชื่อมแล้ว", "Linked"),
     "googleNotLinked": ("ยังไม่เชื่อม", "Not linked"),
+    "googleLinkHint": ("แตะเพื่อเชื่อมบัญชี Google ของ {email}", "Tap to link the Google account {email}"),
+    "googleLinkDone": ("เชื่อมบัญชี Google แล้ว ครั้งหน้าเข้าสู่ระบบด้วย Google ได้เลย", "Google account linked. You can sign in with Google next time."),
+    "googleNotConfigured": ("เซิร์ฟเวอร์ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วย Google", "Google sign-in is not set up on the server."),
+    "continueWithGoogle": ("เข้าสู่ระบบด้วย Google", "Continue with Google"),
+    "orDivider": ("หรือ", "or"),
+    "googleSignupTitle": ("สมัครด้วย Google", "Sign up with Google"),
+    "googleSignupIntro": ("บัญชี Google นี้ยังไม่มีบัญชี PetCare กรอกชื่อและเบอร์โทรเพื่อสร้างบัญชีใหม่ (คลินิกใช้เบอร์โทรผูกบัญชีให้)", "This Google account has no PetCare account yet. Enter your name and phone to create one (clinics use the phone number to link your account)."),
 
     # pet photo & allergies
     "petPhotoTitle": ("รูปโปรไฟล์ของ {pet}", "{pet}'s profile photo"),

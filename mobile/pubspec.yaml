@@ -48,6 +48,7 @@ dependencies:
   url_launcher: ^6.3.3
   path_provider: ^2.1.7
   open_filex: ^5.0.0
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +72,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   generate: true
+
+  # Google "G" for the sign-in button (1x / 2.0x / 3.0x variants)
+  assets:
+    - assets/images/google_g.png
 
   # Prompt (SIL Open Font License, assets/fonts/OFL.txt)
   fonts:

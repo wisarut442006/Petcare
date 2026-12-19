@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api_error.dart';
 import '../../core/auth/auth_controller.dart';
+import '../../core/auth/google_auth.dart';
 import '../../core/format.dart';
 import '../../core/portal_api.dart';
 import '../../core/theme.dart';
@@ -208,19 +210,9 @@ class MoreScreen extends ConsumerWidget {
                 },
               ),
               if (settings.value != null)
-                Builder(
-                  builder: (context) {
-                    final linked =
-                        settings.value!.profile['google_linked'] == true;
-                    return ListTile(
-                      key: const Key('google-status'),
-                      leading: const Icon(Icons.account_circle_outlined),
-                      title: Text(t.googleAccount),
-                      trailing: linked
-                          ? Tag(t.googleLinked)
-                          : Tag(t.googleNotLinked, color: AppColors.muted),
-                    );
-                  },
+                _GoogleTile(
+                  linked: settings.value!.profile['google_linked'] == true,
+                  email: me.email,
                 ),
             ],
           ),
@@ -314,4 +306,63 @@ Future<void> _editProfile(BuildContext context, WidgetRef ref) async {
     });
     await ref.read(authProvider.notifier).reloadMe();
   }, done: t.saved);
+}
+
+/// Google sign-in for this account: linked, or tap to link a Google account
+/// with the same e-mail as the account.
+class _GoogleTile extends ConsumerStatefulWidget {
+  const _GoogleTile({required this.linked, required this.email});
+  final bool linked;
+  final String email;
+
+  @override
+  ConsumerState<_GoogleTile> createState() => _GoogleTileState();
+}
+
+class _GoogleTileState extends ConsumerState<_GoogleTile> {
+  bool _busy = false;
+
+  Future<void> _link() async {
+    final t = Fmt(context).t;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await ref.read(authProvider.notifier).linkGoogle();
+      ref.invalidate(settingsProvider);
+      messenger.showSnackBar(SnackBar(content: Text(t.googleLinkDone)));
+    } on GoogleCancelled {
+      // closed the account picker
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(errorMessage(context, e))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Fmt(context).t;
+    return ListTile(
+      key: const Key('google-status'),
+      leading: const SizedBox.square(
+        dimension: 24,
+        child: Center(child: GoogleLogo()),
+      ),
+      title: Text(t.googleAccount),
+      subtitle: widget.linked ? null : Text(t.googleLinkHint(widget.email)),
+      trailing: _busy
+          ? const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : widget.linked
+          ? Tag(t.googleLinked)
+          : Tag(t.googleNotLinked, color: AppColors.muted),
+      onTap: widget.linked || _busy ? null : _link,
+    );
+  }
 }

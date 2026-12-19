@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api_client.dart';
 import '../api_error.dart';
 import '../models.dart';
+import 'google_auth.dart';
 import 'token_store.dart';
 
 /// Where the session stands. The router sends each state to its screen.
@@ -103,6 +104,67 @@ class AuthController extends Notifier<AuthState> {
       data: {'email': email.trim(), 'password': password},
     );
     await _startSession(res.data!);
+  }
+
+  /// A Google ID token for our server (account picker on the phone).
+  Future<String> _googleIdToken() async {
+    final res = await _dio.get<Map<String, dynamic>>('/api/auth/providers');
+    final clientId = res.data?['google_client_id'];
+    if (clientId is! String || clientId.isEmpty) {
+      throw UserMessage((t) => t.googleNotConfigured);
+    }
+    final token = await ref.read(googleIdTokensProvider).fetch(clientId);
+    if (token == null) throw const GoogleCancelled();
+    return token;
+  }
+
+  /// Sign in with Google. Returns null once signed in, or a [GoogleSignup]
+  /// when this Google account is new (any Google account may sign up).
+  /// An existing account with the same e-mail is linked by the server.
+  Future<GoogleSignup?> signInWithGoogle() async {
+    final idToken = await _googleIdToken();
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/api/auth/google/token',
+      data: {'id_token': idToken},
+    );
+    final data = res.data!;
+    if (res.statusCode == 202) {
+      return GoogleSignup(
+        ticket: data['signup_ticket'] as String,
+        email: data['email'] as String? ?? '',
+        name: data['name'] as String? ?? '',
+      );
+    }
+    await _startSession(data);
+    return null;
+  }
+
+  /// Finishes a Google sign-up: creates the owner account and signs in.
+  Future<void> completeGoogleSignup({
+    required String ticket,
+    required String fullName,
+    required String phone,
+  }) async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/api/auth/google/complete',
+      data: {
+        'signup_ticket': ticket,
+        'full_name': fullName.trim(),
+        'phone': phone.trim(),
+        'accept_privacy': true,
+      },
+    );
+    await _startSession(res.data!);
+  }
+
+  /// Links a Google account to the signed-in account. The server accepts only
+  /// a Google account with the same e-mail as this account.
+  Future<void> linkGoogle() async {
+    final idToken = await _googleIdToken();
+    await _dio.post<Map<String, dynamic>>(
+      '/api/auth/google/link',
+      data: {'id_token': idToken},
+    );
   }
 
   /// Sign-up step 1. Returns the code when the server shows it (development

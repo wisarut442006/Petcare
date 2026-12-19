@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:petcare_owner/core/api_client.dart';
+import 'package:petcare_owner/core/auth/google_auth.dart';
 import 'package:petcare_owner/core/auth/token_store.dart';
 import 'package:petcare_owner/core/locale.dart';
 import 'package:petcare_owner/main.dart';
@@ -16,6 +18,7 @@ Future<(FakeServer, TokenStore)> pumpApp(
   Map<String, Object> prefs = const {},
   Map<String, Handler> routes = const {},
   Tokens? saved,
+  GoogleIdTokens? google,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
@@ -29,6 +32,9 @@ Future<(FakeServer, TokenStore)> pumpApp(
         sharedPreferencesProvider.overrideWithValue(sp),
         tokenStoreProvider.overrideWithValue(store),
         httpAdapterProvider.overrideWithValue(server),
+        googleIdTokensProvider.overrideWithValue(
+          google ?? FakeGoogle('id-token'),
+        ),
       ],
       child: const PetCareApp(),
     ),
@@ -36,6 +42,29 @@ Future<(FakeServer, TokenStore)> pumpApp(
   await tester.pumpAndSettle();
   return (server, store);
 }
+
+/// The Google account picker: returns [token] (null = the person closed it).
+class FakeGoogle implements GoogleIdTokens {
+  FakeGoogle(this.token);
+  final String? token;
+  final List<String> asked = [];
+
+  @override
+  Future<String?> fetch(String serverClientId) async {
+    asked.add(serverClientId);
+    return token;
+  }
+}
+
+const _providers = {'GET /api/auth/providers': _providersOk};
+(int, Object?) _providersOk(RequestOptions _, Map<String, dynamic> _) => (
+  200,
+  {
+    'google': true,
+    'google_client_id': 'web-client.apps',
+    'email_delivery': true,
+  },
+);
 
 void main() {
   testWidgets('signed out: login screen in Thai by default', (tester) async {
@@ -53,6 +82,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
+    await tester.ensureVisible(find.text('ตั้งค่า'));
     await tester.tap(find.text('ตั้งค่า'));
     await tester.pumpAndSettle();
     expect(find.text('ไทย'), findsOneWidget);
@@ -482,4 +512,150 @@ void main() {
     expect(find.text('บัญชี Google'), findsOneWidget);
     expect(find.text('เชื่อมแล้ว'), findsOneWidget);
   });
+
+  testWidgets('Google: a new account asks for name + phone, then signs in', (
+    tester,
+  ) async {
+    final google = FakeGoogle('id-new');
+    final (server, store) = await pumpApp(
+      tester,
+      google: google,
+      routes: {
+        ..._providers,
+        'POST /api/auth/google/token': (_, b) => b['id_token'] == 'id-new'
+            ? (
+                202,
+                {
+                  'signup_ticket': 'T1',
+                  'email': 'new@gmail.com',
+                  'name': 'New Person',
+                },
+              )
+            : (401, {'error': 'bad'}),
+        'POST /api/auth/google/complete': (_, b) =>
+            b['signup_ticket'] == 'T1' && b['accept_privacy'] == true
+            ? (200, session())
+            : (400, {'error': 'bad'}),
+        'GET /api/auth/me': (_, _) => (200, me()),
+      },
+    );
+    expect(find.byType(GoogleLogo), findsOneWidget);
+    await tester.tap(find.byKey(const Key('google-sign-in')));
+    await tester.pumpAndSettle();
+    expect(google.asked, ['web-client.apps']);
+    expect(find.text('new@gmail.com'), findsOneWidget);
+    expect(find.text('New Person'), findsOneWidget, reason: 'name from Google');
+
+    await tester.enterText(find.byKey(const Key('google-phone')), '0812345678');
+    await tester.tap(find.widgetWithText(FilledButton, 'สมัครและเข้าสู่ระบบ'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('กรุณาอ่านและยอมรับนโยบายความเป็นส่วนตัวก่อนสมัคร'),
+      findsOneWidget,
+    );
+    expect(server.calls, isNot(contains('POST /api/auth/google/complete')));
+
+    await tester.tap(find.byKey(const Key('google-privacy')));
+    await tester.tap(find.widgetWithText(FilledButton, 'สมัครและเข้าสู่ระบบ'));
+    await tester.pumpAndSettle();
+    expect(find.text('สวัสดี Somchai'), findsOneWidget);
+    expect(store.current?.refresh, 'R1');
+  });
+
+  testWidgets(
+    'Google: existing account signs straight in; closing the picker does nothing',
+    (tester) async {
+      final (server, _) = await pumpApp(
+        tester,
+        google: FakeGoogle(null),
+        routes: {..._providers},
+      );
+      await tester.tap(find.byKey(const Key('google-sign-in')));
+      await tester.pumpAndSettle();
+      expect(server.calls, isNot(contains('POST /api/auth/google/token')));
+      expect(find.text('แอปสำหรับเจ้าของสัตว์เลี้ยง'), findsOneWidget);
+      expect(find.textContaining('ผิดพลาด'), findsNothing);
+    },
+  );
+
+  testWidgets('Google: existing account signs straight in', (tester) async {
+    await pumpApp(
+      tester,
+      routes: {
+        ..._providers,
+        'POST /api/auth/google/token': (_, _) => (200, session()),
+        'GET /api/auth/me': (_, _) => (200, me()),
+      },
+    );
+    await tester.tap(find.byKey(const Key('google-sign-in')));
+    await tester.pumpAndSettle();
+    expect(find.text('สวัสดี Somchai'), findsOneWidget);
+  });
+
+  testWidgets(
+    'More: link Google (same e-mail); a mismatch shows the server message',
+    (tester) async {
+      var linked = false;
+      var mismatch = true;
+      final (server, _) = await pumpApp(
+        tester,
+        saved: const Tokens(access: 'A1', refresh: 'R1'),
+        routes: {
+          ..._providers,
+          'GET /api/auth/me': (_, _) => (200, me()),
+          'GET /api/portal/settings': (_, _) => (
+            200,
+            {
+              'profile': {
+                'full_name': 'Somchai Jaidee',
+                'has_password': true,
+                'google_linked': linked,
+              },
+              'prefs': {},
+            },
+          ),
+          'POST /api/auth/google/link': (_, b) {
+            if (mismatch) {
+              return (
+                400,
+                {
+                  'error': 'ต้องใช้บัญชี Google ที่อีเมลตรงกับบัญชีนี้ (owner@example.com)',
+                  'code': 'EMAIL_MISMATCH',
+                },
+              );
+            }
+            linked = true;
+            return (200, {'google_linked': true});
+          },
+        },
+      );
+      await tester.tap(find.byKey(const ValueKey('nav-3')));
+      await tester.pumpAndSettle();
+      final tile = find.byKey(const Key('google-status'));
+      await tester.scrollUntilVisible(
+        tile,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        find.descendant(of: tile, matching: find.byType(GoogleLogo)),
+        findsOneWidget,
+      );
+      expect(find.text('ยังไม่เชื่อม'), findsOneWidget);
+
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('อีเมลตรงกับบัญชีนี้'), findsOneWidget);
+      expect(find.text('ยังไม่เชื่อม'), findsOneWidget);
+
+      mismatch = false;
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(find.text('เชื่อมแล้ว'), findsOneWidget);
+      expect(
+        server.calls.where((c) => c == 'POST /api/auth/google/link').length,
+        2,
+      );
+    },
+  );
 }
