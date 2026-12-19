@@ -12,7 +12,9 @@ export const GET = route(
   async ({ user }) => {
     // owner accounts belong to no clinic, so the profile is read outside the clinic context (by id)
     const profile = await runOutsideClinic(() =>
-      queryOne(`SELECT user_id, email, full_name, phone, last_login_at FROM users WHERE user_id = $1`, [user.userId]),
+      queryOne(`SELECT user_id, email, full_name, phone, last_login_at, created_at,
+                      (SELECT floor(extract(epoch FROM a.updated_at) * 1000)::bigint FROM user_avatars a WHERE a.user_id = users.user_id) AS avatar_version
+                 FROM users WHERE user_id = $1`, [user.userId]),
     );
     const clinic = user.clinicId == null ? null : await queryOne(`SELECT c.clinic_id, c.name, c.status, c.clinic_type,
                 (SELECT floor(extract(epoch FROM l.updated_at) * 1000)::bigint FROM clinic_logos l WHERE l.clinic_id = c.clinic_id) AS logo_version

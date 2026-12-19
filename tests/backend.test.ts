@@ -1172,6 +1172,40 @@ test("PET PHOTO + WEIGHTS owner uploads a photo, sees clinic weights, records ho
   assert.equal((await call("DELETE", `/pets/${pet}/photo`, recep)).status, 200);
 });
 
+test("OWNER AVATAR the account's own profile photo: owners only, private, in /auth/me + settings, removable", async () => {
+  const { email } = await newAccount("av");
+  const own = await call("POST", "/auth/login", undefined, { email, password: "Secret123" }).then((r) => r.body.access_token as string);
+  const sharp = (await import("sharp")).default;
+  const png = await sharp({ create: { width: 500, height: 800, channels: 3, background: "#5080d0" } }).png().toBuffer();
+  const put = async (tok: string, bytes: Uint8Array, name = "me.png") => {
+    const fd = new FormData();
+    fd.set("file", new Blob([new Uint8Array(bytes)]), name);
+    const r = await fetch(`${BASE}/portal/avatar`, { method: "PUT", headers: auth(tok), body: fd });
+    return { status: r.status, body: await r.json() };
+  };
+
+  assert.equal((await call("GET", "/auth/me", own)).body.avatar_version, null);
+  assert.equal((await fetch(`${BASE}/portal/avatar`, { headers: auth(own) })).status, 404);
+  assert.equal((await put(own, Buffer.from("not an image"), "x.png")).status, 400);
+  assert.equal((await put(recep, png)).status, 403, "owners only");
+
+  const up = await put(own, png);
+  assert.equal(up.status, 200, JSON.stringify(up.body));
+  assert.ok(Number(up.body.avatar_version) > 0);
+  assert.equal(String((await call("GET", "/auth/me", own)).body.avatar_version), String(up.body.avatar_version));
+  assert.equal(String((await call("GET", "/portal/settings", own)).body.profile.avatar_version), String(up.body.avatar_version));
+  const img = await fetch(`${BASE}/portal/avatar`, { headers: auth(own) });
+  assert.equal(img.headers.get("content-type"), "image/webp");
+  const meta = await sharp(Buffer.from(await img.arrayBuffer())).metadata();
+  assert.deepEqual([meta.width, meta.height], [640, 640]);
+  // the route takes no id: every owner reads only their own
+  assert.notEqual(String((await call("GET", "/auth/me", owner)).body.avatar_version), String(up.body.avatar_version));
+
+  assert.equal((await call("DELETE", "/portal/avatar", own)).status, 200);
+  assert.equal((await call("GET", "/auth/me", own)).body.avatar_version, null);
+  assert.equal((await fetch(`${BASE}/portal/avatar`, { headers: auth(own) })).status, 404);
+});
+
 test("APPOINTMENT REQUESTS staff see owner requests, confirm as asked, change time and confirm, or decline — owner told each time", async () => {
   const { email } = await newAccount("rq");
   const o = await call("POST", "/owners", recep, { full_name: "เจ้าของ ขอนัด", phone: `08${String(Date.now()).slice(-8)}`, email });
