@@ -443,7 +443,7 @@ void main() {
   });
 
   testWidgets('pet detail: allergies box, owner-only photo; '
-      'More shows Google status', (tester) async {
+      'security page shows Google status', (tester) async {
     final mali = {
       'key': 'p3',
       'kind': 'clinic',
@@ -557,13 +557,8 @@ void main() {
     GoRouter.of(tester.element(find.byKey(const Key('pet-allergies')))).pop();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('nav-3')));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('google-status')),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await openSettingsPage(tester, 'รหัสผ่านและการเข้าสู่ระบบ');
+    expect(find.byKey(const Key('google-status')), findsOneWidget);
     expect(find.text('บัญชี Google'), findsOneWidget);
     expect(find.text('เชื่อมแล้ว'), findsOneWidget);
     // let the 5-minute photo cache timer run out
@@ -650,7 +645,7 @@ void main() {
   });
 
   testWidgets(
-    'More: link Google (same e-mail); a mismatch shows the server message',
+    'Security: link Google (same e-mail); a mismatch shows the server message',
     (tester) async {
       var linked = false;
       var mismatch = true;
@@ -686,14 +681,8 @@ void main() {
           },
         },
       );
-      await tester.tap(find.byKey(const ValueKey('nav-3')));
-      await tester.pumpAndSettle();
+      await openSettingsPage(tester, 'รหัสผ่านและการเข้าสู่ระบบ');
       final tile = find.byKey(const Key('google-status'));
-      await tester.scrollUntilVisible(
-        tile,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
       expect(
         find.descendant(of: tile, matching: find.byType(GoogleLogo)),
         findsOneWidget,
@@ -715,6 +704,78 @@ void main() {
       );
     },
   );
+
+  testWidgets('delete account: explain → tick → type the word → '
+      'server deletes, tokens forgotten, goodbye page', (tester) async {
+    Object? sent;
+    final (server, store) = await pumpApp(
+      tester,
+      saved: const Tokens(access: 'A1', refresh: 'R1'),
+      routes: {
+        'GET /api/auth/me': (_, _) => (200, me()),
+        'DELETE /api/auth/me': (_, b) {
+          sent = b;
+          return (200, {'ok': true});
+        },
+      },
+    );
+    await openSettingsPage(tester, 'ลบบัญชี');
+    expect(find.text('สิ่งที่จะถูกลบ'), findsOneWidget);
+    expect(find.text('สิ่งที่คลินิกยังเก็บไว้'), findsOneWidget);
+
+    FilledButton button(String key) =>
+        tester.widget<FilledButton>(find.byKey(ValueKey(key)));
+    expect(button('delete-continue').onPressed, isNull, reason: 'tick first');
+    await tester.tap(find.byKey(const ValueKey('delete-understood')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('delete-continue')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const ValueKey('delete-word')), 'ลบ');
+    await tester.pump();
+    expect(button('delete-forever').onPressed, isNull, reason: 'wrong word');
+    await tester.enterText(
+      find.byKey(const ValueKey('delete-word')),
+      'ลบบัญชี',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('delete-forever')));
+    await tester.pumpAndSettle();
+
+    expect(server.calls, contains('DELETE /api/auth/me'));
+    expect(sent, {'confirm': true});
+    expect(store.current, isNull);
+    expect(find.text('ลบบัญชีแล้ว'), findsOneWidget);
+    await tester.tap(find.text('กลับหน้าเข้าสู่ระบบ'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'เข้าสู่ระบบ'), findsOneWidget);
+  });
+
+  testWidgets('settings dropdown opens the notification settings page', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      saved: const Tokens(access: 'A1', refresh: 'R1'),
+      routes: {
+        'GET /api/auth/me': (_, _) => (200, me()),
+        'GET /api/portal/settings': (_, _) => (
+          200,
+          {
+            'profile': {'has_password': true},
+            'prefs': {'push': true, 'appointment_reminder': true},
+          },
+        ),
+      },
+    );
+    await tester.tap(find.byKey(const ValueKey('nav-3')));
+    await tester.pumpAndSettle();
+    expect(find.text('ตั้งค่าการแจ้งเตือน'), findsNothing, reason: 'closed');
+    await openSettingsPage(tester, 'ตั้งค่าการแจ้งเตือน');
+    expect(find.text('เลือกเรื่องที่อยากให้ PetCare แจ้ง'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pref-push')), findsOneWidget);
+    expect(find.text('24 ชั่วโมงก่อน'), findsOneWidget);
+  });
 
   group('push notifications', () {
     Map<String, Handler> devices(List<Map<String, dynamic>> log) => {
@@ -915,4 +976,18 @@ void main() {
       ));
     });
   });
+}
+
+/// More tab → "Settings & privacy" dropdown → the item called [label].
+Future<void> openSettingsPage(WidgetTester tester, String label) async {
+  await tester.tap(find.byKey(const ValueKey('nav-3')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('การตั้งค่าและความเป็นส่วนตัว'));
+  await tester.pumpAndSettle();
+  final item = find.text(label);
+  // to the end of the list: every item is then clear of the floating tab bar
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+  await tester.pumpAndSettle();
+  await tester.tap(item);
+  await tester.pumpAndSettle();
 }

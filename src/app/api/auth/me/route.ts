@@ -1,7 +1,9 @@
-import { route } from "@/lib/api";
+import { NextResponse } from "next/server";
+import { ApiError, body, isStaff, route } from "@/lib/api";
 import { queryOne, runOutsideClinic } from "@/lib/db";
 import { consentState } from "@/lib/services/consent";
-import { ownerLinks } from "@/lib/services/session";
+import { deleteOwnerAccount } from "@/lib/services/accountDelete";
+import { clearSessionCookies, ownerLinks } from "@/lib/services/session";
 
 // GET /api/auth/me — any logged-in role: current profile + roles + clinic (also while the clinic awaits
 // activation). Pet owners also get every clinic their account is linked to (none right after sign-up).
@@ -19,6 +21,21 @@ export const GET = route(
     // privacy_ok false → the app asks to accept the current privacy notice before anything else
     const consent = await consentState(user.userId);
     return { ...profile, roles: user.roles, owner_id: user.ownerId, clinic, clinics, ...consent };
+  },
+  { inactiveClinic: true, noClinic: true },
+);
+
+// DELETE /api/auth/me { confirm: true } — a pet owner deletes their own account and everything that is
+// theirs alone (see deleteOwnerAccount). Clinic records stay with the clinics. Staff accounts are refused:
+// a clinic's administrator removes those.
+export const DELETE = route(
+  "any",
+  async ({ req, user }) => {
+    if (isStaff(user)) throw new ApiError(403, "บัญชีเจ้าหน้าที่คลินิกลบเองไม่ได้ ติดต่อผู้ดูแลคลินิก");
+    const b = await body(req);
+    if (b.confirm !== true) throw new ApiError(400, "กรุณายืนยันการลบบัญชี");
+    await runOutsideClinic(() => deleteOwnerAccount(user.userId));
+    return clearSessionCookies(NextResponse.json({ ok: true }));
   },
   { inactiveClinic: true, noClinic: true },
 );

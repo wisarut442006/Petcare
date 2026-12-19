@@ -23,7 +23,11 @@ import '../features/pets/pet_detail_screen.dart';
 import '../features/pets/pet_form_screen.dart';
 import '../features/pets/pets_screen.dart';
 import '../features/pets/visit_screen.dart';
-import '../features/settings/settings_screen.dart';
+import '../features/settings/delete_account_screen.dart';
+import '../features/settings/language_screen.dart';
+import '../features/settings/notify_settings_screen.dart';
+import '../features/settings/privacy_settings_screen.dart';
+import '../features/settings/security_screen.dart';
 import 'auth/auth_controller.dart';
 import 'auth/google_auth.dart';
 import 'models.dart';
@@ -35,6 +39,7 @@ const _publicPaths = [
   '/forgot-password',
   '/google-signup',
   '/settings',
+  '/account-deleted',
 ];
 
 /// Where [auth] may be, given the location asked for; null = stay.
@@ -44,8 +49,9 @@ String? authRedirect(AuthState auth, String location) {
   switch (auth) {
     case AuthLoading() || AuthUnavailable():
       return location == '/splash' ? null : '/splash';
-    case SignedOut():
-      return public ? null : '/login';
+    case SignedOut(:final deleted):
+      if (public) return null;
+      return deleted ? '/account-deleted' : '/login';
     case SignedIn(:final me):
       if (!me.privacyOk) return location == '/consent' ? null : '/consent';
       if (public && location != '/settings') return '/';
@@ -78,7 +84,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => GoogleSignupScreen(signup: s.extra! as GoogleSignup),
       ),
       GoRoute(path: '/consent', builder: (_, _) => const ConsentScreen()),
-      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      GoRoute(path: '/settings', builder: (_, _) => const LanguageScreen()),
+      GoRoute(
+        path: '/account-deleted',
+        builder: (_, _) => const AccountDeletedScreen(),
+      ),
 
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
@@ -159,6 +169,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/notifications',
         builder: (_, _) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/settings/notifications',
+        builder: (_, _) => const NotifySettingsScreen(),
+      ),
+      GoRoute(
+        path: '/settings/privacy',
+        builder: (_, _) => const PrivacySettingsScreen(),
+      ),
+      GoRoute(
+        path: '/settings/security',
+        builder: (_, _) => const SecurityScreen(),
+      ),
+      GoRoute(
+        path: '/settings/delete-account',
+        builder: (_, _) => const DeleteAccountScreen(),
       ),
     ],
   );

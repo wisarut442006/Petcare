@@ -27,6 +27,18 @@ void main() {
     expect(authRedirect(const SignedOut(), '/register'), isNull);
     expect(authRedirect(const SignedOut(), '/forgot-password'), isNull);
     expect(authRedirect(const SignedOut(), '/settings'), isNull);
+    expect(
+      authRedirect(const SignedOut(), '/settings/notifications'),
+      '/login',
+    );
+  });
+
+  test('just deleted the account: the goodbye page, then sign-in works', () {
+    const s = SignedOut(deleted: true);
+    expect(authRedirect(s, '/settings/delete-account'), '/account-deleted');
+    expect(authRedirect(s, '/account-deleted'), isNull);
+    expect(authRedirect(s, '/login'), isNull);
+    expect(authRedirect(SignedIn(_me()), '/account-deleted'), '/');
   });
 
   test('signed in without the current privacy notice: consent first', () {

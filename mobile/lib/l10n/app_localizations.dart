@@ -221,29 +221,161 @@ abstract class AppLocalizations {
   /// **'English'**
   String get languageEnglish;
 
-  /// No description provided for @serverSection.
+  /// No description provided for @settingsPrivacyGroup.
   ///
   /// In th, this message translates to:
-  /// **'การเชื่อมต่อเซิร์ฟเวอร์'**
-  String get serverSection;
+  /// **'การตั้งค่าและความเป็นส่วนตัว'**
+  String get settingsPrivacyGroup;
 
-  /// No description provided for @serverChecking.
+  /// No description provided for @notifySettingsTitle.
   ///
   /// In th, this message translates to:
-  /// **'กำลังตรวจสอบ…'**
-  String get serverChecking;
+  /// **'ตั้งค่าการแจ้งเตือน'**
+  String get notifySettingsTitle;
 
-  /// No description provided for @serverOnline.
+  /// No description provided for @notifySettingsIntro.
   ///
   /// In th, this message translates to:
-  /// **'เชื่อมต่อได้'**
-  String get serverOnline;
+  /// **'เลือกเรื่องที่อยากให้ PetCare แจ้ง'**
+  String get notifySettingsIntro;
 
-  /// No description provided for @serverOffline.
+  /// No description provided for @privacyCenter.
   ///
   /// In th, this message translates to:
-  /// **'เชื่อมต่อไม่ได้'**
-  String get serverOffline;
+  /// **'ศูนย์ความเป็นส่วนตัว'**
+  String get privacyCenter;
+
+  /// No description provided for @signInSecurity.
+  ///
+  /// In th, this message translates to:
+  /// **'รหัสผ่านและการเข้าสู่ระบบ'**
+  String get signInSecurity;
+
+  /// No description provided for @aboutApp.
+  ///
+  /// In th, this message translates to:
+  /// **'เกี่ยวกับแอป'**
+  String get aboutApp;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบบัญชี'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountSub.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบบัญชีและข้อมูลของคุณถาวร'**
+  String get deleteAccountSub;
+
+  /// No description provided for @deleteWarn.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบแล้วกู้คืนไม่ได้ และเข้าสู่ระบบด้วยบัญชีนี้ไม่ได้อีก'**
+  String get deleteWarn;
+
+  /// No description provided for @deleteGoneTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'สิ่งที่จะถูกลบ'**
+  String get deleteGoneTitle;
+
+  /// No description provided for @deleteGone1.
+  ///
+  /// In th, this message translates to:
+  /// **'บัญชี ชื่อ อีเมล เบอร์โทร และรหัสผ่าน'**
+  String get deleteGone1;
+
+  /// No description provided for @deleteGone2.
+  ///
+  /// In th, this message translates to:
+  /// **'สัตว์เลี้ยงที่บันทึกเอง รูปโปรไฟล์ และน้ำหนัก'**
+  String get deleteGone2;
+
+  /// No description provided for @deleteGone3.
+  ///
+  /// In th, this message translates to:
+  /// **'นัดหมายและวัคซีนนอกคลินิก รูปสลิป'**
+  String get deleteGone3;
+
+  /// No description provided for @deleteGone4.
+  ///
+  /// In th, this message translates to:
+  /// **'ใบส่งตัวที่ยังไม่ถูกใช้ การแจ้งเตือน และอุปกรณ์ที่ผูกไว้'**
+  String get deleteGone4;
+
+  /// No description provided for @deleteKeptTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'สิ่งที่คลินิกยังเก็บไว้'**
+  String get deleteKeptTitle;
+
+  /// No description provided for @deleteKept1.
+  ///
+  /// In th, this message translates to:
+  /// **'ประวัติการรักษา วัคซีน และใบเสร็จที่คลินิกบันทึก (เป็นเวชระเบียนของคลินิก ติดต่อคลินิกโดยตรงหากต้องการให้ลบ)'**
+  String get deleteKept1;
+
+  /// No description provided for @deleteUnderstand.
+  ///
+  /// In th, this message translates to:
+  /// **'ฉันเข้าใจว่าลบแล้วกู้คืนไม่ได้'**
+  String get deleteUnderstand;
+
+  /// No description provided for @continueAction.
+  ///
+  /// In th, this message translates to:
+  /// **'ดำเนินการต่อ'**
+  String get continueAction;
+
+  /// No description provided for @deleteFinalTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'ยืนยันครั้งสุดท้าย'**
+  String get deleteFinalTitle;
+
+  /// No description provided for @deleteTypeHint.
+  ///
+  /// In th, this message translates to:
+  /// **'พิมพ์คำว่า {word} เพื่อยืนยัน'**
+  String deleteTypeHint(String word);
+
+  /// No description provided for @deleteWord.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบบัญชี'**
+  String get deleteWord;
+
+  /// No description provided for @deleteConfirmLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'คำยืนยัน'**
+  String get deleteConfirmLabel;
+
+  /// No description provided for @deleteAccountForever.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบบัญชีถาวร'**
+  String get deleteAccountForever;
+
+  /// No description provided for @deletedTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบบัญชีแล้ว'**
+  String get deletedTitle;
+
+  /// No description provided for @deletedBody.
+  ///
+  /// In th, this message translates to:
+  /// **'ข้อมูลของคุณถูกลบออกจาก PetCare แล้ว\nขอบคุณที่ใช้บริการ'**
+  String get deletedBody;
+
+  /// No description provided for @backToLogin.
+  ///
+  /// In th, this message translates to:
+  /// **'กลับหน้าเข้าสู่ระบบ'**
+  String get backToLogin;
 
   /// No description provided for @loginTitle.
   ///
@@ -2276,7 +2408,7 @@ abstract class AppLocalizations {
   /// No description provided for @pushAskBody.
   ///
   /// In th, this message translates to:
-  /// **'แจ้งเมื่อคลินิกยืนยันหรือเปลี่ยนนัด เตือนก่อนถึงนัด และเมื่อใกล้ถึงกำหนดวัคซีน\n\nเปลี่ยนได้ภายหลังที่แท็บ เพิ่มเติม → การแจ้งเตือน'**
+  /// **'แจ้งเมื่อคลินิกยืนยันหรือเปลี่ยนนัด เตือนก่อนถึงนัด และเมื่อใกล้ถึงกำหนดวัคซีน\n\nเปลี่ยนได้ภายหลังที่ เพิ่มเติม → การตั้งค่าและความเป็นส่วนตัว'**
   String get pushAskBody;
 
   /// No description provided for @pushAllow.

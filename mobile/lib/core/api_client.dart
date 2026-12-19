@@ -149,17 +149,6 @@ class AuthInterceptor extends QueuedInterceptor {
   }
 }
 
-/// Phase 1 connectivity check: GET /api/auth/providers is public and cheap.
-final serverStatusProvider = FutureProvider.autoDispose<bool>((ref) async {
-  final dio = ref.watch(dioProvider);
-  try {
-    final res = await dio.get<Map<String, dynamic>>('/api/auth/providers');
-    return res.statusCode == 200;
-  } on DioException {
-    return false;
-  }
-});
-
 /// Options for a request about one linked clinic (an owner sees all of them
 /// at once; the server needs to know which one a write is for).
 Options clinicOptions(int clinicId) =>

@@ -74,16 +74,88 @@ class AppLocalizationsTh extends AppLocalizations {
   String get languageEnglish => 'English';
 
   @override
-  String get serverSection => 'การเชื่อมต่อเซิร์ฟเวอร์';
+  String get settingsPrivacyGroup => 'การตั้งค่าและความเป็นส่วนตัว';
 
   @override
-  String get serverChecking => 'กำลังตรวจสอบ…';
+  String get notifySettingsTitle => 'ตั้งค่าการแจ้งเตือน';
 
   @override
-  String get serverOnline => 'เชื่อมต่อได้';
+  String get notifySettingsIntro => 'เลือกเรื่องที่อยากให้ PetCare แจ้ง';
 
   @override
-  String get serverOffline => 'เชื่อมต่อไม่ได้';
+  String get privacyCenter => 'ศูนย์ความเป็นส่วนตัว';
+
+  @override
+  String get signInSecurity => 'รหัสผ่านและการเข้าสู่ระบบ';
+
+  @override
+  String get aboutApp => 'เกี่ยวกับแอป';
+
+  @override
+  String get deleteAccount => 'ลบบัญชี';
+
+  @override
+  String get deleteAccountSub => 'ลบบัญชีและข้อมูลของคุณถาวร';
+
+  @override
+  String get deleteWarn =>
+      'ลบแล้วกู้คืนไม่ได้ และเข้าสู่ระบบด้วยบัญชีนี้ไม่ได้อีก';
+
+  @override
+  String get deleteGoneTitle => 'สิ่งที่จะถูกลบ';
+
+  @override
+  String get deleteGone1 => 'บัญชี ชื่อ อีเมล เบอร์โทร และรหัสผ่าน';
+
+  @override
+  String get deleteGone2 => 'สัตว์เลี้ยงที่บันทึกเอง รูปโปรไฟล์ และน้ำหนัก';
+
+  @override
+  String get deleteGone3 => 'นัดหมายและวัคซีนนอกคลินิก รูปสลิป';
+
+  @override
+  String get deleteGone4 =>
+      'ใบส่งตัวที่ยังไม่ถูกใช้ การแจ้งเตือน และอุปกรณ์ที่ผูกไว้';
+
+  @override
+  String get deleteKeptTitle => 'สิ่งที่คลินิกยังเก็บไว้';
+
+  @override
+  String get deleteKept1 =>
+      'ประวัติการรักษา วัคซีน และใบเสร็จที่คลินิกบันทึก (เป็นเวชระเบียนของคลินิก ติดต่อคลินิกโดยตรงหากต้องการให้ลบ)';
+
+  @override
+  String get deleteUnderstand => 'ฉันเข้าใจว่าลบแล้วกู้คืนไม่ได้';
+
+  @override
+  String get continueAction => 'ดำเนินการต่อ';
+
+  @override
+  String get deleteFinalTitle => 'ยืนยันครั้งสุดท้าย';
+
+  @override
+  String deleteTypeHint(String word) {
+    return 'พิมพ์คำว่า $word เพื่อยืนยัน';
+  }
+
+  @override
+  String get deleteWord => 'ลบบัญชี';
+
+  @override
+  String get deleteConfirmLabel => 'คำยืนยัน';
+
+  @override
+  String get deleteAccountForever => 'ลบบัญชีถาวร';
+
+  @override
+  String get deletedTitle => 'ลบบัญชีแล้ว';
+
+  @override
+  String get deletedBody =>
+      'ข้อมูลของคุณถูกลบออกจาก PetCare แล้ว\nขอบคุณที่ใช้บริการ';
+
+  @override
+  String get backToLogin => 'กลับหน้าเข้าสู่ระบบ';
 
   @override
   String get loginTitle => 'แอปสำหรับเจ้าของสัตว์เลี้ยง';
@@ -1224,7 +1296,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get pushAskBody =>
-      'แจ้งเมื่อคลินิกยืนยันหรือเปลี่ยนนัด เตือนก่อนถึงนัด และเมื่อใกล้ถึงกำหนดวัคซีน\n\nเปลี่ยนได้ภายหลังที่แท็บ เพิ่มเติม → การแจ้งเตือน';
+      'แจ้งเมื่อคลินิกยืนยันหรือเปลี่ยนนัด เตือนก่อนถึงนัด และเมื่อใกล้ถึงกำหนดวัคซีน\n\nเปลี่ยนได้ภายหลังที่ เพิ่มเติม → การตั้งค่าและความเป็นส่วนตัว';
 
   @override
   String get pushAllow => 'อนุญาต';

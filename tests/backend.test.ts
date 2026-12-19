@@ -1518,3 +1518,34 @@ test("PDPA consent: accounts from before the notice are asked first; AI slip rea
   assert.equal((await call("POST", "/auth/consent", vet, { ai_scan: true })).status, 403);
   assert.equal((await call("GET", "/auth/consent", vet)).status, 200);
 });
+
+test("ACCOUNT DELETE owner deletes their account: own data gone, clinic records kept, staff refused", async () => {
+  const { email, session } = await newAccount("bye");
+  const tok = session.access_token as string;
+  const uid = (await db.query(`SELECT user_id FROM users WHERE email = $1`, [email])).rows[0].user_id as number;
+
+  // linked to the reception's clinic, with a clinic pet + a weight the owner recorded there
+  const o = await call("POST", "/owners", recep, { full_name: "ลบ บัญชี", phone: "084-444-5555", email });
+  assert.equal(o.body.has_portal, true);
+  const petId = (await call("POST", "/pets", recep, { owner_id: o.body.owner_id, name: "คงอยู่", species: "dog" })).body.pet_id;
+  await db.query(`INSERT INTO pet_weights (clinic_id, pet_id, weight_kg, measured_on, recorded_by) VALUES ($1, $2, 5, CURRENT_DATE, $3)`, [ownerClinic, petId, uid]);
+  // things that are the owner's alone
+  assert.equal((await call("POST", "/portal/pets", tok, { name: "บ้าน", species: "cat" })).status, 201);
+  assert.equal((await call("POST", "/devices", tok, { token: `fcm-bye-${uid}-${"x".repeat(40)}`, platform: "android" })).status, 200);
+
+  assert.equal((await call("DELETE", "/auth/me", tok, {})).status, 400, "needs confirm");
+  assert.equal((await call("DELETE", "/auth/me", recep, { confirm: true })).status, 403, "staff cannot self-delete");
+  const del = await call("DELETE", "/auth/me", tok, { confirm: true });
+  assert.equal(del.status, 200, JSON.stringify(del.body));
+
+  assert.equal((await db.query(`SELECT 1 FROM users WHERE user_id = $1`, [uid])).rowCount, 0);
+  assert.equal((await db.query(`SELECT 1 FROM home_pets WHERE user_id = $1`, [uid])).rowCount, 0);
+  assert.equal((await db.query(`SELECT 1 FROM device_tokens WHERE user_id = $1`, [uid])).rowCount, 0);
+  // the clinic keeps its client, pet and weight, without the app link
+  assert.equal((await db.query(`SELECT user_id FROM owners WHERE owner_id = $1`, [o.body.owner_id])).rows[0].user_id, null);
+  assert.equal((await db.query(`SELECT 1 FROM pets WHERE pet_id = $1`, [petId])).rowCount, 1);
+  assert.equal((await db.query(`SELECT recorded_by FROM pet_weights WHERE pet_id = $1`, [petId])).rows[0].recorded_by, null);
+  // the old session is dead and the e-mail can sign up again
+  assert.equal((await call("GET", "/auth/me", tok)).status, 401);
+  assert.equal((await call("POST", "/auth/login", undefined, { email, password: "Secret123" })).status, 401);
+});
