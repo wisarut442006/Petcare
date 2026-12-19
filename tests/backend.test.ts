@@ -1126,30 +1126,43 @@ test("PET PHOTO + WEIGHTS owner uploads a photo, sees clinic weights, records ho
   assert.equal((await call("DELETE", `/pets/${pet}/weights/${w.body.weight_id}`, own)).status, 200);
   assert.equal((await call("GET", `/pets/${pet}/weights`, own)).body.length, 1);
 
-  // photo: upload (any image → square webp), private to the owner + clinic
+  // photos (migration 016): the owner's photo lives with the owner's account, the clinic's with the clinic —
+  // neither ever sees the other's. Any image → square 640 webp.
   const sharp = (await import("sharp")).default;
   const png = await sharp({ create: { width: 900, height: 600, channels: 3, background: "#e8a060" } }).png().toBuffer();
-  const put = async (tok: string, bytes: Uint8Array, name = "cat.png") => {
+  const key = `p${pet}`;
+  const put = async (path: string, tok: string, bytes: Uint8Array, name = "cat.png") => {
     const fd = new FormData();
     fd.set("file", new Blob([new Uint8Array(bytes)]), name);
-    const r = await fetch(`${BASE}/pets/${pet}/photo`, { method: "PUT", headers: auth(tok), body: fd });
+    const r = await fetch(`${BASE}${path}`, { method: "PUT", headers: auth(tok), body: fd });
     return { status: r.status, body: await r.json() };
   };
-  assert.equal((await put(own, Buffer.from("not an image"), "x.png")).status, 400);
-  assert.equal((await put(owner, png)).status, 403, "not your pet");
-  const up = await put(own, png);
+  const ownerPath = `/portal/pets/${key}/photo`;
+  assert.equal((await put(ownerPath, own, Buffer.from("not an image"), "x.png")).status, 400);
+  assert.notEqual((await put(ownerPath, owner, png)).status, 200, "not your pet");
+  assert.equal((await put(ownerPath, recep, png)).status, 403, "owners only");
+  assert.equal((await put(`/pets/${pet}/photo`, own, png)).status, 403, "the clinic photo route is staff only");
+  const up = await put(ownerPath, own, png);
   assert.equal(up.status, 200, JSON.stringify(up.body));
   assert.ok(up.body.photo_version > 0);
-  const img = await fetch(`${BASE}/pets/${pet}/photo`, { headers: { Authorization: `Bearer ${own}` } });
+  const img = await fetch(`${BASE}${ownerPath}`, { headers: auth(own) });
   assert.equal(img.headers.get("content-type"), "image/webp");
   const meta = await sharp(Buffer.from(await img.arrayBuffer())).metadata();
   assert.deepEqual([meta.width, meta.height], [640, 640]);
-  assert.equal((await fetch(`${BASE}/pets/${pet}/photo`, { headers: auth(owner) })).status, 403);
-  assert.equal((await fetch(`${BASE}/pets/${pet}/photo`, { headers: { Authorization: `Bearer ${vet}` } })).status, 200, "clinic staff see it");
+  assert.notEqual((await fetch(`${BASE}${ownerPath}`, { headers: auth(owner) })).status, 200, "another owner cannot read it");
   assert.equal(String((await call("GET", `/pets/${pet}`, own)).body.photo_version), String(up.body.photo_version));
-  assert.ok((await call("GET", "/portal", own)).body.pets.some((p: any) => p.pet_id === pet && p.photo_version), "portal list carries the photo");
-  assert.equal((await call("DELETE", `/pets/${pet}/photo`, own)).status, 200);
-  assert.equal((await call("GET", `/pets/${pet}`, own)).body.photo_version, null);
+  assert.ok((await call("GET", "/portal", own)).body.pets.some((p: any) => p.pet_id === pet && p.photo_key && p.photo_version), "portal list carries the owner's photo");
+
+  // the clinic never sees the owner's photo; its own photo is never shown to the owner
+  assert.equal((await call("GET", `/pets/${pet}`, recep)).body.photo_version, null, "clinic does not see the owner's photo");
+  assert.equal((await fetch(`${BASE}/pets/${pet}/photo`, { headers: auth(vet) })).status, 404);
+  const clinicUp = await put(`/pets/${pet}/photo`, recep, png);
+  assert.equal(clinicUp.status, 200, JSON.stringify(clinicUp.body));
+  assert.equal((await fetch(`${BASE}/pets/${pet}/photo`, { headers: auth(own) })).status, 403, "owner cannot fetch the clinic photo");
+  assert.equal(String((await call("GET", `/pets/${pet}`, own)).body.photo_version), String(up.body.photo_version), "owner still sees their own");
+  assert.equal((await call("DELETE", ownerPath, own)).status, 200);
+  assert.equal((await call("GET", `/pets/${pet}`, own)).body.photo_version, null, "no fallback to the clinic photo");
+  assert.equal((await call("DELETE", `/pets/${pet}/photo`, recep)).status, 200);
 });
 
 test("APPOINTMENT REQUESTS staff see owner requests, confirm as asked, change time and confirm, or decline — owner told each time", async () => {
