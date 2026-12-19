@@ -100,6 +100,7 @@ S = {
     "homeNoUpcoming": ("ไม่มีนัดหมายที่จะถึง", "No upcoming appointments"),
     "homeMyPets": ("สัตว์เลี้ยงของฉัน", "My pets"),
     "seeHistory": ("ดูประวัติทั้งหมด", "See full history"),
+    "historyShort": ("ประวัติ", "History"),
     "inDays": ("อีก {n} วัน", "in {n} days"),
     "dueToday": ("วันนี้", "Today"),
     "dueTomorrow": ("พรุ่งนี้", "Tomorrow"),

@@ -581,6 +581,12 @@ abstract class AppLocalizations {
   /// **'ดูประวัติทั้งหมด'**
   String get seeHistory;
 
+  /// No description provided for @historyShort.
+  ///
+  /// In th, this message translates to:
+  /// **'ประวัติ'**
+  String get historyShort;
+
   /// No description provided for @inDays.
   ///
   /// In th, this message translates to:

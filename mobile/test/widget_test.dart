@@ -465,6 +465,9 @@ void main() {
             'invoices': [],
           },
         ),
+        // the owner's photo (bytes are not a real image here; the card still
+        // switches to the photo layout)
+        'GET /api/portal/pets/p3/photo?v=5': (_, _) => (200, 'img'),
         'GET /api/portal/settings': (_, _) => (
           200,
           {
@@ -478,6 +481,10 @@ void main() {
         ),
       },
     );
+
+    // home: the owner's photo fills the pet card; no photo button on it
+    expect(find.byKey(const Key('pet-hero-photo')), findsOneWidget);
+    expect(find.byKey(const Key('pet-hero')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('nav-1')));
     await tester.pumpAndSettle();
@@ -511,6 +518,8 @@ void main() {
     );
     expect(find.text('บัญชี Google'), findsOneWidget);
     expect(find.text('เชื่อมแล้ว'), findsOneWidget);
+    // let the 5-minute photo cache timer run out
+    await tester.pump(const Duration(minutes: 6));
   });
 
   testWidgets('Google: a new account asks for name + phone, then signs in', (

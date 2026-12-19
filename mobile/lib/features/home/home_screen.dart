@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +10,7 @@ import '../../core/models.dart';
 import '../../core/portal_api.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../l10n/app_localizations.dart';
 import '../appointments/appointment_tile.dart';
 import '../pets/pet_avatar.dart';
 
@@ -262,13 +265,15 @@ class _PetChip extends StatelessWidget {
   }
 }
 
-/// The chosen pet, big: kind, name, age, where its records are.
-class _PetHero extends StatelessWidget {
+/// The chosen pet, big: kind, name, age, where its records are. With the
+/// owner's photo it fills the card (design H3); without one, the pastel card
+/// with a paw. No photo button here: photos are set on the pet's page.
+class _PetHero extends ConsumerWidget {
   const _PetHero({required this.group});
   final PetGroup group;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final f = Fmt(context);
     final t = f.t;
     final main = group.members.first;
@@ -279,81 +284,214 @@ class _PetHero extends StatelessWidget {
       f.species(group.species),
       if (main.breed != null) main.breed!,
     ].join(' · ');
+    final pills = [
+      ?age,
+      if (clinics > 0) t.clinicsCount(clinics),
+      if (group.hasHomeRecord) t.atHome,
+      if (main.isDeceased) t.deceased,
+    ];
+
+    final url = group.photoUrl;
+    final photo = url == null ? null : ref.watch(authBytesProvider(url));
+    // a photo that cannot be loaded falls back to the plain card
+    final usePhoto = photo != null && !photo.hasError;
+    final bytes = photo?.value;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(28),
+        key: Key(usePhoto ? 'pet-hero-photo' : 'pet-hero'),
+        color: usePhoto ? AppColors.sageDeco : bg,
+        borderRadius: BorderRadius.circular(usePhoto ? 24 : 28),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push('/pet/${group.key}'),
-          child: Stack(
-            children: [
-              Positioned(
-                right: -18,
-                bottom: -26,
-                child: Icon(
-                  Icons.pets_rounded,
-                  size: 150,
-                  color: fg.withValues(alpha: 0.08),
+          child: usePhoto
+              ? _photoBody(t, kind, pills, bytes)
+              : _plainBody(t, kind, pills, fg),
+        ),
+      ),
+    );
+  }
+
+  Widget _photoBody(
+    AppLocalizations t,
+    String kind,
+    List<String> pills,
+    Uint8List? bytes,
+  ) {
+    return SizedBox(
+      height: 210,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (bytes != null && bytes.isNotEmpty)
+            Image.memory(
+              bytes,
+              fit: BoxFit.cover,
+              // faces sit a little above the middle in most pet photos
+              alignment: const Alignment(0, -0.3),
+              gaplessPlayback: true,
+              excludeFromSemantics: true,
+            ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [
+                    Color(0xD11B2433),
+                    Color(0x8C1B2433),
+                    Color(0x001B2433),
+                  ],
+                  stops: [0, 0.6, 1],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(20),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 32, 16, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       kind,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: fg,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFFE6EEFD),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     Text(
                       group.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 30,
+                        fontSize: 24,
                         fontWeight: FontWeight.w600,
                         height: 1.3,
+                        color: Colors.white,
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        if (age != null) _WhitePill(age),
-                        if (clinics > 0) _WhitePill(t.clinicsCount(clinics)),
-                        if (group.hasHomeRecord) _WhitePill(t.atHome),
-                        if (main.isDeceased) _WhitePill(t.deceased),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 8),
                     Row(
-                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
+                        Expanded(
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [for (final p in pills) _GlassPill(p)],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         Text(
-                          t.seeHistory,
-                          style: TextStyle(
-                            color: fg,
+                          t.historyShort,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.white,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        Icon(Icons.chevron_right_rounded, color: fg, size: 20),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
                       ],
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
+
+  Widget _plainBody(
+    AppLocalizations t,
+    String kind,
+    List<String> pills,
+    Color fg,
+  ) {
+    return Stack(
+      children: [
+        Positioned(
+          right: -18,
+          bottom: -26,
+          child: Icon(
+            Icons.pets_rounded,
+            size: 150,
+            color: fg.withValues(alpha: 0.08),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                kind,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: fg,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              Text(
+                group.name,
+                style: const TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [for (final p in pills) _WhitePill(p)],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    t.seeHistory,
+                    style: TextStyle(color: fg, fontWeight: FontWeight.w500),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: fg, size: 20),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A see-through pill on the photo card.
+class _GlassPill extends StatelessWidget {
+  const _GlassPill(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.22),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 12, color: Colors.white),
+    ),
+  );
 }
 
 class _WhitePill extends StatelessWidget {

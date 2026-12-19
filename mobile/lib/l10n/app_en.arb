@@ -81,6 +81,7 @@
   "homeNoUpcoming": "No upcoming appointments",
   "homeMyPets": "My pets",
   "seeHistory": "See full history",
+  "historyShort": "History",
   "inDays": "in {n} days",
   "dueToday": "Today",
   "dueTomorrow": "Tomorrow",
