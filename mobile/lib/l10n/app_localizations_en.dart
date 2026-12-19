@@ -74,16 +74,90 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageEnglish => 'English';
 
   @override
-  String get serverSection => 'Server connection';
+  String get settingsPrivacyGroup => 'Settings & privacy';
 
   @override
-  String get serverChecking => 'Checking…';
+  String get notifySettingsTitle => 'Notification settings';
 
   @override
-  String get serverOnline => 'Connected';
+  String get notifySettingsIntro => 'Choose what PetCare tells you about';
 
   @override
-  String get serverOffline => 'Cannot connect';
+  String get privacyCenter => 'Privacy centre';
+
+  @override
+  String get signInSecurity => 'Password & sign-in';
+
+  @override
+  String get aboutApp => 'About the app';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountSub => 'Delete your account and data for good';
+
+  @override
+  String get deleteWarn =>
+      'This cannot be undone, and you can no longer sign in with this account.';
+
+  @override
+  String get deleteGoneTitle => 'What will be deleted';
+
+  @override
+  String get deleteGone1 => 'Your account, name, e-mail, phone and password';
+
+  @override
+  String get deleteGone2 =>
+      'Pets you added yourself, profile photos and weights';
+
+  @override
+  String get deleteGone3 =>
+      'Outside-clinic appointments, vaccines and slip photos';
+
+  @override
+  String get deleteGone4 =>
+      'Unused referrals, notifications and linked devices';
+
+  @override
+  String get deleteKeptTitle => 'What clinics keep';
+
+  @override
+  String get deleteKept1 =>
+      'Treatments, vaccines and bills a clinic recorded (the clinic\'s medical records — ask the clinic directly to delete them)';
+
+  @override
+  String get deleteUnderstand => 'I understand this cannot be undone';
+
+  @override
+  String get continueAction => 'Continue';
+
+  @override
+  String get deleteFinalTitle => 'Final confirmation';
+
+  @override
+  String deleteTypeHint(String word) {
+    return 'Type $word to confirm';
+  }
+
+  @override
+  String get deleteWord => 'DELETE';
+
+  @override
+  String get deleteConfirmLabel => 'Confirmation';
+
+  @override
+  String get deleteAccountForever => 'Delete account forever';
+
+  @override
+  String get deletedTitle => 'Account deleted';
+
+  @override
+  String get deletedBody =>
+      'Your data has been removed from PetCare.\nThank you for using it.';
+
+  @override
+  String get backToLogin => 'Back to sign in';
 
   @override
   String get loginTitle => 'For pet owners';
@@ -1235,7 +1309,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushAskBody =>
-      'When a clinic confirms or changes an appointment, before appointments, and when a vaccine is due.\n\nYou can change this later in More → Notifications.';
+      'When a clinic confirms or changes an appointment, before appointments, and when a vaccine is due.\n\nYou can change this later in More → Settings & privacy.';
 
   @override
   String get pushAllow => 'Allow';

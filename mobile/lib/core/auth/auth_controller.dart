@@ -25,10 +25,13 @@ class AuthUnavailable extends AuthState {
 }
 
 class SignedOut extends AuthState {
-  const SignedOut({this.expired = false});
+  const SignedOut({this.expired = false, this.deleted = false});
 
   /// True when the server ended the session (shown as a note on the login screen).
   final bool expired;
+
+  /// True right after the owner deleted their account (the app shows a goodbye page).
+  final bool deleted;
 }
 
 class SignedIn extends AuthState {
@@ -268,6 +271,18 @@ class AuthController extends Notifier<AuthState> {
     await ref.read(pushRegistrarProvider).unregister();
     await _signOutQuietly();
     state = const SignedOut();
+  }
+
+  /// Deletes this account for good (DELETE /api/auth/me). The server also
+  /// drops this phone's push token and every session, so only the local
+  /// tokens are left to forget.
+  Future<void> deleteAccount() async {
+    await _dio.delete<Map<String, dynamic>>(
+      '/api/auth/me',
+      data: {'confirm': true},
+    );
+    await _store.clear();
+    state = const SignedOut(deleted: true);
   }
 
   /// Revokes the refresh token on the server (best effort) and forgets it here.

@@ -8,6 +8,9 @@ import 'package:flutter/foundation.dart';
 ///              reached from the Android emulator through 10.0.2.2
 ///  - release → production on Vercel
 class AppConfig {
+  /// Shown under More → About the app. Keep in step with `version:` in pubspec.yaml.
+  static const appVersion = '1.0.0';
+
   static const _fromEnv = String.fromEnvironment('API_BASE_URL');
 
   static const productionUrl = 'https://petcare-eta-plum.vercel.app';
