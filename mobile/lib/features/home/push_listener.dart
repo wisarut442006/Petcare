@@ -90,9 +90,20 @@ class _PushListenerState extends ConsumerState<PushListener> {
     return r ?? false;
   }
 
+  /// A notification means something changed at a clinic: reload what the
+  /// tabs show, or the page it opens would still show the old data.
+  void _refresh() {
+    ref
+      ..invalidate(notificationsProvider)
+      ..invalidate(appointmentsProvider)
+      ..invalidate(portalProvider)
+      ..invalidate(ownerPetsProvider)
+      ..invalidate(referralsProvider);
+  }
+
   void _open(PushMessage m) {
     if (!mounted) return;
-    ref.invalidate(notificationsProvider);
+    _refresh();
     final r = routeForLink(m.link);
     final router = GoRouter.of(context);
     if (r.tab) {
@@ -104,7 +115,7 @@ class _PushListenerState extends ConsumerState<PushListener> {
 
   void _onForeground(PushMessage m) {
     if (!mounted) return;
-    ref.invalidate(notificationsProvider);
+    _refresh();
     final t = AppLocalizations.of(context);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
