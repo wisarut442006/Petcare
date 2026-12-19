@@ -1214,6 +1214,31 @@ class AppLocalizationsTh extends AppLocalizations {
   String get prefEmail => 'ส่งทางอีเมลด้วย';
 
   @override
+  String get prefPush => 'แจ้งเตือนบนมือถือ';
+
+  @override
+  String get pushBlocked => 'การแจ้งเตือนของแอปถูกปิดในการตั้งค่าเครื่อง';
+
+  @override
+  String get pushAskTitle => 'รับการแจ้งเตือนบนมือถือ';
+
+  @override
+  String get pushAskBody =>
+      'แจ้งเมื่อคลินิกยืนยันหรือเปลี่ยนนัด เตือนก่อนถึงนัด และเมื่อใกล้ถึงกำหนดวัคซีน\n\nเปลี่ยนได้ภายหลังที่แท็บ เพิ่มเติม → การแจ้งเตือน';
+
+  @override
+  String get pushAllow => 'อนุญาต';
+
+  @override
+  String get pushLater => 'ไว้ทีหลัง';
+
+  @override
+  String get pushView => 'ดู';
+
+  @override
+  String get pushJustNow => 'เมื่อสักครู่';
+
+  @override
   String get privacySection => 'ความเป็นส่วนตัว';
 
   @override

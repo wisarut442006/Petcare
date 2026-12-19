@@ -4,6 +4,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Push notifications need the Firebase project file (Firebase console → Android
+// app com.petcare.owner). Without it the app still builds and runs, just without push.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.petcare.owner"
     compileSdk = flutter.compileSdkVersion

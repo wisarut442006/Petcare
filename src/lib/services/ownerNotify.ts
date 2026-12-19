@@ -106,6 +106,8 @@ export async function appointmentChangedByClinic(
       link: "/portal/appointments",
       refType: "appointment",
       refId: id,
+      pet: a.pet_name,
+      clinic: a.clinic_name,
     });
   if (email) {
     const lead = {
@@ -205,6 +207,8 @@ export async function sendDueReminders(userId: number | null = null) {
         link: "/portal/appointments",
         refType: "appointment",
         refId: a.appointment_id,
+        pet: a.pet_name,
+        clinic: a.clinic_name,
       });
     if (a.email)
       mailBestEffort(sendOwnerMail({
@@ -255,6 +259,8 @@ export async function sendDueReminders(userId: number | null = null) {
         link: "/portal/appointments?book=vaccine",
         refType: "vaccination",
         refId: v.vaccine_record_id,
+        pet: v.pet_name,
+        clinic: v.clinic_name,
       });
     if (v.email) {
       const book = v.user_id ? appUrl("/portal/appointments?book=vaccine") : null;

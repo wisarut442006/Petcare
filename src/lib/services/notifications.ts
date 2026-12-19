@@ -6,7 +6,17 @@ import { query, runOutsideClinic } from "../db";
 // the clinic's staff; owner notifications belong to one app account. Written outside the clinic
 // context because the clinic notified is often not the one making the request.
 
-export type NewNotification = { kind: string; title: string; body?: string | null; link?: string | null; refType?: string; refId?: number };
+export type NewNotification = {
+  kind: string;
+  title: string;
+  body?: string | null;
+  link?: string | null;
+  refType?: string;
+  refId?: number;
+  /** Push only (not stored): lets the app show the pet's avatar and the clinic in its banner. */
+  pet?: string;
+  clinic?: string;
+};
 
 export function notifyClinic(clinicId: number, n: NewNotification) {
   return runOutsideClinic(() =>
@@ -76,15 +86,25 @@ async function sendPush(userId: number, n: NewNotification) {
         message: {
           token,
           notification: { title: n.title, body: n.body ?? "" },
-          data: { kind: n.kind, link: n.link ?? "", ref_type: n.refType ?? "", ref_id: n.refId != null ? String(n.refId) : "" },
+          data: {
+            kind: n.kind,
+            link: n.link ?? "",
+            ref_type: n.refType ?? "",
+            ref_id: n.refId != null ? String(n.refId) : "",
+            pet: n.pet ?? "",
+            clinic: n.clinic ?? "",
+          },
         },
       }),
     });
-    // app uninstalled / token rotated → forget it
-    if (res.status === 404 || res.status === 400) {
-      const err = (await res.json().catch(() => ({}))) as { error?: { status?: string } };
-      if (err.error?.status === "NOT_FOUND" || err.error?.status === "INVALID_ARGUMENT")
-        await runOutsideClinic(() => query(`DELETE FROM device_tokens WHERE token = $1`, [token]));
-    }
+    if (res.ok) continue;
+    // Forget the token only when FCM says the token itself is dead: app uninstalled / token rotated
+    // (UNREGISTERED, 404) or made for another Firebase project (SENDER_ID_MISMATCH). INVALID_ARGUMENT
+    // is not enough — a mistake in our message gives it too, and would wipe every phone's token.
+    const err = (await res.json().catch(() => ({}))) as { error?: { status?: string; details?: { errorCode?: string }[] } };
+    const code = err.error?.details?.find((d) => d.errorCode)?.errorCode;
+    if (code === "UNREGISTERED" || code === "SENDER_ID_MISMATCH" || (res.status === 404 && err.error?.status === "NOT_FOUND"))
+      await runOutsideClinic(() => query(`DELETE FROM device_tokens WHERE token = $1`, [token]));
+    else console.error("push send failed", res.status, err.error?.status, code);
   }
 }

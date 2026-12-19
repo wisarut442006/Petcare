@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api_client.dart';
 import '../api_error.dart';
 import '../models.dart';
+import '../push.dart';
 import 'google_auth.dart';
 import 'token_store.dart';
 
@@ -263,6 +264,8 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    // while the session still works: this phone stops getting this account's pushes
+    await ref.read(pushRegistrarProvider).unregister();
     await _signOutQuietly();
     state = const SignedOut();
   }

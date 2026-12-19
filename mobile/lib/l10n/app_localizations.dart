@@ -2255,6 +2255,54 @@ abstract class AppLocalizations {
   /// **'ส่งทางอีเมลด้วย'**
   String get prefEmail;
 
+  /// No description provided for @prefPush.
+  ///
+  /// In th, this message translates to:
+  /// **'แจ้งเตือนบนมือถือ'**
+  String get prefPush;
+
+  /// No description provided for @pushBlocked.
+  ///
+  /// In th, this message translates to:
+  /// **'การแจ้งเตือนของแอปถูกปิดในการตั้งค่าเครื่อง'**
+  String get pushBlocked;
+
+  /// No description provided for @pushAskTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'รับการแจ้งเตือนบนมือถือ'**
+  String get pushAskTitle;
+
+  /// No description provided for @pushAskBody.
+  ///
+  /// In th, this message translates to:
+  /// **'แจ้งเมื่อคลินิกยืนยันหรือเปลี่ยนนัด เตือนก่อนถึงนัด และเมื่อใกล้ถึงกำหนดวัคซีน\n\nเปลี่ยนได้ภายหลังที่แท็บ เพิ่มเติม → การแจ้งเตือน'**
+  String get pushAskBody;
+
+  /// No description provided for @pushAllow.
+  ///
+  /// In th, this message translates to:
+  /// **'อนุญาต'**
+  String get pushAllow;
+
+  /// No description provided for @pushLater.
+  ///
+  /// In th, this message translates to:
+  /// **'ไว้ทีหลัง'**
+  String get pushLater;
+
+  /// No description provided for @pushView.
+  ///
+  /// In th, this message translates to:
+  /// **'ดู'**
+  String get pushView;
+
+  /// No description provided for @pushJustNow.
+  ///
+  /// In th, this message translates to:
+  /// **'เมื่อสักครู่'**
+  String get pushJustNow;
+
   /// No description provided for @privacySection.
   ///
   /// In th, this message translates to:

@@ -405,6 +405,16 @@ S = {
     "hoursBefore": ("{n} ชั่วโมงก่อน", "{n} hours before"),
     "prefVaccineReminder": ("เตือนเมื่อใกล้ถึงกำหนดวัคซีน", "Vaccine due reminders"),
     "prefEmail": ("ส่งทางอีเมลด้วย", "Also by e-mail"),
+    "prefPush": ("แจ้งเตือนบนมือถือ", "Phone notifications"),
+    "pushBlocked": ("การแจ้งเตือนของแอปถูกปิดในการตั้งค่าเครื่อง", "Notifications for this app are off in the phone's settings"),
+
+    # push notifications (phase 5)
+    "pushAskTitle": ("รับการแจ้งเตือนบนมือถือ", "Get notifications on this phone"),
+    "pushAskBody": ("แจ้งเมื่อคลินิกยืนยันหรือเปลี่ยนนัด เตือนก่อนถึงนัด และเมื่อใกล้ถึงกำหนดวัคซีน\n\nเปลี่ยนได้ภายหลังที่แท็บ เพิ่มเติม → การแจ้งเตือน", "When a clinic confirms or changes an appointment, before appointments, and when a vaccine is due.\n\nYou can change this later in More → Notifications."),
+    "pushAllow": ("อนุญาต", "Allow"),
+    "pushLater": ("ไว้ทีหลัง", "Not now"),
+    "pushView": ("ดู", "View"),
+    "pushJustNow": ("เมื่อสักครู่", "just now"),
     "privacySection": ("ความเป็นส่วนตัว", "Privacy"),
     "aiScanSetting": ("ให้ AI อ่านรูปใบนัด", "Let AI read slip photos"),
     "aiScanSettingSub": ("ส่งรูปไปยังผู้ให้บริการ AI ต่างประเทศเพื่อกรอกฟอร์ม", "Photos are sent to an AI provider abroad to fill in forms"),
