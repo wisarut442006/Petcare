@@ -80,11 +80,14 @@ async function sendPush(userId: number, n: NewNotification) {
         },
       }),
     });
-    // app uninstalled / token rotated → forget it
-    if (res.status === 404 || res.status === 400) {
-      const err = (await res.json().catch(() => ({}))) as { error?: { status?: string } };
-      if (err.error?.status === "NOT_FOUND" || err.error?.status === "INVALID_ARGUMENT")
-        await runOutsideClinic(() => query(`DELETE FROM device_tokens WHERE token = $1`, [token]));
-    }
+    if (res.ok) continue;
+    // Forget the token only when FCM says the token itself is dead: app uninstalled / token rotated
+    // (UNREGISTERED, 404) or made for another Firebase project (SENDER_ID_MISMATCH). INVALID_ARGUMENT
+    // is not enough — a mistake in our message gives it too, and would wipe every phone's token.
+    const err = (await res.json().catch(() => ({}))) as { error?: { status?: string; details?: { errorCode?: string }[] } };
+    const code = err.error?.details?.find((d) => d.errorCode)?.errorCode;
+    if (code === "UNREGISTERED" || code === "SENDER_ID_MISMATCH" || (res.status === 404 && err.error?.status === "NOT_FOUND"))
+      await runOutsideClinic(() => query(`DELETE FROM device_tokens WHERE token = $1`, [token]));
+    else console.error("push send failed", res.status, err.error?.status, code);
   }
 }
