@@ -367,6 +367,7 @@
   "pushAllow": "Allow",
   "pushLater": "Not now",
   "pushView": "View",
+  "pushJustNow": "just now",
   "privacySection": "Privacy",
   "aiScanSetting": "Let AI read slip photos",
   "aiScanSettingSub": "Photos are sent to an AI provider abroad to fill in forms",

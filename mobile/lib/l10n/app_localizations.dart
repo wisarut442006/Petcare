@@ -2297,6 +2297,12 @@ abstract class AppLocalizations {
   /// **'ดู'**
   String get pushView;
 
+  /// No description provided for @pushJustNow.
+  ///
+  /// In th, this message translates to:
+  /// **'เมื่อสักครู่'**
+  String get pushJustNow;
+
   /// No description provided for @privacySection.
   ///
   /// In th, this message translates to:

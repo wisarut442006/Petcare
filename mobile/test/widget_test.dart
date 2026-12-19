@@ -797,7 +797,7 @@ void main() {
     });
 
     testWidgets('already allowed: registers without asking; '
-        'a message while open shows a bar whose View opens appointments', (
+        'a message while open shows a banner whose View opens appointments', (
       tester,
     ) async {
       final log = <Map<String, dynamic>>[];
@@ -811,22 +811,65 @@ void main() {
       expect(find.text('รับการแจ้งเตือนบนมือถือ'), findsNothing);
       expect(log.single['op'], 'add');
 
+      // a second message replaces the first banner; swipe up dismisses it
       push.foregroundCtl.add(
         const PushMessage(
-          title: 'คลินิกยืนยันนัดแล้ว',
-          body: 'ข้าวปั้น · 28 ธ.ค.',
-          link: '/portal/appointments',
+          title: 'เตือนนัด: โมจิ',
+          kind: 'appointment_reminder',
         ),
       );
-      await tester.pump();
       await tester.pumpAndSettle();
-      expect(
-        find.text('คลินิกยืนยันนัดแล้ว\nข้าวปั้น · 28 ธ.ค.'),
-        findsOneWidget,
+      push.foregroundCtl.add(
+        const PushMessage(
+          title: 'นัดของ ข้าวปั้น ถูกยกเลิก',
+          body: 'อ. 29 ธ.ค. 14:00 · เพ็ทแคร์',
+          link: '/portal/appointments',
+          kind: 'appointment_cancelled',
+          pet: 'ข้าวปั้น',
+          clinic: 'เพ็ทแคร์',
+        ),
       );
-      await tester.tap(find.byType(SnackBarAction));
       await tester.pumpAndSettle();
+      final banner = find.byKey(const Key('push-banner'));
+      expect(banner, findsOneWidget);
+      expect(find.text('เตือนนัด: โมจิ'), findsNothing);
+      expect(find.text('นัดของ ข้าวปั้น ถูกยกเลิก'), findsOneWidget);
+      expect(find.text(' · เมื่อสักครู่'), findsOneWidget);
+      expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+
+      await tester.tap(find.descendant(of: banner, matching: find.text('ดู')));
+      await tester.pumpAndSettle();
+      expect(banner, findsNothing);
       expect(find.byType(AppointmentsScreen), findsOneWidget);
+    });
+
+    testWidgets('banner: swipe up closes it; left alone it goes by itself', (
+      tester,
+    ) async {
+      final push = FakePush(allowed: true);
+      await pumpApp(
+        tester,
+        saved: const Tokens(access: 'A1', refresh: 'R1'),
+        push: push,
+        routes: devices([]),
+      );
+      push.foregroundCtl.add(const PushMessage(title: 'ใหม่ 1'));
+      await tester.pumpAndSettle();
+      await tester.fling(
+        find.byKey(const Key('push-banner')),
+        const Offset(0, -300),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('push-banner')), findsNothing);
+      expect(find.byType(AppointmentsScreen), findsNothing);
+
+      push.foregroundCtl.add(const PushMessage(title: 'ใหม่ 2'));
+      await tester.pumpAndSettle();
+      expect(find.text('ใหม่ 2'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('push-banner')), findsNothing);
     });
 
     testWidgets('opened from a referral notification → referrals page', (

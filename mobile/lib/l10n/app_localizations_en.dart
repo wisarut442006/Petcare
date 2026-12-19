@@ -1247,6 +1247,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pushView => 'View';
 
   @override
+  String get pushJustNow => 'just now';
+
+  @override
   String get privacySection => 'Privacy';
 
   @override

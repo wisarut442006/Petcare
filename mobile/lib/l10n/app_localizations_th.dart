@@ -1236,6 +1236,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get pushView => 'ดู';
 
   @override
+  String get pushJustNow => 'เมื่อสักครู่';
+
+  @override
   String get privacySection => 'ความเป็นส่วนตัว';
 
   @override

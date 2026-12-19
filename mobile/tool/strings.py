@@ -414,6 +414,7 @@ S = {
     "pushAllow": ("อนุญาต", "Allow"),
     "pushLater": ("ไว้ทีหลัง", "Not now"),
     "pushView": ("ดู", "View"),
+    "pushJustNow": ("เมื่อสักครู่", "just now"),
     "privacySection": ("ความเป็นส่วนตัว", "Privacy"),
     "aiScanSetting": ("ให้ AI อ่านรูปใบนัด", "Let AI read slip photos"),
     "aiScanSettingSub": ("ส่งรูปไปยังผู้ให้บริการ AI ต่างประเทศเพื่อกรอกฟอร์ม", "Photos are sent to an AI provider abroad to fill in forms"),

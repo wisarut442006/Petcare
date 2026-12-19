@@ -11,12 +11,26 @@ import 'api_client.dart';
 
 /// One push notification, as the app sees it.
 class PushMessage {
-  const PushMessage({required this.title, this.body, this.link});
+  const PushMessage({
+    required this.title,
+    this.body,
+    this.link,
+    this.kind = '',
+    this.pet,
+    this.clinic,
+  });
   final String title;
   final String? body;
 
   /// The web path the server attached (e.g. `/portal/appointments`).
   final String? link;
+
+  /// What happened, e.g. `appointment_cancelled`, `vaccine_due`.
+  final String kind;
+
+  /// The pet and clinic it is about, when the server sent them.
+  final String? pet;
+  final String? clinic;
 }
 
 /// The phone's push service. Tests replace it with a fake.
@@ -50,11 +64,18 @@ class FirebasePushMessaging implements PushMessaging {
   FirebaseMessaging get _fm => FirebaseMessaging.instance;
 
   static PushMessage _from(RemoteMessage m) {
-    final link = m.data['link'];
+    String? text(String key) {
+      final v = m.data[key];
+      return v is String && v.isNotEmpty ? v : null;
+    }
+
     return PushMessage(
       title: m.notification?.title ?? '',
       body: m.notification?.body,
-      link: link is String && link.isNotEmpty ? link : null,
+      link: text('link'),
+      kind: text('kind') ?? '',
+      pet: text('pet'),
+      clinic: text('clinic'),
     );
   }
 

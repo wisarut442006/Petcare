@@ -8,6 +8,7 @@ import '../../core/locale.dart';
 import '../../core/portal_api.dart';
 import '../../core/push.dart';
 import '../../l10n/app_localizations.dart';
+import 'push_banner.dart';
 
 /// Pref key: the "get notifications on this phone?" question was answered.
 const pushAskedKey = 'push_asked';
@@ -27,6 +28,9 @@ class PushListener extends ConsumerStatefulWidget {
 class _PushListenerState extends ConsumerState<PushListener> {
   final _subs = <StreamSubscription<PushMessage>>[];
 
+  /// The banner on screen now, if any (a newer message replaces it).
+  OverlayEntry? _banner;
+
   @override
   void initState() {
     super.initState();
@@ -38,6 +42,7 @@ class _PushListenerState extends ConsumerState<PushListener> {
     for (final s in _subs) {
       s.cancel();
     }
+    _hideBanner();
     super.dispose();
   }
 
@@ -113,24 +118,33 @@ class _PushListenerState extends ConsumerState<PushListener> {
     }
   }
 
+  void _hideBanner() {
+    _banner?.remove();
+    _banner = null;
+  }
+
+  /// Shown above every page (root overlay), not only the tabs.
   void _onForeground(PushMessage m) {
     if (!mounted) return;
     _refresh();
-    final t = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            [
-              m.title,
-              if (m.body != null && m.body!.isNotEmpty) m.body!,
-            ].join('\n'),
-          ),
-          duration: const Duration(seconds: 6),
-          action: SnackBarAction(label: t.pushView, onPressed: () => _open(m)),
-        ),
-      );
+    _hideBanner();
+    late final OverlayEntry entry;
+    void close() {
+      if (_banner == entry) _hideBanner();
+    }
+
+    entry = OverlayEntry(
+      builder: (_) => PushBanner(
+        message: m,
+        onClose: close,
+        onOpen: () {
+          close();
+          _open(m);
+        },
+      ),
+    );
+    _banner = entry;
+    Overlay.of(context, rootOverlay: true).insert(entry);
   }
 
   @override
