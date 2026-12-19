@@ -6,7 +6,17 @@ import { query, runOutsideClinic } from "../db";
 // the clinic's staff; owner notifications belong to one app account. Written outside the clinic
 // context because the clinic notified is often not the one making the request.
 
-export type NewNotification = { kind: string; title: string; body?: string | null; link?: string | null; refType?: string; refId?: number };
+export type NewNotification = {
+  kind: string;
+  title: string;
+  body?: string | null;
+  link?: string | null;
+  refType?: string;
+  refId?: number;
+  /** Push only (not stored): lets the app show the pet's avatar and the clinic in its banner. */
+  pet?: string;
+  clinic?: string;
+};
 
 export function notifyClinic(clinicId: number, n: NewNotification) {
   return runOutsideClinic(() =>
@@ -76,7 +86,14 @@ async function sendPush(userId: number, n: NewNotification) {
         message: {
           token,
           notification: { title: n.title, body: n.body ?? "" },
-          data: { kind: n.kind, link: n.link ?? "", ref_type: n.refType ?? "", ref_id: n.refId != null ? String(n.refId) : "" },
+          data: {
+            kind: n.kind,
+            link: n.link ?? "",
+            ref_type: n.refType ?? "",
+            ref_id: n.refId != null ? String(n.refId) : "",
+            pet: n.pet ?? "",
+            clinic: n.clinic ?? "",
+          },
         },
       }),
     });
