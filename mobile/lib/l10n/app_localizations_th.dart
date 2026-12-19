@@ -271,6 +271,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get seeHistory => 'ดูประวัติทั้งหมด';
 
   @override
+  String get historyShort => 'ประวัติ';
+
+  @override
   String inDays(int n) {
     return 'อีก $n วัน';
   }

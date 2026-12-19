@@ -271,6 +271,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seeHistory => 'See full history';
 
   @override
+  String get historyShort => 'History';
+
+  @override
   String inDays(int n) {
     return 'in $n days';
   }

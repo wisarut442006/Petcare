@@ -122,6 +122,7 @@
   "homeNoUpcoming": "ไม่มีนัดหมายที่จะถึง",
   "homeMyPets": "สัตว์เลี้ยงของฉัน",
   "seeHistory": "ดูประวัติทั้งหมด",
+  "historyShort": "ประวัติ",
   "inDays": "อีก {n} วัน",
   "@inDays": {
     "placeholders": {
