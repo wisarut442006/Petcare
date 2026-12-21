@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { ApiError, badRequest, notFound, oneOf, optStr, reqDate, reqStr } from "../api";
 import { query, queryOne, runAsClinic, runOutsideClinic } from "../db";
 import { notifyUser } from "./notifications";
-import { assertOwnPetKey, parsePetKey } from "./ownerPets";
+import { assertOwnPetKey, ownerPetRefs, parsePetKey, petGroup, petNameKey } from "./ownerPets";
 import { ownerLinks } from "./session";
 
 // Appointments and vaccines at clinics OUTSIDE the system, recorded by the pet owner
@@ -69,6 +69,43 @@ export type ExternalInput = {
   slip_id: number | null;
 };
 
+/** Same clinic name: case, spaces and dots ignored. */
+export const clinicNameKey = (s: string) => s.toLowerCase().replace(/[\s.]+/g, "");
+
+/** Active clinics in the system, suggested by name in the owner's form. */
+export function systemClinics() {
+  return outside(() =>
+    query<{ clinic_id: number; name: string; province: string | null; phone: string | null }>(
+      `SELECT clinic_id, name, province, phone FROM clinics WHERE status = 'active' ORDER BY name`,
+    ),
+  );
+}
+
+/**
+ * The typed clinic name matches a clinic in the system → keep that clinic's id and its exact name,
+ * and tie the appointment to the pet's record at that clinic: the chosen pet's linked record there,
+ * or, with no pet chosen, the owner's one living pet there with the same name.
+ * Owner-only all the same: nothing is written to, or sent to, the clinic.
+ */
+async function matchClinic(userId: number, x: ExternalInput): Promise<ExternalInput & { clinic_id: number | null }> {
+  if (x.pet_key) await checkPetKey(userId, x.pet_key);
+  const key = clinicNameKey(x.clinic_name);
+  const c = (await systemClinics()).find((c) => clinicNameKey(c.name) === key);
+  if (!c) return { ...x, clinic_id: null };
+  let petKey = x.pet_key;
+  if (petKey) {
+    const { group } = await petGroup(userId, petKey);
+    const there = [...group.members].reverse().find((m) => m.kind === "clinic" && m.clinic_id === c.clinic_id);
+    if (there) petKey = there.key;
+  } else {
+    const same = (await ownerPetRefs(userId)).filter(
+      (r) => r.kind === "clinic" && r.clinic_id === c.clinic_id && !r.is_deceased && petNameKey(r.name) === petNameKey(x.pet_name),
+    );
+    if (same.length === 1) petKey = same[0].key;
+  }
+  return { ...x, clinic_id: c.clinic_id, clinic_name: c.name.length <= 150 ? c.name : x.clinic_name, pet_key: petKey };
+}
+
 /** Validates a create body. The clinic name is required so the owner always sees where it is. */
 export function parseExternal(b: Record<string, unknown>): ExternalInput {
   const type = oneOf(b.type ?? "checkup", APPT_TYPES, "ประเภทนัด");
@@ -88,7 +125,7 @@ export function parseExternal(b: Record<string, unknown>): ExternalInput {
   };
 }
 
-const APPT_COLS = `e.ext_appt_id, e.clinic_name, e.clinic_phone, e.clinic_hn, e.pet_name, e.pet_key, e.species, e.appointment_date,
+const APPT_COLS = `e.ext_appt_id, e.clinic_id AS linked_clinic_id, e.clinic_name, e.clinic_phone, e.clinic_hn, e.pet_name, e.pet_key, e.species, e.appointment_date,
   to_char(e.appointment_time, 'HH24:MI') AS appointment_time, e.type, e.vaccines, e.note, e.status, e.slip_id, e.created_at,
   ((e.appointment_date + COALESCE(e.appointment_time, '00:00'::time)) AT TIME ZONE 'Asia/Bangkok') AS appointment_at`;
 
@@ -107,33 +144,33 @@ export function getExternalAppointment(userId: number, id: number) {
   return outside(() => queryOne(`SELECT ${APPT_COLS} FROM external_appointments e WHERE e.ext_appt_id = $1 AND e.user_id = $2`, [id, userId]));
 }
 
-export async function createExternalAppointment(userId: number, x: ExternalInput) {
-  await assertOwnSlip(userId, x.slip_id);
-  await checkPetKey(userId, x.pet_key);
+export async function createExternalAppointment(userId: number, input: ExternalInput) {
+  await assertOwnSlip(userId, input.slip_id);
+  const x = await matchClinic(userId, input);
   const row = await outside(() =>
     queryOne<{ ext_appt_id: number }>(
-      `INSERT INTO external_appointments (user_id, clinic_name, clinic_phone, clinic_hn, pet_name, species, appointment_date, appointment_time, type, vaccines, note, slip_id, pet_key)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING ext_appt_id`,
-      [userId, x.clinic_name, x.clinic_phone, x.clinic_hn, x.pet_name, x.species, x.appointment_date, x.appointment_time, x.type, x.vaccines, x.note, x.slip_id, x.pet_key],
+      `INSERT INTO external_appointments (user_id, clinic_name, clinic_phone, clinic_hn, pet_name, species, appointment_date, appointment_time, type, vaccines, note, slip_id, pet_key, clinic_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING ext_appt_id`,
+      [userId, x.clinic_name, x.clinic_phone, x.clinic_hn, x.pet_name, x.species, x.appointment_date, x.appointment_time, x.type, x.vaccines, x.note, x.slip_id, x.pet_key, x.clinic_id],
     ),
   );
   return getExternalAppointment(userId, row!.ext_appt_id);
 }
 
 /** Full replace of the editable fields; a changed date or time re-arms the reminder and the follow-up. */
-export async function updateExternalAppointment(userId: number, id: number, x: ExternalInput & { status?: string }) {
-  await assertOwnSlip(userId, x.slip_id);
-  await checkPetKey(userId, x.pet_key);
-  const status = x.status === undefined ? null : oneOf(x.status, EXT_STATUS, "สถานะ");
+export async function updateExternalAppointment(userId: number, id: number, input: ExternalInput & { status?: string }) {
+  await assertOwnSlip(userId, input.slip_id);
+  const status = input.status === undefined ? null : oneOf(input.status, EXT_STATUS, "สถานะ");
+  const x = await matchClinic(userId, input);
   const row = await outside(() =>
     queryOne(
       `UPDATE external_appointments SET clinic_name = $3, clinic_phone = $4, clinic_hn = $5, pet_name = $6, species = $7,
               reminded_at = CASE WHEN appointment_date IS DISTINCT FROM $8::date OR appointment_time IS DISTINCT FROM $9::time THEN NULL ELSE reminded_at END,
               followup_asked_at = CASE WHEN appointment_date IS DISTINCT FROM $8::date THEN NULL ELSE followup_asked_at END,
               appointment_date = $8, appointment_time = $9, type = $10, vaccines = $11, note = $12, slip_id = $13,
-              status = COALESCE($14, status), pet_key = $15, updated_at = now()
+              status = COALESCE($14, status), pet_key = $15, clinic_id = $16, updated_at = now()
         WHERE ext_appt_id = $1 AND user_id = $2 RETURNING ext_appt_id`,
-      [id, userId, x.clinic_name, x.clinic_phone, x.clinic_hn, x.pet_name, x.species, x.appointment_date, x.appointment_time, x.type, x.vaccines, x.note, x.slip_id, status, x.pet_key],
+      [id, userId, x.clinic_name, x.clinic_phone, x.clinic_hn, x.pet_name, x.species, x.appointment_date, x.appointment_time, x.type, x.vaccines, x.note, x.slip_id, status, x.pet_key, x.clinic_id],
     ),
   );
   if (!row) throw notFound("ไม่พบนัดหมาย");
@@ -262,7 +299,7 @@ export function getSlip(userId: number, slipId: number) {
  */
 export async function unifiedAppointments(userId: number) {
   const links = await ownerLinks(userId);
-  const [perClinic, external, extNames] = await Promise.all([
+  const [perClinic, external, extNames, inSystem] = await Promise.all([
     Promise.all(
       links.map((link) =>
         runAsClinic(link.clinic_id, async () => {
@@ -290,6 +327,7 @@ export async function unifiedAppointments(userId: number) {
         [userId],
       ),
     ),
+    systemClinics(),
   ]);
 
   const items = [
@@ -315,6 +353,7 @@ export async function unifiedAppointments(userId: number) {
       source: "external" as const,
       id: e.ext_appt_id,
       clinic_id: null,
+      linked_clinic_id: e.linked_clinic_id, // a clinic in the system the owner named (018); still owner-only
       clinic_name: e.clinic_name,
       clinic_phone: e.clinic_phone,
       clinic_hn: e.clinic_hn,
@@ -340,7 +379,12 @@ export async function unifiedAppointments(userId: number) {
   return {
     clinics: links.map((l) => ({ clinic_id: l.clinic_id, clinic_name: l.clinic_name, province: l.province })),
     items,
-    suggest: { clinics: extNames, pets: [...petSeen.values()] },
+    suggest: {
+      clinics: extNames,
+      pets: [...petSeen.values()],
+      // clinics in the system: picking one ties the appointment to it (still seen by the owner only)
+      system_clinics: inSystem.map((c) => ({ clinic_id: c.clinic_id, clinic_name: c.name, clinic_phone: c.phone, province: c.province })),
+    },
     scan_available: scanAvailable(),
     scan_provider: slipScanProvider(), // "anthropic" | "gemini" | null — named in the privacy note
   };
@@ -363,6 +407,8 @@ export const scanAvailable = () => slipScanProvider() !== null;
 // ---------------- reminders ----------------
 
 const thDate = (d: string) => new Date(`${d}T00:00:00+07:00`).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "short", day: "numeric", month: "short", year: "numeric" });
+/** How a reminder labels an owner-recorded appointment: an outside clinic, or one in the system (018). */
+const whose = (clinicId: number | null) => (clinicId == null ? "คลินิกภายนอก" : "นัดที่บันทึกเอง");
 const TYPE: Record<string, string> = { checkup: "ตรวจรักษา", vaccine: "ฉีดวัคซีน", followup: "ติดตามอาการ", surgery: "ผ่าตัด/หัตถการ", grooming: "อาบน้ำตัดขน" };
 
 /**
@@ -376,8 +422,8 @@ const TYPE: Record<string, string> = { checkup: "ตรวจรักษา", v
 export async function sendExternalReminders(userId: number | null = null) {
   let sent = 0;
   const due = await outside(() =>
-    query<{ ext_appt_id: number; user_id: number; clinic_name: string; pet_name: string; appointment_date: string; appointment_time: string | null; type: string; vaccines: string[] }>(
-      `SELECT e.ext_appt_id, e.user_id, e.clinic_name, e.pet_name, e.appointment_date, to_char(e.appointment_time, 'HH24:MI') AS appointment_time, e.type, e.vaccines
+    query<{ ext_appt_id: number; user_id: number; clinic_id: number | null; clinic_name: string; pet_name: string; appointment_date: string; appointment_time: string | null; type: string; vaccines: string[] }>(
+      `SELECT e.ext_appt_id, e.user_id, e.clinic_id, e.clinic_name, e.pet_name, e.appointment_date, to_char(e.appointment_time, 'HH24:MI') AS appointment_time, e.type, e.vaccines
          FROM external_appointments e JOIN users u ON u.user_id = e.user_id
         WHERE e.status = 'scheduled' AND e.reminded_at IS NULL AND u.is_active
           AND COALESCE((u.notify_prefs->>'appointment_reminder')::boolean, true)
@@ -394,7 +440,7 @@ export async function sendExternalReminders(userId: number | null = null) {
     const what = e.vaccines.length ? e.vaccines.join(", ") : TYPE[e.type] ?? e.type;
     await notifyUser(e.user_id, {
       kind: "appointment_reminder",
-      title: `เตือนนัด: ${e.pet_name} ที่ ${e.clinic_name} (คลินิกภายนอก)`,
+      title: `เตือนนัด: ${e.pet_name} ที่ ${e.clinic_name} (${whose(e.clinic_id)})`,
       body: `${thDate(e.appointment_date)}${e.appointment_time ? ` ${e.appointment_time} น.` : ""} · ${what}`,
       link: `/portal/appointments?ext=${e.ext_appt_id}`,
       refType: "external_appointment",
@@ -404,8 +450,8 @@ export async function sendExternalReminders(userId: number | null = null) {
   }
 
   const past = await outside(() =>
-    query<{ ext_appt_id: number; user_id: number; clinic_name: string; pet_name: string; appointment_date: string }>(
-      `SELECT e.ext_appt_id, e.user_id, e.clinic_name, e.pet_name, e.appointment_date
+    query<{ ext_appt_id: number; user_id: number; clinic_id: number | null; clinic_name: string; pet_name: string; appointment_date: string }>(
+      `SELECT e.ext_appt_id, e.user_id, e.clinic_id, e.clinic_name, e.pet_name, e.appointment_date
          FROM external_appointments e JOIN users u ON u.user_id = e.user_id
         WHERE e.status = 'scheduled' AND e.followup_asked_at IS NULL AND u.is_active
           AND e.appointment_date < (now() AT TIME ZONE 'Asia/Bangkok')::date
@@ -420,7 +466,7 @@ export async function sendExternalReminders(userId: number | null = null) {
     await notifyUser(e.user_id, {
       kind: "external_followup",
       title: `${e.pet_name} ไปตามนัดที่ ${e.clinic_name} แล้วหรือยัง?`,
-      body: `นัดวันที่ ${thDate(e.appointment_date)} (คลินิกภายนอก) — กดเพื่อบันทึกผล และวัคซีนที่ได้รับ`,
+      body: `นัดวันที่ ${thDate(e.appointment_date)} (${whose(e.clinic_id)}) — กดเพื่อบันทึกผล และวัคซีนที่ได้รับ`,
       link: `/portal/appointments?ext=${e.ext_appt_id}`,
       refType: "external_appointment",
       refId: e.ext_appt_id,

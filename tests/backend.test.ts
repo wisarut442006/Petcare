@@ -1362,10 +1362,31 @@ test("EXTERNAL CLINICS owner records outside appointments (clinic name required)
   await db.query(`SELECT set_config('role', 'petcare_tenant', true), set_config('app.clinic_id', '1', true)`);
   await assert.rejects(db.query(`SELECT 1 FROM external_appointments`), /permission denied/);
   await db.query("ROLLBACK");
-  for (const t of ["external_appointments", "external_slips", "external_vaccinations"]) {
+  for (const t of ["external_slips", "external_vaccinations"]) {
     const cols = (await db.query(`SELECT 1 FROM information_schema.columns WHERE table_name = $1 AND column_name = 'clinic_id'`, [t])).rowCount;
     assert.equal(cols, 0, `${t} belongs to no clinic`);
   }
+
+  // a clinic name that is in the system (spaces/case ignored) → linked to that clinic and to the
+  // pet's record there; still the owner's only (018)
+  const clinic1 = (await db.query(`SELECT name FROM clinics WHERE clinic_id = 1`)).rows[0].name as string;
+  assert.ok(u.body.suggest.system_clinics.some((c: any) => c.clinic_id === 1 && c.clinic_name === clinic1), "clinics in the system suggested");
+  const typed = ` ${clinic1.toUpperCase().replace(/ /g, "  ")} `;
+  const linked = await call("POST", "/portal/external-appointments", own, { ...base, clinic_name: typed, pet_name: "ติ่งติ่ง", pet_key: null });
+  assert.equal(linked.status, 201, JSON.stringify(linked.body));
+  assert.equal(linked.body.linked_clinic_id, 1);
+  assert.equal(linked.body.clinic_name, clinic1, "the clinic's own name");
+  assert.equal(linked.body.pet_key, `p${pet}`, "the pet's record at that clinic");
+  const lu = (await call("GET", "/portal/appointments", own)).body.items.find((i: any) => i.source === "external" && i.id === linked.body.ext_appt_id);
+  assert.equal(lu.linked_clinic_id, 1);
+  assert.equal(lu.clinic_id, null, "not a clinic appointment");
+  const ov = await call("GET", `/portal/pets/p${pet}`, own);
+  assert.equal(ov.status, 200, JSON.stringify(ov.body));
+  assert.ok(ov.body.appointments.some((x: any) => x.ext_appt_id === linked.body.ext_appt_id && x.linked_clinic_id === 1), "on the pet's page");
+  assert.equal((await db.query(`SELECT 1 FROM appointments WHERE pet_id = $1`, [pet])).rowCount, 1, "nothing written to the clinic");
+  const unlinked = await call("PUT", `/portal/external-appointments/${linked.body.ext_appt_id}`, own, { ...base, pet_name: "ติ่งติ่ง" });
+  assert.equal(unlinked.body.linked_clinic_id, null, "renamed to an outside clinic → link dropped");
+  await call("DELETE", `/portal/external-appointments/${linked.body.ext_appt_id}`, own);
 
   // another owner cannot read, change or delete them
   assert.equal((await call("GET", `/portal/external-appointments/${a.body.ext_appt_id}`, other)).status, 404);

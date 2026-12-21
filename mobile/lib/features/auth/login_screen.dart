@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_controller.dart';
 import '../../core/auth/google_auth.dart';
+import '../../core/locale.dart';
 import '../../l10n/app_localizations.dart';
+import '../settings/language_screen.dart';
 import 'auth_widgets.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -21,6 +23,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _busy = false;
   bool _googleBusy = false;
   Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // first launch: ask for the app language once (it stays changeable in More)
+    if (!ref.read(localeProvider.notifier).chosen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showLanguageSheet(context);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -149,11 +162,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Text(t.registerLink),
             ),
           ],
-        ),
-        TextButton.icon(
-          onPressed: () => context.push('/settings'),
-          icon: const Icon(Icons.settings_outlined, size: 18),
-          label: Text(t.settingsTitle),
         ),
       ],
     );

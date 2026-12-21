@@ -462,7 +462,7 @@ export async function petOverview(userId: number, key: string) {
     ),
     outside(() =>
       query<any>(
-        `SELECT ext_appt_id, clinic_name, appointment_date, to_char(appointment_time, 'HH24:MI') AS appointment_time, type, status, vaccines, note,
+        `SELECT ext_appt_id, clinic_id AS linked_clinic_id, clinic_name, appointment_date, to_char(appointment_time, 'HH24:MI') AS appointment_time, type, status, vaccines, note,
                 ((appointment_date + COALESCE(appointment_time, '00:00'::time)) AT TIME ZONE 'Asia/Bangkok') AS appointment_at, pet_key
            FROM external_appointments WHERE user_id = $1 AND pet_key = ANY($2) ORDER BY appointment_date`,
         [userId, group.keys],

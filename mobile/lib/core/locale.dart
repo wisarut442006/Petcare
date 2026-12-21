@@ -18,6 +18,10 @@ class LocaleNotifier extends Notifier<Locale> {
     return Locale(supportedLanguageCodes.contains(saved) ? saved! : 'th');
   }
 
+  /// False until a language is saved: the first launch asks for one.
+  bool get chosen =>
+      ref.read(sharedPreferencesProvider).getString(_prefsKey) != null;
+
   Future<void> setLanguage(String code) async {
     if (!supportedLanguageCodes.contains(code)) return;
     state = Locale(code);

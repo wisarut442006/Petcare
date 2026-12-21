@@ -5,7 +5,8 @@ import '../../core/locale.dart';
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
 
-/// App language (Thai / English). Open from the login screen too.
+/// App language (Thai / English), from More › Settings & privacy. The first
+/// launch asks with [showLanguageSheet].
 class LanguageScreen extends ConsumerWidget {
   const LanguageScreen({super.key});
 
@@ -77,6 +78,118 @@ class LanguageScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// First launch: a sheet that asks for the app language. Picking one switches
+/// the app at once (this sheet too); closing it in any way keeps the current
+/// one, so it is asked only once.
+Future<void> showLanguageSheet(BuildContext context) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  await showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    showDragHandle: true,
+    // as tall as its content; scrolls on a short screen
+    isScrollControlled: true,
+    backgroundColor: AppColors.card,
+    builder: (_) => const _LanguageSheet(),
+  );
+  final locale = container.read(localeProvider);
+  await container
+      .read(localeProvider.notifier)
+      .setLanguage(locale.languageCode);
+}
+
+class _LanguageSheet extends ConsumerWidget {
+  const _LanguageSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final code = ref.watch(localeProvider).languageCode;
+
+    Widget option(String value, String label, String sub) {
+      final on = code == value;
+      return Semantics(
+        selected: on,
+        inMutuallyExclusiveGroup: true,
+        child: Material(
+          color: on ? AppColors.sageTint : AppColors.bg,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            key: ValueKey('first-lang-$value'),
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => ref.read(localeProvider.notifier).setLanguage(value),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                            color: on ? AppColors.sageDark : AppColors.ink,
+                          ),
+                        ),
+                        Text(
+                          sub,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (on)
+                    const Icon(Icons.check_rounded, color: AppColors.sageDark),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              t.languagePickTitle,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 14),
+            option('th', 'ภาษาไทย', t.languageThaiSub),
+            const SizedBox(height: 10),
+            option('en', 'English', t.languageEnglishSub),
+            const SizedBox(height: 12),
+            Text(
+              t.languageLaterNote,
+              style: const TextStyle(fontSize: 13, color: AppColors.muted),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              key: const Key('first-lang-ok'),
+              onPressed: () => Navigator.pop(context),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+              child: Text(t.ok),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -175,8 +175,17 @@ class _ExternalFormScreenState extends ConsumerState<ExternalFormScreen> {
     final f = Fmt(context);
     final t = f.t;
     final pets = ref.watch(ownerPetsProvider).value;
-    final suggestClinics =
-        ref.watch(appointmentsProvider).value?.suggestClinics ?? const <Json>[];
+    final data = ref.watch(appointmentsProvider).value;
+    // clinics in the system first, then names the owner typed before
+    final systemClinics = data?.systemClinics ?? const <Json>[];
+    final inSystem = {
+      for (final c in systemClinics) _nameKey('${c['clinic_name']}'),
+    };
+    final clinicOptions = [
+      ...systemClinics,
+      for (final c in data?.suggestClinics ?? const <Json>[])
+        if (!inSystem.contains(_nameKey('${c['clinic_name']}'))) c,
+    ];
     final i = widget.initial;
 
     return Scaffold(
@@ -198,21 +207,61 @@ class _ExternalFormScreenState extends ConsumerState<ExternalFormScreen> {
               ),
             Text(t.externalNote, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 16),
-            Autocomplete<String>(
+            Autocomplete<Json>(
               textEditingController: _clinic,
               focusNode: _clinicFocus,
+              displayStringForOption: (c) => '${c['clinic_name']}',
               optionsBuilder: (v) {
-                final q = v.text.trim().toLowerCase();
-                return suggestClinics
-                    .map((c) => '${c['clinic_name']}')
-                    .where((n) => q.isEmpty || n.toLowerCase().contains(q));
+                final q = _nameKey(v.text);
+                return clinicOptions
+                    .where(
+                      (c) =>
+                          q.isEmpty ||
+                          _nameKey('${c['clinic_name']}').contains(q),
+                    )
+                    .take(20);
               },
-              onSelected: (name) {
-                _clinic.text = name;
-                final phone = suggestClinics.firstWhere(
-                  (c) => c['clinic_name'] == name,
-                  orElse: () => const {},
-                )['clinic_phone'];
+              optionsViewBuilder: (context, onSelected, options) => Align(
+                alignment: Alignment.topLeft,
+                child: Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(16),
+                  clipBehavior: Clip.antiAlias,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: 280,
+                      maxWidth: MediaQuery.sizeOf(context).width - 32,
+                    ),
+                    child: ListView(
+                      padding: EdgeInsets.zero,
+                      shrinkWrap: true,
+                      children: [
+                        for (final c in options)
+                          ListTile(
+                            key: Key('clinic-option-${c['clinic_name']}'),
+                            dense: true,
+                            leading: Icon(
+                              c['clinic_id'] != null
+                                  ? Icons.local_hospital_outlined
+                                  : Icons.history_rounded,
+                              color: AppColors.muted,
+                            ),
+                            title: Text('${c['clinic_name']}'),
+                            subtitle: c['province'] == null
+                                ? null
+                                : Text('${c['province']}'),
+                            trailing: c['clinic_id'] != null
+                                ? Tag(t.clinicInSystem)
+                                : null,
+                            onTap: () => onSelected(c),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              onSelected: (c) {
+                final phone = c['clinic_phone'];
                 if (phone != null && _phone.text.isEmpty) {
                   _phone.text = '$phone';
                 }
@@ -226,6 +275,41 @@ class _ExternalFormScreenState extends ConsumerState<ExternalFormScreen> {
                     validator: (v) =>
                         (v ?? '').trim().isEmpty ? t.required : null,
                   ),
+            ),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _clinic,
+              builder: (context, v, _) {
+                final key = _nameKey(v.text);
+                final matched =
+                    key.isNotEmpty &&
+                    systemClinics.any(
+                      (c) => _nameKey('${c['clinic_name']}') == key,
+                    );
+                if (!matched) return const SizedBox.shrink();
+                return Padding(
+                  key: const Key('clinic-matched'),
+                  padding: const EdgeInsets.only(left: 12, bottom: 4),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.link_rounded,
+                        size: 16,
+                        color: AppColors.sageDark,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          t.clinicMatched,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.sageDark,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 8),
             Row(
@@ -419,3 +503,6 @@ class _ExternalFormScreenState extends ConsumerState<ExternalFormScreen> {
     );
   }
 }
+
+/// Same clinic name as the server's match: case, spaces and dots ignored.
+String _nameKey(String s) => s.toLowerCase().replaceAll(RegExp(r'[\s.]+'), '');

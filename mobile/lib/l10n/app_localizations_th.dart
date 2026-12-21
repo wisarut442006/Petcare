@@ -71,6 +71,19 @@ class AppLocalizationsTh extends AppLocalizations {
   String get languageThai => 'ไทย';
 
   @override
+  String get languagePickTitle => 'เลือกภาษา';
+
+  @override
+  String get languageThaiSub => 'Thai';
+
+  @override
+  String get languageEnglishSub => 'อังกฤษ';
+
+  @override
+  String get languageLaterNote =>
+      'เปลี่ยนภายหลังได้ที่ เพิ่มเติม › การตั้งค่าและความเป็นส่วนตัว › ภาษา';
+
+  @override
   String get languageEnglish => 'English';
 
   @override
@@ -1108,7 +1121,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get bookClinicSub => 'ส่งคำขอ คลินิกจะยืนยันเวลา';
 
   @override
-  String get addExternal => 'บันทึกนัดของคลินิกอื่น';
+  String get addExternal => 'บันทึกนัดของคลินิก';
 
   @override
   String get addExternalSub =>
@@ -1220,7 +1233,13 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get externalNote =>
-      'นัดของคลินิกนอกระบบเก็บไว้ในบัญชีของคุณเท่านั้น ไม่มีคลินิกใดในระบบเห็น';
+      'นัดที่บันทึกเองเก็บไว้ในบัญชีของคุณเท่านั้น คลินิกไม่เห็น แม้เป็นคลินิกในระบบ';
+
+  @override
+  String get clinicInSystem => 'ในระบบ';
+
+  @override
+  String get clinicMatched => 'ผูกกับคลินิกนี้ในระบบ · คลินิกไม่เห็นนัดนี้';
 
   @override
   String get editAppointment => 'แก้ไขนัด';
