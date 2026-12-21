@@ -23,9 +23,12 @@ export function mailProvider(): MailProvider | null {
 }
 export const smtpConfigured = () => mailProvider() !== null;
 
-/** MAIL_FROM ("Name <a@b>" or "a@b"), else SMTP_USER */
+/**
+ * MAIL_FROM ("Name <a@b>" or "a@b"), else SMTP_USER. Quotes around the whole value are dropped:
+ * a dashboard (Vercel) keeps them literally, and the SMTP server then refuses "Invalid from".
+ */
 export function senderAddress(): { name: string | null; email: string | null } {
-  const raw = (process.env.MAIL_FROM || process.env.SMTP_USER || "").trim();
+  const raw = (process.env.MAIL_FROM || process.env.SMTP_USER || "").trim().replace(/^(["'“”])(.*)\1$|^[“](.*)[”]$/, "$2$3").trim();
   const m = raw.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
   return m ? { name: m[1].trim() || null, email: m[2].trim() } : { name: null, email: raw || null };
 }
