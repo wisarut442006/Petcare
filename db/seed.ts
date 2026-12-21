@@ -58,6 +58,8 @@ async function main() {
   await runMigrations(client, (m) => console.log(`→ applied migrations/${m.replace(/^✓ /, "")}`));
   // demo data belongs to clinic #1 (clinic_id columns default to app.clinic_id)
   await q(`SELECT set_config('app.clinic_id', '1', false)`);
+  // migration 002 names clinic #1 after the system's old name; the demo calls it plainly a sample
+  await q(`UPDATE clinics SET name = 'โรงพยาบาลสัตว์ ตัวอย่าง' WHERE clinic_id = 1`);
 
   await q("BEGIN");
 
@@ -475,7 +477,7 @@ async function main() {
   await client.end();
   console.log("✓ seed complete");
   console.log(`  demo password for all accounts: ${DEMO_PASSWORD}`);
-  console.log("  clinic 1 โรงพยาบาลสัตว์ เพ็ทแคร์: manager@vet.local | reception@vet.local | vet@vet.local | vet2@vet.local | nurse@vet.local");
+  console.log("  clinic 1 โรงพยาบาลสัตว์ ตัวอย่าง: manager@vet.local | reception@vet.local | vet@vet.local | vet2@vet.local | nurse@vet.local");
   console.log("  clinic 2 คลินิกรักษ์สัตว์ นนทบุรี: c2-manager@vet.local | c2-reception@vet.local | c2-vet@vet.local | c2-nurse@vet.local");
   console.log("  owner (both clinics): owner@vet.local · then run `npm run db:demo` (dev server on) for requests / referrals / notifications");
 }
