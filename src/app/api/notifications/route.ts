@@ -4,9 +4,27 @@ import { sendDueReminders } from "@/lib/services/ownerNotify";
 
 const COLS = `notification_id, kind, title, body, link, ref_type, ref_id, created_at, read_at`;
 
+// Owner list: which animal and clinic each notification is about, so the app can filter by pet.
+// `pet_key` is as in /api/portal/pets ("p12"); an outside-clinic appointment may have only the
+// pet's name. All null when the thing it was about is gone.
+const OWNER_SQL = `
+  SELECT ${COLS.split(", ").map((c) => `n.${c}`).join(", ")},
+         COALESCE('p' || COALESCE(a.pet_id, va.pet_id, r.source_pet_id), x.pet_key) AS pet_key,
+         COALESCE(p.name, r.pet_name, x.pet_name) AS pet_name,
+         COALESCE(c.name, x.clinic_name) AS clinic_name
+    FROM notifications n
+    LEFT JOIN appointments a ON n.ref_type = 'appointment' AND a.appointment_id = n.ref_id
+    LEFT JOIN vaccinations va ON n.ref_type = 'vaccination' AND va.vaccine_record_id = n.ref_id
+    LEFT JOIN referrals r ON n.ref_type = 'referral' AND r.referral_id = n.ref_id AND r.owner_user_id = n.user_id
+    LEFT JOIN external_appointments x ON n.ref_type = 'external_appointment' AND x.ext_appt_id = n.ref_id AND x.user_id = n.user_id
+    LEFT JOIN pets p ON p.pet_id = COALESCE(a.pet_id, va.pet_id)
+    LEFT JOIN clinics c ON c.clinic_id = COALESCE(a.clinic_id, va.clinic_id,
+                             CASE WHEN n.kind = 'referral_received' THEN r.source_clinic_id ELSE r.claimed_clinic_id END)
+   WHERE n.user_id = $1 ORDER BY n.created_at DESC LIMIT 50`;
+
 /**
  * GET /api/notifications — staff: the clinic's notifications (shared by its staff);
- * pet owner: their own. Newest 50 + unread count.
+ * pet owner: their own, each with pet_key / pet_name / clinic_name. Newest 50 + unread count.
  */
 export const GET = route(
   "any",
@@ -23,7 +41,7 @@ export const GET = route(
     await sendDueReminders(user.userId);
     return runOutsideClinic(async () => {
       const [items, c] = await Promise.all([
-        query(`SELECT ${COLS} FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50`, [user.userId]),
+        query(OWNER_SQL, [user.userId]),
         queryOne<{ n: number }>(`SELECT count(*)::int AS n FROM notifications WHERE user_id = $1 AND read_at IS NULL`, [user.userId]),
       ]);
       return { unread: c!.n, items };

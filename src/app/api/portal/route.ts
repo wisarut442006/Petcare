@@ -22,7 +22,11 @@ export const GET = route(
                       (SELECT max(visit_date) FROM visits v WHERE v.pet_id = p.pet_id AND v.status <> 'CANCELLED') AS last_visit,
                       (SELECT min(next_due_date) FROM vaccinations va WHERE va.pet_id = p.pet_id AND va.next_due_date IS NOT NULL
                           AND NOT EXISTS (SELECT 1 FROM vaccinations v2 WHERE v2.pet_id = va.pet_id AND v2.vaccine_name = va.vaccine_name
-                                          AND v2.vaccinated_at > va.vaccinated_at)) AS next_vaccine_due
+                                          AND v2.vaccinated_at > va.vaccinated_at)) AS next_vaccine_due,
+                      (SELECT va.vaccine_name FROM vaccinations va WHERE va.pet_id = p.pet_id AND va.next_due_date IS NOT NULL
+                          AND NOT EXISTS (SELECT 1 FROM vaccinations v2 WHERE v2.pet_id = va.pet_id AND v2.vaccine_name = va.vaccine_name
+                                          AND v2.vaccinated_at > va.vaccinated_at)
+                        ORDER BY va.next_due_date, va.vaccine_record_id LIMIT 1) AS next_vaccine_name
                  FROM pets p WHERE p.owner_id = $1 ORDER BY p.pet_id`,
               [link.owner_id],
             ),
