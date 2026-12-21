@@ -269,7 +269,7 @@
       }
     }
   },
-  "homePetNote": "ข้อมูลที่คุณเพิ่มเองเก็บไว้ในบัญชีของคุณเท่านั้น คลินิกไม่เห็น",
+  "homePetNote": "รูปและข้อมูลที่คุณเพิ่มเองเก็บไว้ในบัญชีของคุณเท่านั้น คลินิกไม่เห็น",
   "clinicPetNote": "ข้อมูลของคลินิก แก้ไขได้ที่คลินิก",
   "recordsFrom": "ข้อมูลจาก",
   "tabVisits": "การรักษา",
@@ -616,6 +616,12 @@
   "petPhotoTake": "ถ่ายรูป",
   "petPhotoPick": "เลือกจากคลังภาพ",
   "petPhotoDelete": "ลบรูป",
+  "petPhotoAdd": "เพิ่มรูปน้อง",
+  "petPhotoAddSub": "ไม่บังคับ เพิ่มทีหลังได้",
+  "petPhotoClear": "เอารูปออก",
+  "petSavedPhotoFailed": "บันทึกข้อมูลแล้ว แต่อัปโหลดรูปไม่สำเร็จ แตะที่รูปเพื่อลองใหม่",
+  "petNameHint": "เช่น มะลิ",
+  "breedHint": "เช่น Scottish Fold",
   "petPhotoSaved": "อัปเดตรูปแล้ว",
   "petPhotoDeleted": "ลบรูปแล้ว",
   "petPhotoDeleteTitle": "ลบรูปโปรไฟล์ของ {pet}?",

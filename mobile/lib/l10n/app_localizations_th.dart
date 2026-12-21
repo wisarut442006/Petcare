@@ -520,7 +520,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get homePetNote =>
-      'ข้อมูลที่คุณเพิ่มเองเก็บไว้ในบัญชีของคุณเท่านั้น คลินิกไม่เห็น';
+      'รูปและข้อมูลที่คุณเพิ่มเองเก็บไว้ในบัญชีของคุณเท่านั้น คลินิกไม่เห็น';
 
   @override
   String get clinicPetNote => 'ข้อมูลของคลินิก แก้ไขได้ที่คลินิก';
@@ -971,6 +971,25 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get petPhotoDelete => 'ลบรูป';
+
+  @override
+  String get petPhotoAdd => 'เพิ่มรูปน้อง';
+
+  @override
+  String get petPhotoAddSub => 'ไม่บังคับ เพิ่มทีหลังได้';
+
+  @override
+  String get petPhotoClear => 'เอารูปออก';
+
+  @override
+  String get petSavedPhotoFailed =>
+      'บันทึกข้อมูลแล้ว แต่อัปโหลดรูปไม่สำเร็จ แตะที่รูปเพื่อลองใหม่';
+
+  @override
+  String get petNameHint => 'เช่น มะลิ';
+
+  @override
+  String get breedHint => 'เช่น Scottish Fold';
 
   @override
   String get petPhotoSaved => 'อัปเดตรูปแล้ว';

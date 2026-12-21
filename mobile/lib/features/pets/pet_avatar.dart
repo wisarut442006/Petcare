@@ -101,6 +101,35 @@ ClinicPet? clinicPetOf(PortalSummary s, PetRef m) => m.petId == null
     ? null
     : s.pets.where((p) => p.petId == m.petId).firstOrNull;
 
+/// Opens the camera or the gallery; tests replace it.
+final photoPickerProvider = Provider<Future<XFile?> Function(ImageSource)>(
+  (_) =>
+      (source) => ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 88,
+      ),
+);
+
+/// Takes or picks a photo; null when the person closed it or it failed
+/// (the reason is shown).
+Future<XFile?> pickPetPhoto(
+  BuildContext context,
+  WidgetRef ref,
+  ImageSource source,
+) async {
+  try {
+    return await ref.read(photoPickerProvider)(source);
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(errorMessage(context, e))));
+    }
+    return null;
+  }
+}
+
 /// Change, view or remove the animal's photo. It is the owner's own: kept
 /// with their account only, on the record that holds it (or the main one),
 /// and no clinic sees it.
@@ -183,24 +212,14 @@ Future<void> editPetPhoto(
     case 'view':
       openImageViewer(context, url: photoUrl!, title: group.name);
     case 'camera' || 'gallery':
-      final XFile? photo;
-      try {
-        photo = await ImagePicker().pickImage(
-          source: action == 'camera' ? ImageSource.camera : ImageSource.gallery,
-          maxWidth: 1600,
-          maxHeight: 1600,
-          imageQuality: 88,
-        );
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(errorMessage(context, e))));
-        }
-        return;
-      }
+      final photo = await pickPetPhoto(
+        context,
+        ref,
+        action == 'camera' ? ImageSource.camera : ImageSource.gallery,
+      );
       if (photo == null || !context.mounted) return;
       await runAction(context, () async {
-        await api.uploadPetPhoto(key, photo!.path);
+        await api.uploadPetPhoto(key, photo.path);
         _refresh(ref);
       }, done: t.petPhotoSaved);
     case 'delete':
