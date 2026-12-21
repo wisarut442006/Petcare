@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { api, asClinic, SPECIES_EMOJI } from "@/lib/client";
+import { fitImage } from "@/lib/upload";
 import { Icon } from "./icons";
 import { cx, useToast } from "./ui";
 
@@ -45,7 +46,7 @@ export function PetAvatar({ pet, size = 80, editable, ownerKey, onChanged, class
     setBusy(true);
     try {
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", await fitImage(file, 1600), file.name);
       if (ownerKey) {
         const r = await api<{ photo_key: string; photo_version: string }>(`/portal/pets/${ownerKey}/photo`, { method: "PUT", body: fd });
         toast("อัปเดตรูปแล้ว");

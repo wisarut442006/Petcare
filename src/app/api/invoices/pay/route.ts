@@ -1,4 +1,5 @@
 import { badRequest, body, conflict, notFound, oneOf, optNum, reqInt, route } from "@/lib/api";
+import { inBackground } from "@/lib/background";
 import { withTransaction } from "@/lib/db";
 import { autoReceiptsOn, emailInvoice, receiptAddress } from "@/lib/services/invoiceMail";
 
@@ -43,6 +44,6 @@ export const POST = route(["RECEPTIONIST", "MANAGER"], async ({ req, user }) => 
   });
 
   const to = b.email_receipt === false || !(await autoReceiptsOn()) ? null : await receiptAddress(invoiceId);
-  if (to) emailInvoice(invoiceId, to).catch((e) => console.error("[mail] receipt failed", e));
+  if (to) inBackground(emailInvoice(invoiceId, to), "mail receipt");
   return { ...result, receipt_email: to };
 });

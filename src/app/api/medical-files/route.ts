@@ -1,6 +1,7 @@
 import { badRequest, notFound, oneOf, optStr, reqDate, reqInt, route } from "@/lib/api";
 import { query, queryOne } from "@/lib/db";
 import { MEDICAL_CATEGORIES, storeMedicalUpload } from "@/lib/services/medicalMedia";
+import { isIncomingKey, storage } from "@/lib/storage";
 
 const COLUMNS = `f.file_id, f.pet_id, f.visit_id, f.category, f.label, f.caption, f.taken_at, f.mime, f.size_bytes, f.width, f.height,
                  f.original_name, f.owner_visible, f.uploaded_at, (f.thumb_key IS NOT NULL) AS has_thumb, u.full_name AS uploaded_by_name,
@@ -26,6 +27,8 @@ export const GET = route(["RECEPTIONIST", "VET", "NURSE", "MANAGER"], async ({ u
 /**
  * POST /api/medical-files — nurse / vet / manager: upload one file (multipart/form-data)
  * fields: file, pet_id, category (lab|rapid_test|imaging|microscopy|progression), visit_id?, label?, caption?, taken_at?
+ * Files over 4 MB: get a URL from POST /api/medical-files/upload-url, PUT the file there, then send
+ * upload_key + file_name here instead of file.
  */
 export const POST = route(
   ["VET", "NURSE", "MANAGER"],
@@ -37,7 +40,9 @@ export const POST = route(
       throw badRequest("ต้องส่งเป็น multipart/form-data");
     }
     const file = form.get("file");
-    if (!(file instanceof File)) throw badRequest("กรุณาเลือกไฟล์");
+    const uploadKey = optStr(form.get("upload_key"));
+    if (!(file instanceof File) && !uploadKey) throw badRequest("กรุณาเลือกไฟล์");
+    if (uploadKey && !isIncomingKey(uploadKey, user.clinicId!, user.userId)) throw badRequest("upload_key ไม่ถูกต้อง");
     const petId = reqInt(form.get("pet_id"), "pet_id");
     const visitId = form.get("visit_id") ? reqInt(form.get("visit_id"), "visit_id") : null;
     const category = oneOf(form.get("category"), MEDICAL_CATEGORIES, "หมวดรูป");
@@ -49,8 +54,16 @@ export const POST = route(
     if (visitId && !(await queryOne(`SELECT 1 FROM visits WHERE visit_id = $1 AND pet_id = $2`, [visitId, petId])))
       throw badRequest("การตรวจครั้งนี้ไม่ใช่ของสัตว์ตัวนี้");
 
-    const stored = await storeMedicalUpload(Buffer.from(await file.arrayBuffer()));
-    const name = file.name.replace(/[^\p{L}\p{N}._ -]/gu, "_").slice(0, 200) || null;
+    let input: Buffer;
+    if (uploadKey) {
+      const raw = await storage().get(uploadKey);
+      if (!raw) throw badRequest("ไม่พบไฟล์ที่อัปโหลด กรุณาลองใหม่");
+      // used once; if this delete fails the daily clean-up removes it
+      await storage().delete(uploadKey).catch((e) => console.error("[storage] incoming delete failed", e));
+      input = raw;
+    } else input = Buffer.from(await (file as File).arrayBuffer());
+    const stored = await storeMedicalUpload(input);
+    const name = (file instanceof File ? file.name : (optStr(form.get("file_name")) ?? "")).replace(/[^\p{L}\p{N}._ -]/gu, "_").slice(0, 200) || null;
     return queryOne(
       `INSERT INTO medical_files (pet_id, visit_id, category, label, caption, taken_at, storage_key, thumb_key, original_name, mime,
                                   size_bytes, width, height, sha256, uploaded_by)

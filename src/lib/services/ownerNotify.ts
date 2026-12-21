@@ -1,4 +1,5 @@
 import "server-only";
+import { inBackground } from "../background";
 import { query, queryOne, runOutsideClinic } from "../db";
 import { sendExternalReminders } from "./externalClinics";
 import { appUrl, sendOwnerMail } from "./mail";
@@ -166,7 +167,7 @@ const RECIPIENT_EMAIL = (clinicMail: string) => `CASE WHEN NOT c.${clinicMail} T
        ELSE o.email END AS email, c.mail_sender_name, c.mail_reply_to`;
 
 function mailBestEffort(p: Promise<boolean>) {
-  p.catch((e) => console.error("[notify] e-mail failed", e));
+  inBackground(p, "notify e-mail");
 }
 
 /**

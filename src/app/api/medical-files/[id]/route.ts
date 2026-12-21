@@ -1,7 +1,7 @@
 import { badRequest, body, notFound, oneOf, optStr, reqDate, reqInt, route } from "@/lib/api";
 import { queryOne } from "@/lib/db";
 import { MEDICAL_CATEGORIES } from "@/lib/services/medicalMedia";
-import { storage } from "@/lib/storage";
+import { storage, streamOf } from "@/lib/storage";
 
 type P = { id: string };
 
@@ -19,7 +19,7 @@ export const GET = route<P>(["RECEPTIONIST", "VET", "NURSE", "MANAGER"], async (
   const data = await storage().get(thumb ? f.thumb_key! : f.storage_key);
   if (!data) throw notFound("ไม่พบไฟล์ในที่จัดเก็บ");
   const name = f.original_name ?? `medical-${f.file_id}`;
-  return new Response(new Uint8Array(data), {
+  return new Response(streamOf(data), {
     headers: {
       "Content-Type": thumb ? "image/webp" : f.mime,
       "Content-Disposition": `${f.mime === "application/dicom" ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(name)}`,

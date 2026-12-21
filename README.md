@@ -143,7 +143,7 @@ npm run test:api:https                 # เมื่อรันด้วย de
   หน้า OPD เลือกยาแล้วคำนวณ น้ำหนัก × mg/kg ปัดเป็น ¼ เม็ด และกรอกวิธีใช้/จำนวนจ่ายให้ โดย **ไม่ใช้ค่าข้ามชนิดสัตว์** และเตือนเมื่อ: ไม่มีน้ำหนัก, ไม่มีค่าตั้งต้นของชนิดนั้น, เกินขนาดสูงสุด, ปัดต่างเกิน 15%, น้ำหนักเปลี่ยนหลังคำนวณ, ชื่อยาตรงกับประวัติแพ้ยา (`PUT /api/medicines/:id/presets`).
   ค่าใน `db/demo-dose-presets.sql` เป็น **ตัวอย่างสำหรับเดโมเท่านั้น**
 - **รูปผลตรวจ 5 หมวด** (Lab, Rapid test, X-ray/US, กล้องจุลทรรศน์, ติดตามอาการ) — อัปโหลดจากคัดกรอง/OPD/หน้าประวัติสัตว์, กรองตามหมวด, เทียบก่อน/หลัง.
-  ระบบลบ EXIF/GPS, ทำรูปย่อ, ตรวจชนิดไฟล์จากเนื้อไฟล์, ลบแบบซ่อน (ต้องมีเหตุผล). ไฟล์เก็บที่ `.media/` (`MEDIA_DIR`) ผ่าน `src/lib/storage` — เฟส 2 จะเพิ่ม S3/R2
+  ระบบลบ EXIF/GPS, ทำรูปย่อ, ตรวจชนิดไฟล์จากเนื้อไฟล์, ลบแบบซ่อน (ต้องมีเหตุผล). ไฟล์เก็บที่ `.media/` (`MEDIA_DIR`) หรือ Supabase Storage (`STORAGE_DRIVER=supabase`) ผ่าน `src/lib/storage`; ไฟล์เกิน 4 MB เบราว์เซอร์อัปโหลดตรงไปที่ storage ด้วยลิงก์ใช้ครั้งเดียว
 - ฐานข้อมูลเดิม: `npm run db:migrate` แล้ว `psql … -f db/demo-dose-presets.sql` ถ้าต้องการค่าตัวอย่าง
 
 ## ฐานข้อมูล
@@ -165,11 +165,13 @@ npm run test:api:https                 # เมื่อรันด้วย de
    - `APP_URL` — URL ของเว็บ (ไม่มี `/` ท้าย), `INTERNAL_CRON=off`
    - ค่าส่งอีเมล + `MAIL_FROM`, และ `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` ถ้าใช้
    - `ANTHROPIC_API_KEY` หรือ `GEMINI_API_KEY` ถ้าจะเปิดสแกนใบนัดคลินิกภายนอก (+ `SLIP_SCAN_PROVIDER=gemini` ถ้าตั้งทั้งคู่แต่จะใช้ Gemini)
+   - `STORAGE_DRIVER=supabase`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` — ที่เก็บรูปผลตรวจ: สร้าง bucket `petcare-media` แบบ **private** จำกัดไฟล์ 20 MB
+   - `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY` ถ้าใช้แจ้งเตือนบนมือถือ
    - `NEXT_PUBLIC_PRIVACY_EMAIL` — อีเมลติดต่อเรื่องข้อมูลส่วนบุคคลในหน้า `/privacy` (ตั้งเป็นแบบ Config ได้ ไม่ใช่ความลับ)
 3. Google Cloud Console: เพิ่ม redirect URI `<APP_URL>/api/auth/google/callback` และ JavaScript origin `<APP_URL>`
 4. ตั้ง Function Region ใกล้ฐานข้อมูล แล้ว Redeploy
 
-ข้อจำกัด: รูปผลตรวจ (medical files) ยังเก็บบนดิสก์ของเซิร์ฟเวอร์ (`.media/`) — โฮสต์ที่ไม่มีดิสก์ถาวร (เช่น Vercel) อัปโหลดรูปผลตรวจไม่ได้จนกว่าจะเพิ่มที่เก็บไฟล์ S3/R2 (`src/lib/storage`). รูปสัตว์และโลโก้คลินิกเก็บในฐานข้อมูล จึงใช้ได้ตามปกติ
+งานตามเวลา: `vercel.json` เรียก `/api/cron/reminders` วันละครั้ง ราว 18:00 น. (Vercel Hobby ได้วันละครั้ง) จึงเตือนนัดของวันถัดไปได้ แต่ตัวเลือก “เตือนก่อน 3 ชั่วโมง” ต้องใช้ cron ภายนอกเรียก endpoint เดียวกันทุก 5–15 นาที
 
 ห้าม commit ไฟล์ `.env*` (มี secret) — ดูชื่อตัวแปรทั้งหมดได้ที่ `.env.example`
 
@@ -266,7 +268,7 @@ src/lib/db.ts            pg Pool + withTransaction()
 src/lib/services/        stock.ts (FEFO), billing.ts (รวมบิล), referrals.ts, mail.ts, jobs.ts (งานตามเวลา),
                          externalClinics.ts, slipScan.ts, ownerPets.ts (สัตว์ของเจ้าของ/ลิงก์), consent.ts (PDPA), ...
 src/lib/privacy.ts       เวอร์ชันนโยบายความเป็นส่วนตัว + ผู้ควบคุมข้อมูล + อีเมลติดต่อ
-src/lib/storage/         ที่เก็บไฟล์รูป (local; S3/R2 ภายหลัง)
+src/lib/storage/         ที่เก็บไฟล์รูป (local / Supabase Storage)
 src/app/api/**           RESTful route handlers
 src/app/(staff)/**       หน้าจอเจ้าหน้าที่ (sidebar)
 src/app/portal           พอร์ทัลเจ้าของสัตว์

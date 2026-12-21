@@ -44,7 +44,7 @@ export async function storeMedicalUpload(input: Buffer): Promise<StoredMedia> {
   let data = input;
   let width: number | null = null;
   let height: number | null = null;
-  let thumbKey: string | null = null;
+  let thumb: Buffer | null = null;
   const key = newMediaKey(kind.ext);
 
   if (kind.image) {
@@ -54,13 +54,13 @@ export async function storeMedicalUpload(input: Buffer): Promise<StoredMedia> {
       const meta = await sharp(data).metadata();
       width = meta.width ?? null;
       height = meta.height ?? null;
-      const thumb = await sharp(data).resize({ width: 480, height: 480, fit: "inside", withoutEnlargement: true }).webp({ quality: 78 }).toBuffer();
-      thumbKey = key.replace(/\.[a-z]+$/, "_thumb.webp");
-      await s.put(thumbKey, thumb, "image/webp");
+      thumb = await sharp(data).resize({ width: 480, height: 480, fit: "inside", withoutEnlargement: true }).webp({ quality: 78 }).toBuffer();
     } catch {
       throw badRequest("ไฟล์รูปเสียหรืออ่านไม่ได้");
     }
   }
+  const thumbKey = thumb && key.replace(/\.[a-z]+$/, "_thumb.webp");
+  if (thumb && thumbKey) await s.put(thumbKey, thumb, "image/webp");
   await s.put(key, data, kind.mime);
   return {
     storage_key: key,

@@ -1,6 +1,6 @@
 import { notFound, reqInt, route } from "@/lib/api";
 import { readableReferral } from "@/lib/services/referrals";
-import { storage } from "@/lib/storage";
+import { storage, streamOf } from "@/lib/storage";
 
 /**
  * GET /api/referrals/:id/files/:n?variant=thumb — an image that is part of the referral snapshot.
@@ -15,7 +15,7 @@ export const GET = route<{ id: string; n: string }>(
     const thumb = url.searchParams.get("variant") === "thumb" && f.thumb_key;
     const data = await storage().get(thumb ? f.thumb_key! : f.storage_key);
     if (!data) throw notFound("ไม่พบไฟล์ในที่จัดเก็บ");
-    return new Response(new Uint8Array(data), {
+    return new Response(streamOf(data), {
       headers: {
         "Content-Type": thumb ? "image/webp" : f.mime,
         "Content-Disposition": f.mime === "application/dicom" ? "attachment" : "inline",

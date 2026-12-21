@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { badRequest, oneOf, route } from "@/lib/api";
 import { query, queryOne } from "@/lib/db";
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024; // Vercel refuses request bodies over 4.5 MB
 // accepted by content, not by the file name: PDF / JPEG / PNG magic bytes
 function sniff(b: Buffer): string | null {
   if (b.subarray(0, 5).toString("latin1") === "%PDF-") return "application/pdf";
@@ -31,7 +31,7 @@ export const POST = route(
     const kind = oneOf(form.get("kind"), ["SS3", "SS4", "VET_LICENSE"] as const, "ประเภทเอกสาร");
     const file = form.get("file");
     if (!(file instanceof File) || !file.size) throw badRequest("กรุณาเลือกไฟล์");
-    if (file.size > MAX_BYTES) throw badRequest("ไฟล์ต้องมีขนาดไม่เกิน 5 MB");
+    if (file.size > MAX_BYTES) throw badRequest("ไฟล์ต้องมีขนาดไม่เกิน 4 MB");
     const data = Buffer.from(await file.arrayBuffer());
     const mime = sniff(data);
     if (!mime) throw badRequest("รองรับเฉพาะไฟล์ PDF, JPG หรือ PNG");

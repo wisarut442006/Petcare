@@ -6,6 +6,7 @@ import { logout, type Me } from "@/components/auth";
 import { Icon } from "@/components/icons";
 import { Badge, Button, Card, cx, ErrorBox, Field, FormSection, Input, Loading, Select } from "@/components/ui";
 import { api, fmtDateTime, useApi } from "@/lib/client";
+import { fitImage, MAX_BODY } from "@/lib/upload";
 import {
   bangkokToday,
   beYear,
@@ -118,7 +119,7 @@ function LicenseWizard({ initial, documents, lastCheck, onDocs, roles }: {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       <div className="space-y-6">
-        <Card title="1. แนบไฟล์ใบอนุญาต (PDF / JPG / PNG ไม่เกิน 5 MB)">
+        <Card title="1. แนบไฟล์ใบอนุญาต (PDF / JPG / PNG ไม่เกิน 4 MB)">
           <div className="grid gap-3 md:grid-cols-3">
             {DOCS.map((d) => <UploadBox key={d.kind} {...d} doc={byKind[d.kind]} onUploaded={onDocs} />)}
           </div>
@@ -203,8 +204,10 @@ function UploadBox({ kind, title, hint, doc, onUploaded }: { kind: Doc["kind"]; 
     setErr(null);
     const fd = new FormData();
     fd.set("kind", kind);
-    fd.set("file", file);
     try {
+      const blob = await fitImage(file, 3000);
+      if (blob.size > MAX_BODY) throw new Error("ไฟล์ต้องมีขนาดไม่เกิน 4 MB");
+      fd.set("file", blob, file.name);
       const res = await fetch("/api/clinic/documents", { method: "POST", body: fd, credentials: "same-origin" });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error ?? `HTTP ${res.status}`);
