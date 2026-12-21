@@ -197,6 +197,15 @@
       }
     }
   },
+  "homeLinkedCount": "ผูกไว้ {n} คลินิก",
+  "@homeLinkedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "openProfile": "เปิดโปรไฟล์",
   "homeNoClinic": "บัญชียังไม่ได้ผูกกับคลินิก — แจ้งอีเมลหรือเบอร์โทรที่ใช้สมัครกับเคาน์เตอร์คลินิก ระหว่างนี้เพิ่มสัตว์เลี้ยงและบันทึกนัดของคลินิกอื่นเองได้",
   "homeLinkedClinics": "คลินิกที่เชื่อมต่อ: {names}",
   "@homeLinkedClinics": {

@@ -14,6 +14,7 @@ import '../../core/vaccines_due.dart';
 import '../../core/widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../appointments/appointment_tile.dart';
+import '../more/profile_screen.dart';
 import '../pets/pet_avatar.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -64,43 +65,78 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(top: 16, bottom: 24),
             children: [
-              // greeting + notifications
+              // greeting + notifications: one white capsule (mockup HD3)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  children: [
-                    PetAvatar(firstName, radius: 22),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            t.homeGreeting(firstName),
-                            style: Theme.of(context).textTheme.titleLarge,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (me.clinics.isNotEmpty)
-                            Text(
-                              me.clinics.map((c) => c.name).join(' · '),
-                              style: Theme.of(context).textTheme.bodySmall,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                child: Material(
+                  key: const Key('home-header'),
+                  color: AppColors.card,
+                  shape: const StadiumBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            button: true,
+                            label: t.openProfile,
+                            child: InkWell(
+                              customBorder: const StadiumBorder(),
+                              onTap: () => context.push('/profile'),
+                              child: Row(
+                                children: [
+                                  const UserAvatar(radius: 26),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          t.homeGreeting(firstName),
+                                          style: const TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w600,
+                                            height: 1.45,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        // plain text: the clinics are on the
+                                        // cards below and in More
+                                        if (me.clinics.isNotEmpty)
+                                          Text(
+                                            t.homeLinkedCount(
+                                              me.clinics.length,
+                                            ),
+                                            style: const TextStyle(
+                                              fontSize: 13.5,
+                                              color: AppColors.muted,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                        ],
-                      ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _RoundButton(
+                          tooltip: t.notificationsTitle,
+                          color: AppColors.grey,
+                          onTap: () => context.push('/notifications'),
+                          child: Badge(
+                            isLabelVisible: unread > 0,
+                            label: Text('$unread'),
+                            child: const Icon(Icons.notifications_none_rounded),
+                          ),
+                        ),
+                      ],
                     ),
-                    _RoundButton(
-                      tooltip: t.notificationsTitle,
-                      onTap: () => context.push('/notifications'),
-                      child: Badge(
-                        isLabelVisible: unread > 0,
-                        label: Text('$unread'),
-                        child: const Icon(Icons.notifications_none_rounded),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
 
@@ -517,7 +553,9 @@ class _RoundButton extends StatelessWidget {
     required this.onTap,
     required this.child,
     this.size = 48,
+    this.color = AppColors.card,
   });
+  final Color color;
   final String tooltip;
   final VoidCallback onTap;
   final Widget child;
@@ -528,7 +566,7 @@ class _RoundButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: AppColors.card,
+        color: color,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
