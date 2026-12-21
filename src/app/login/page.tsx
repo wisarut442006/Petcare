@@ -18,7 +18,7 @@ const DEMO: { group: string; note?: string; accounts: { email: string; role: Rol
     accounts: [{ email: "owner@vet.local", role: "OWNER", name: "วิภาวดี ศรีสุข" }],
   },
   {
-    group: "คลินิก 1 · โรงพยาบาลสัตว์ เพ็ทแคร์",
+    group: "คลินิก 1 · โรงพยาบาลสัตว์ ตัวอย่าง",
     accounts: [
       { email: "manager@vet.local", role: "MANAGER", name: "สมศักดิ์ ใจดี" },
       { email: "reception@vet.local", role: "RECEPTIONIST", name: "มาลี ยิ้มแย้ม" },
