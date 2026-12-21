@@ -442,6 +442,100 @@
       }
     }
   },
+  "tabResults": "ผลตรวจ",
+  "examRecord": "บันทึกการตรวจ",
+  "vitalTemp": "อุณหภูมิ",
+  "vitalPulse": "ชีพจร /นาที",
+  "vitalBreath": "หายใจ /นาที",
+  "latestOn": "ล่าสุด {date}",
+  "@latestOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "weightUpSince": "เพิ่มขึ้น {kg} ตั้งแต่ {date}",
+  "@weightUpSince": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "weightDownSince": "ลดลง {kg} ตั้งแต่ {date}",
+  "@weightDownSince": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "vaccinesInYear": "ฉีดแล้ว ปี {year}",
+  "@vaccinesInYear": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "addVaccineShort": "เพิ่มวัคซีน",
+  "bookShort": "จองนัด",
+  "vaccineTimeFor": "ถึงเวลาฉีด {name}",
+  "@vaccineTimeFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "vaccineSoonFor": "ใกล้ถึงเวลาฉีด {name}",
+  "@vaccineSoonFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "vaccineBooked": "มีนัดฉีดวัคซีนแล้ว",
+  "vaccineWaiting": "ขอนัดฉีดแล้ว รอคลินิกยืนยัน",
+  "vaccineBookAgain": "ยังไม่ได้ฉีดวัคซีนตามนัด",
+  "vaccineApptPassed": "เลยนัด {date} ไม่มีบันทึกการฉีด",
+  "@vaccineApptPassed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "vaccineApptCancelled": "นัดฉีดวันที่ {date} ถูกยกเลิก",
+  "@vaccineApptCancelled": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "bookVaccineFull": "จองนัดฉีดวัคซีน",
+  "bookAgain": "จองนัดใหม่",
+  "filesCount": "{n} รายการ",
+  "@filesCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "fileCatRapid": "ชุดตรวจเร็ว",
+  "fileCatImaging": "X-ray / อัลตราซาวด์",
+  "fileCatMicroscopy": "กล้องจุลทรรศน์",
+  "fileCatProgression": "ติดตามรอยโรค",
   "tabFiles": "รูป / ผลตรวจ",
   "noFiles": "คลินิกยังไม่ได้แชร์รูปหรือผลตรวจ",
   "fileOpening": "กำลังเปิดไฟล์…",

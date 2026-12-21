@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../core/history_list.dart';
 import '../../core/models.dart';
 import '../../core/portal_api.dart';
 import '../../core/theme.dart';
+import '../../core/vaccine_plan.dart';
 import '../../core/widgets.dart';
 import '../appointments/appointment_tile.dart';
 import 'pet_avatar.dart';
@@ -31,7 +33,6 @@ class PetDetailScreen extends ConsumerWidget {
       length: 5,
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: AppColors.card,
           actions: [if (o != null) _PetMenu(overview: o, petKey: petKey)],
         ),
         body: AsyncView(
@@ -46,14 +47,20 @@ class PetDetailScreen extends ConsumerWidget {
                 pinned: true,
                 delegate: _TabsHeader(
                   TabBar(
-                    isScrollable: true,
-                    tabAlignment: TabAlignment.start,
+                    indicator: BoxDecoration(
+                      color: AppColors.sageTint,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    splashBorderRadius: BorderRadius.circular(14),
+                    labelColor: AppColors.sageDark,
+                    unselectedLabelColor: AppColors.muted,
+                    labelPadding: EdgeInsets.zero,
                     tabs: [
-                      Tab(height: 40, text: t.tabVisits),
-                      Tab(height: 40, text: t.tabVaccines),
-                      Tab(height: 40, text: t.tabAppointments),
-                      Tab(height: 40, text: t.tabWeights),
-                      Tab(height: 40, text: t.tabFiles),
+                      _tab(Icons.medical_services_outlined, t.tabVisits),
+                      _tab(Icons.vaccines_outlined, t.tabVaccines),
+                      _tab(Icons.event_outlined, t.tabAppointments),
+                      _tab(Icons.show_chart_rounded, t.tabWeights),
+                      _tab(Icons.image_outlined, t.tabResults),
                     ],
                   ),
                 ),
@@ -64,7 +71,7 @@ class PetDetailScreen extends ConsumerWidget {
                 _VisitsTab(o),
                 _VaccinesTab(o),
                 _AppointmentsTab(o),
-                _WeightsTab(o, petKey: petKey),
+                _WeightsTab(o),
                 SharedFilesTab(o),
               ],
             ),
@@ -75,67 +82,51 @@ class PetDetailScreen extends ConsumerWidget {
   }
 }
 
-/// Keeps the tab pills on screen while the header scrolls away.
+Widget _tab(IconData icon, String text) => Tab(
+  height: 60,
+  child: Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Icon(icon, size: 22),
+      const SizedBox(height: 2),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            text,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+          ),
+        ),
+      ),
+    ],
+  ),
+);
+
+/// Keeps the tabs on screen while the header scrolls away.
 class _TabsHeader extends SliverPersistentHeaderDelegate {
   _TabsHeader(this.tabs);
   final TabBar tabs;
 
   @override
-  double get minExtent => 64;
+  double get minExtent => 88;
   @override
-  double get maxExtent => 64;
+  double get maxExtent => 88;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
       Container(
         color: AppColors.bg,
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-        child: tabs,
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+        child: Material(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(padding: const EdgeInsets.all(4), child: tabs),
+        ),
       );
 
   @override
   bool shouldRebuild(_TabsHeader old) => old.tabs != tabs;
-}
-
-/// A tag that opens the sources sheet: "3 sources ›".
-class _SourcesTag extends StatelessWidget {
-  const _SourcesTag({required this.text, required this.onTap});
-  final String text;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.sageDark.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 3, 4, 3),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                text,
-                style: const TextStyle(
-                  color: AppColors.sageDark,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 16,
-                color: AppColors.sageDark,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _Header extends ConsumerWidget {
@@ -174,51 +165,51 @@ class _Header extends ConsumerWidget {
       }
     }
 
+    final body = [
+      ?age,
+      if (latest != null) f.kg(latest.kg),
+      if (main.isDeceased) t.deceased,
+    ];
+
     return Column(
       children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: const BorderRadius.vertical(
-              bottom: Radius.circular(32),
-            ),
-          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
             children: [
-              _PhotoButton(
-                onTap: () => editPetPhoto(context, ref, g),
-                child: GroupAvatar(g, radius: 40),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                g.name,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w600,
-                  height: 1.25,
-                ),
-              ),
-              Text(
-                facts.join(' · '),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, color: AppColors.muted),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 6,
-                runSpacing: 6,
+              Row(
                 children: [
-                  if (age != null) Tag(age),
-                  if (latest != null) Tag(f.kg(latest.kg)),
-                  _SourcesTag(
-                    text: t.sourcesCount(g.members.length),
-                    onTap: () => _showSources(context, ref, overview, petKey),
+                  _PhotoButton(
+                    onTap: () => editPetPhoto(context, ref, g),
+                    child: GroupAvatar(g, radius: 36),
                   ),
-                  if (main.isDeceased) Tag(t.deceased, color: AppColors.muted),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          g.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w600,
+                            height: 1.3,
+                          ),
+                        ),
+                        for (final line in [facts, body])
+                          if (line.isNotEmpty)
+                            Text(
+                              line.join(' · '),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
               if (allergies.isNotEmpty) ...[
@@ -261,7 +252,7 @@ class _PhotoButton extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.sage,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.card, width: 2),
+                  border: Border.all(color: AppColors.bg, width: 2),
                 ),
                 child: const Icon(
                   Icons.photo_camera_rounded,
@@ -309,10 +300,18 @@ class _AllergyBox extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  t.allergiesTitle,
-                  style: const TextStyle(fontSize: 13, color: AppColors.error),
-                ),
+                // most clinics write "แพ้ …" themselves; otherwise say it
+                if (!items.keys.every(
+                  (x) =>
+                      x.contains('แพ้') || x.toLowerCase().contains('allerg'),
+                ))
+                  Text(
+                    t.allergiesTitle,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.error,
+                    ),
+                  ),
                 for (final e in items.entries)
                   Text(
                     showClinics ? '${e.key} (${e.value.join(', ')})' : e.key,
@@ -695,140 +694,100 @@ class _VisitsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = Fmt(context);
-    final visits = o.visits;
+    final visits = o.visits; // newest first
     if (visits.isEmpty) {
       return EmptyView(
         icon: Icons.medical_information_outlined,
         text: f.t.noVisits,
       );
     }
-    return RefreshList(
-      provider: petOverviewProvider,
-      children: [
-        for (final (i, v) in visits.indexed)
-          _TimelineItem(
-            first: i == 0,
-            last: i == visits.length - 1,
-            dot: AppColors.sage,
-            label: f.date(v.date),
+    var newest = true;
+    final groups = <Widget>[];
+    for (final (month, list) in groupRuns(
+      visits,
+      (v) => v.date == null ? '-' : f.monthYear(v.date!),
+    )) {
+      // one clinic all month: its name goes in the heading, not on every row
+      final clinics = {for (final v in list) v.clinicName ?? ''};
+      final same = clinics.length == 1;
+      final rows = <Widget>[];
+      for (final v in list) {
+        rows.add(
+          HistoryRow(
+            date: v.date,
+            strong: newest,
             title: v.diagnosis ?? v.complaint ?? f.t.visitTitle,
-            subtitle: [
-              v.clinicName ?? '',
-              if (v.doctorName != null) v.doctorName!,
-            ].join(' · '),
+            subtitle: [?v.doctorName, if (!same) ?v.clinicName].join(' · '),
             onTap: v.clinicId == null
                 ? null
                 : () => context.push('/visit/${v.clinicId}/${v.visitId}'),
           ),
+        );
+        newest = false;
+      }
+      groups.add(
+        HistoryGroup(
+          title: month,
+          note: same ? clinics.first : null,
+          rows: rows,
+        ),
+      );
+    }
+    return RefreshList(provider: petOverviewProvider, children: groups);
+  }
+}
+
+/// A list with one main action floating at the bottom right.
+class _WithAction extends StatelessWidget {
+  const _WithAction({
+    required this.tag,
+    required this.label,
+    required this.onPressed,
+    required this.child,
+  });
+  final String tag;
+  final String label;
+  final VoidCallback onPressed;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(child: child),
+        Positioned(
+          right: 20,
+          bottom: 20,
+          child: FloatingActionButton.extended(
+            key: ValueKey('fab-$tag'),
+            heroTag: tag,
+            onPressed: onPressed,
+            icon: const Icon(Icons.add_rounded),
+            label: Text(label),
+          ),
+        ),
       ],
     );
   }
 }
 
-/// One entry of a vertical history line: dot, date, card.
-class _TimelineItem extends StatelessWidget {
-  const _TimelineItem({
-    required this.first,
-    required this.last,
-    required this.dot,
-    required this.label,
-    required this.title,
-    required this.subtitle,
-    this.onTap,
-  });
-  final bool first;
-  final bool last;
-  final Color dot;
-  final String label;
-  final String title;
-  final String subtitle;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    const line = AppColors.navInactive;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: 44,
-            child: Stack(
-              alignment: Alignment.topCenter,
-              children: [
-                Positioned(
-                  top: first ? 24 : 0,
-                  bottom: last ? null : 0,
-                  height: last ? 24 : null,
-                  child: Container(width: 2, color: line),
-                ),
-                Positioned(
-                  top: 18,
-                  child: Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: dot,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.bg, width: 3),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: AppCard(
-              onTap: onTap,
-              margin: const EdgeInsets.fromLTRB(0, 5, 20, 5),
-              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: dot,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        if (subtitle.isNotEmpty)
-                          Text(
-                            subtitle,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.muted,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (onTap != null)
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.muted,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+/// Opens the booking form for this animal; with no clinic record, the form
+/// for an appointment at a clinic outside the system.
+void _book(BuildContext context, PetOverview o, {int? clinicId, String? type}) {
+  final records = [
+    for (final m in o.group.clinicRecords)
+      if (m.clinicId != null && m.petId != null && !m.isDeceased) m,
+  ];
+  if (records.isEmpty) {
+    context.push('/external');
+    return;
   }
+  final m =
+      records.where((m) => m.clinicId == clinicId).firstOrNull ?? records.first;
+  context.push(
+    '/book?clinic=${m.clinicId}&pet=${m.petId}'
+    '${type == null ? '' : '&type=$type'}',
+  );
 }
 
 class _VaccinesTab extends ConsumerWidget {
@@ -839,210 +798,443 @@ class _VaccinesTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final f = Fmt(context);
     final t = f.t;
-    final list = o.vaccinations;
-    final now = today();
-    return RefreshList(
-      provider: petOverviewProvider,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          child: OutlinedButton.icon(
-            onPressed: () => addOutsideVaccine(context, ref, o.group),
-            icon: const Icon(Icons.add_rounded, size: 20),
-            label: Text(t.addOutsideVaccine),
-          ),
-        ),
-        if (list.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(32),
-            child: Text(
-              t.noVaccines,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.muted),
+    final list = o.vaccinations.toList()
+      ..sort(
+        (a, b) =>
+            (b.givenOn ?? DateTime(0)).compareTo(a.givenOn ?? DateTime(0)),
+      );
+    final dead = o.group.members.any((m) => m.isDeceased);
+    final plan = dead ? null : VaccinePlan.of(o);
+    return _WithAction(
+      tag: 'vaccine',
+      label: t.addVaccineShort,
+      onPressed: () => addOutsideVaccine(context, ref, o.group),
+      child: RefreshList(
+        provider: petOverviewProvider,
+        children: [
+          if (plan != null) _VaccinePlanCard(o, plan),
+          if (list.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(32),
+              child: Text(
+                t.noVaccines,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.muted),
+              ),
             ),
-          ),
-        for (final v in list)
-          AppCard(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const IconBadge(Icons.vaccines_outlined),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        v.name +
-                            (v.doseNo != null
-                                ? ' · ${t.doseNo(v.doseNo!)}'
-                                : ''),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      Text(
-                        f.date(v.givenOn),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                      Text(
-                        '${v.clinicName ?? ''}${v.external ? ' (${t.recordedByMe})' : ''}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                      if (v.nextDue != null) ...[
-                        const SizedBox(height: 6),
-                        v.nextDue!.isBefore(now)
-                            ? Tag(
-                                t.nextDue(f.date(v.nextDue)),
-                                color: AppColors.error,
-                                bg: AppColors.errorTint,
-                              )
-                            : Tag(
-                                t.nextDue(f.date(v.nextDue)),
-                                color: AppColors.butterInk,
-                                bg: AppColors.butter,
-                              ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (v.external && v.extVaccId != null)
-                  IconButton(
-                    tooltip: t.delete,
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(
-                      Icons.delete_outline_rounded,
-                      color: AppColors.muted,
-                      size: 20,
-                    ),
-                    onPressed: () => deleteOutsideVaccine(context, ref, v),
+          for (final (year, doses) in groupRuns(
+            list,
+            (v) =>
+                v.givenOn == null ? '-' : t.vaccinesInYear(f.year(v.givenOn!)),
+          ))
+            HistoryGroup(
+              title: year,
+              rows: [
+                for (final v in doses)
+                  HistoryRow(
+                    date: v.givenOn,
+                    title: [
+                      v.name,
+                      if (v.doseNo != null) t.doseNo(v.doseNo!),
+                    ].join(' · '),
+                    subtitle: [
+                      ?v.clinicName,
+                      if (v.external) t.recordedByMe,
+                    ].join(' · '),
+                    // a date that has passed is the plan card's business
+                    extra: v.nextDue == null || v.nextDue!.isBefore(today())
+                        ? null
+                        : Tag(
+                            t.nextDue(f.date(v.nextDue)),
+                            color: AppColors.ink,
+                            bg: AppColors.grey,
+                          ),
+                    trailing: v.external && v.extVaccId != null
+                        ? IconButton(
+                            tooltip: t.delete,
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: AppColors.muted,
+                              size: 20,
+                            ),
+                            onPressed: () =>
+                                deleteOutsideVaccine(context, ref, v),
+                          )
+                        : null,
                   ),
               ],
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _AppointmentsTab extends StatelessWidget {
-  const _AppointmentsTab(this.o);
+/// The next vaccination: booked, waiting for the clinic, or to be booked.
+/// The booking button shows only when there is no appointment.
+class _VaccinePlanCard extends ConsumerWidget {
+  const _VaccinePlanCard(this.o, this.plan);
   final PetOverview o;
-
-  @override
-  Widget build(BuildContext context) {
-    final list = o.appointments.reversed.toList(); // newest first
-    if (list.isEmpty) {
-      return EmptyView(
-        icon: Icons.event_outlined,
-        text: Fmt(context).t.noAppointments,
-      );
-    }
-    return RefreshList(
-      provider: petOverviewProvider,
-      children: [for (final a in list) AppointmentTile(a, showPet: false)],
-    );
-  }
-}
-
-class _WeightsTab extends ConsumerWidget {
-  const _WeightsTab(this.o, {required this.petKey});
-  final PetOverview o;
-  final String petKey;
+  final VaccinePlan plan;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final f = Fmt(context);
     final t = f.t;
-    final weights = o.weights;
-    return Stack(
-      children: [
-        RefreshList(
-          provider: petOverviewProvider,
-          children: [
-            if (weights.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(32),
-                child: Center(child: Text(t.noWeights)),
-              )
-            else ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Text(
-                  t.latestWeight(f.kg(weights.last.kg)),
-                  style: Theme.of(context).textTheme.titleMedium,
+    final v = plan.vaccine;
+    final a = plan.appt;
+    final settled =
+        plan.state == VaccineBooking.booked ||
+        plan.state == VaccineBooking.waiting;
+    final (bg, fg) = plan.state == VaccineBooking.booked
+        ? (AppColors.sageTint, AppColors.sageDark)
+        : (AppColors.butter, AppColors.butterInk);
+
+    final String title;
+    final List<String> lines;
+    if (settled) {
+      title = plan.state == VaccineBooking.booked
+          ? t.vaccineBooked
+          : t.vaccineWaiting;
+      lines = [
+        [
+          f.dayDate(a!.at),
+          if (a.hasTime) f.time(a.at),
+          ?f.countdown(a.at),
+        ].join(' · '),
+        a.clinicName,
+      ];
+    } else {
+      final due = v?.nextDue;
+      title = due == null
+          ? t.vaccineBookAgain
+          : due.isAfter(today())
+          ? t.vaccineSoonFor(v!.name)
+          : t.vaccineTimeFor(v!.name);
+      lines = [
+        if (due != null)
+          due.isBefore(today())
+              ? t.vaccineOverdue(f.date(due))
+              : t.vaccineDueOn(f.date(due)),
+        if (a != null)
+          a.status == 'cancelled'
+              ? t.vaccineApptCancelled(f.date(a.at))
+              : t.vaccineApptPassed(f.date(a.at)),
+      ];
+    }
+
+    return AppCard(
+      key: ValueKey('vaccine-${plan.state.name}'),
+      color: bg,
+      margin: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+      onTap: settled ? () => showAppointmentActions(context, ref, a!) : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              IconBadge(
+                settled
+                    ? Icons.event_available_outlined
+                    : Icons.vaccines_outlined,
+                bg: AppColors.card,
+                fg: fg,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: fg,
+                      ),
+                    ),
+                    for (final l in lines)
+                      Text(l, style: TextStyle(fontSize: 13.5, color: fg)),
+                  ],
                 ),
               ),
-              AppCard(
-                margin: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                child: WeightChart(weights: weights),
+              if (settled) Icon(Icons.chevron_right_rounded, color: fg),
+            ],
+          ),
+          if (!settled) ...[
+            const SizedBox(height: 12),
+            FilledButton(
+              key: const Key('book-vaccine'),
+              onPressed: () => _book(
+                context,
+                o,
+                clinicId: a?.clinicId ?? v?.clinicId,
+                type: 'vaccine',
               ),
-              TileGroup(
-                children: [
-                  for (final w in weights.reversed)
-                    ListTile(
-                      dense: true,
-                      title: Text(f.kg(w.kg)),
-                      subtitle: Text(
-                        [
-                          f.date(w.date),
-                          w.place,
-                          if (w.note != null) w.note!,
-                        ].join(' · '),
+              child: Text(
+                plan.state == VaccineBooking.again
+                    ? t.bookAgain
+                    : t.bookVaccineFull,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AppointmentsTab extends ConsumerWidget {
+  const _AppointmentsTab(this.o);
+  final PetOverview o;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final f = Fmt(context);
+    final t = f.t;
+    int byTime(Appointment a, Appointment b) =>
+        (a.at ?? DateTime(0)).compareTo(b.at ?? DateTime(0));
+    final all = o.appointments;
+    final next = all.where((a) => a.isUpcoming).toList()..sort(byTime);
+    final past = all.where((a) => !a.isUpcoming).toList()
+      ..sort((a, b) => byTime(b, a));
+
+    HistoryRow row(Appointment a) => HistoryRow(
+      date: a.at,
+      title: f.apptType(a.type),
+      subtitle: [
+        if (a.hasTime && a.at != null) f.time(a.at),
+        a.clinicName,
+      ].join(' · '),
+      extra: Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          StatusTag(f.apptStatus(a.status), a.status),
+          if (a.external)
+            Tag(t.outsideClinic, color: AppColors.muted, bg: AppColors.grey),
+          if (a.awaitingOutcome)
+            Tag(t.outcomeAsk, color: AppColors.butterInk, bg: AppColors.butter),
+        ],
+      ),
+      onTap: () => showAppointmentActions(context, ref, a),
+    );
+
+    final list = all.isEmpty
+        ? EmptyView(icon: Icons.event_outlined, text: t.noAppointments)
+        : RefreshList(
+            provider: petOverviewProvider,
+            children: [
+              if (next.isNotEmpty) ...[
+                HistoryHeading(t.upcoming),
+                _NextAppointment(next.first),
+                if (next.length > 1) ...[
+                  const SizedBox(height: 10),
+                  HistoryGroup(rows: [for (final a in next.skip(1)) row(a)]),
+                ],
+              ],
+              if (past.isNotEmpty)
+                HistoryGroup(
+                  title: t.past,
+                  rows: [for (final a in past) row(a)],
+                ),
+            ],
+          );
+    if (o.group.members.any((m) => m.isDeceased)) return list;
+    return _WithAction(
+      tag: 'book',
+      label: t.bookShort,
+      onPressed: () => _book(context, o),
+      child: list,
+    );
+  }
+}
+
+/// The nearest appointment, larger than the rest.
+class _NextAppointment extends ConsumerWidget {
+  const _NextAppointment(this.a);
+  final Appointment a;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final f = Fmt(context);
+    return AppCard(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      onTap: () => showAppointmentActions(context, ref, a),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              DateBlock(a.at, strong: true),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      f.apptType(a.type),
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
                       ),
+                    ),
+                    Text(
+                      [
+                        f.dayDate(a.at),
+                        if (a.hasTime) f.time(a.at),
+                      ].join(' · '),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 25),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  [a.clinicName, ?f.countdown(a.at)].join(' · '),
+                  style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusTag(f.apptStatus(a.status), a.status),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeightsTab extends ConsumerWidget {
+  const _WeightsTab(this.o);
+  final PetOverview o;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final f = Fmt(context);
+    final t = f.t;
+    final weights = o.weights; // oldest first
+    return _WithAction(
+      tag: 'weight',
+      label: t.addWeight,
+      onPressed: () => _addWeight(context, ref, o),
+      child: RefreshList(
+        provider: petOverviewProvider,
+        children: [
+          if (weights.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(32),
+              child: Center(child: Text(t.noWeights)),
+            )
+          else ...[
+            _WeightCard(weights),
+            for (final (month, list) in groupRuns(
+              weights.reversed,
+              (w) => w.date == null ? '-' : f.monthYear(w.date!),
+            ))
+              HistoryGroup(
+                title: month,
+                rows: [
+                  for (final w in list)
+                    HistoryRow(
+                      date: w.date,
+                      title: f.kg(w.kg),
+                      subtitle: [w.place, ?w.note].join(' · '),
                       trailing: w.mine && w.weightId != null
                           ? IconButton(
-                              icon: const Icon(Icons.delete_outline),
+                              icon: const Icon(
+                                Icons.delete_outline_rounded,
+                                color: AppColors.muted,
+                                size: 20,
+                              ),
                               tooltip: t.delete,
-                              onPressed: () async {
-                                if (!await confirm(
-                                  context,
-                                  t.deleteWeightConfirm,
-                                  ok: t.delete,
-                                  danger: true,
-                                )) {
-                                  return;
-                                }
-                                if (!context.mounted) return;
-                                final ok = await runAction(
-                                  context,
-                                  () => ref
-                                      .read(portalApiProvider)
-                                      .deleteWeight(w.petKey, w.weightId!),
-                                );
-                                if (ok) ref.invalidate(petOverviewProvider);
-                              },
+                              onPressed: () => _deleteWeight(context, ref, w),
                             )
                           : null,
                     ),
                 ],
               ),
-            ],
           ],
-        ),
-        Positioned(
-          right: 16,
-          bottom: 16,
-          child: FloatingActionButton.extended(
-            heroTag: 'weight',
-            onPressed: () => _addWeight(context, ref, o),
-            icon: const Icon(Icons.monitor_weight_outlined),
-            label: Text(t.addWeight),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+}
+
+/// The latest weight, how it changed, and the chart.
+class _WeightCard extends StatelessWidget {
+  const _WeightCard(this.weights);
+  final List<Weight> weights;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = Fmt(context);
+    final t = f.t;
+    final first = weights.first, last = weights.last;
+    final diff = last.kg - first.kg;
+    return AppCard(
+      margin: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t.latestOn(f.date(last.date)),
+            style: const TextStyle(fontSize: 13, color: AppColors.muted),
+          ),
+          Text(
+            f.kg(last.kg),
+            style: const TextStyle(
+              fontSize: 30,
+              height: 1.3,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          // smaller than what the app shows: no change
+          if (diff.abs() >= 0.01)
+            Text(
+              diff > 0
+                  ? t.weightUpSince(f.kg(diff), f.date(first.date))
+                  : t.weightDownSince(f.kg(-diff), f.date(first.date)),
+              style: const TextStyle(fontSize: 13.5),
+            ),
+          if (weights.length > 1) ...[
+            const SizedBox(height: 14),
+            WeightChart(weights: weights),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> _deleteWeight(
+  BuildContext context,
+  WidgetRef ref,
+  Weight w,
+) async {
+  final t = Fmt(context).t;
+  if (!await confirm(
+    context,
+    t.deleteWeightConfirm,
+    ok: t.delete,
+    danger: true,
+  )) {
+    return;
+  }
+  if (!context.mounted) return;
+  final ok = await runAction(
+    context,
+    () => ref.read(portalApiProvider).deleteWeight(w.petKey, w.weightId!),
+  );
+  if (ok) ref.invalidate(petOverviewProvider);
 }
 
 Future<void> _addWeight(

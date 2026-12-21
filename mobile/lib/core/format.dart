@@ -40,6 +40,9 @@ class Fmt {
   String monthYear(DateTime d) =>
       '${DateFormat('MMMM', _lang).format(d)} ${_th ? d.year + 543 : d.year}';
 
+  /// The year as people write it: "2569" / "2026".
+  String year(DateTime d) => '${_th ? d.year + 543 : d.year}';
+
   /// Short month name: "ธ.ค." / "Dec".
   String monthShort(DateTime d) => DateFormat('MMM', _lang).format(d);
 
@@ -73,6 +76,10 @@ class Fmt {
     'exam' => t.fileCatExam,
     'procedure' => t.fileCatProcedure,
     'lab' => t.fileCatLab,
+    'rapid_test' => t.fileCatRapid,
+    'imaging' => t.fileCatImaging,
+    'microscopy' => t.fileCatMicroscopy,
+    'progression' => t.fileCatProgression,
     'grooming' => t.fileCatGrooming,
     _ => t.fileCatOther,
   };

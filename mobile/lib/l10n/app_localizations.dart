@@ -1379,6 +1379,156 @@ abstract class AppLocalizations {
   /// **'{amount} บาท'**
   String baht(String amount);
 
+  /// No description provided for @tabResults.
+  ///
+  /// In th, this message translates to:
+  /// **'ผลตรวจ'**
+  String get tabResults;
+
+  /// No description provided for @examRecord.
+  ///
+  /// In th, this message translates to:
+  /// **'บันทึกการตรวจ'**
+  String get examRecord;
+
+  /// No description provided for @vitalTemp.
+  ///
+  /// In th, this message translates to:
+  /// **'อุณหภูมิ'**
+  String get vitalTemp;
+
+  /// No description provided for @vitalPulse.
+  ///
+  /// In th, this message translates to:
+  /// **'ชีพจร /นาที'**
+  String get vitalPulse;
+
+  /// No description provided for @vitalBreath.
+  ///
+  /// In th, this message translates to:
+  /// **'หายใจ /นาที'**
+  String get vitalBreath;
+
+  /// No description provided for @latestOn.
+  ///
+  /// In th, this message translates to:
+  /// **'ล่าสุด {date}'**
+  String latestOn(String date);
+
+  /// No description provided for @weightUpSince.
+  ///
+  /// In th, this message translates to:
+  /// **'เพิ่มขึ้น {kg} ตั้งแต่ {date}'**
+  String weightUpSince(String kg, String date);
+
+  /// No description provided for @weightDownSince.
+  ///
+  /// In th, this message translates to:
+  /// **'ลดลง {kg} ตั้งแต่ {date}'**
+  String weightDownSince(String kg, String date);
+
+  /// No description provided for @vaccinesInYear.
+  ///
+  /// In th, this message translates to:
+  /// **'ฉีดแล้ว ปี {year}'**
+  String vaccinesInYear(String year);
+
+  /// No description provided for @addVaccineShort.
+  ///
+  /// In th, this message translates to:
+  /// **'เพิ่มวัคซีน'**
+  String get addVaccineShort;
+
+  /// No description provided for @bookShort.
+  ///
+  /// In th, this message translates to:
+  /// **'จองนัด'**
+  String get bookShort;
+
+  /// No description provided for @vaccineTimeFor.
+  ///
+  /// In th, this message translates to:
+  /// **'ถึงเวลาฉีด {name}'**
+  String vaccineTimeFor(String name);
+
+  /// No description provided for @vaccineSoonFor.
+  ///
+  /// In th, this message translates to:
+  /// **'ใกล้ถึงเวลาฉีด {name}'**
+  String vaccineSoonFor(String name);
+
+  /// No description provided for @vaccineBooked.
+  ///
+  /// In th, this message translates to:
+  /// **'มีนัดฉีดวัคซีนแล้ว'**
+  String get vaccineBooked;
+
+  /// No description provided for @vaccineWaiting.
+  ///
+  /// In th, this message translates to:
+  /// **'ขอนัดฉีดแล้ว รอคลินิกยืนยัน'**
+  String get vaccineWaiting;
+
+  /// No description provided for @vaccineBookAgain.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่ได้ฉีดวัคซีนตามนัด'**
+  String get vaccineBookAgain;
+
+  /// No description provided for @vaccineApptPassed.
+  ///
+  /// In th, this message translates to:
+  /// **'เลยนัด {date} ไม่มีบันทึกการฉีด'**
+  String vaccineApptPassed(String date);
+
+  /// No description provided for @vaccineApptCancelled.
+  ///
+  /// In th, this message translates to:
+  /// **'นัดฉีดวันที่ {date} ถูกยกเลิก'**
+  String vaccineApptCancelled(String date);
+
+  /// No description provided for @bookVaccineFull.
+  ///
+  /// In th, this message translates to:
+  /// **'จองนัดฉีดวัคซีน'**
+  String get bookVaccineFull;
+
+  /// No description provided for @bookAgain.
+  ///
+  /// In th, this message translates to:
+  /// **'จองนัดใหม่'**
+  String get bookAgain;
+
+  /// No description provided for @filesCount.
+  ///
+  /// In th, this message translates to:
+  /// **'{n} รายการ'**
+  String filesCount(int n);
+
+  /// No description provided for @fileCatRapid.
+  ///
+  /// In th, this message translates to:
+  /// **'ชุดตรวจเร็ว'**
+  String get fileCatRapid;
+
+  /// No description provided for @fileCatImaging.
+  ///
+  /// In th, this message translates to:
+  /// **'X-ray / อัลตราซาวด์'**
+  String get fileCatImaging;
+
+  /// No description provided for @fileCatMicroscopy.
+  ///
+  /// In th, this message translates to:
+  /// **'กล้องจุลทรรศน์'**
+  String get fileCatMicroscopy;
+
+  /// No description provided for @fileCatProgression.
+  ///
+  /// In th, this message translates to:
+  /// **'ติดตามรอยโรค'**
+  String get fileCatProgression;
+
   /// No description provided for @tabFiles.
   ///
   /// In th, this message translates to:

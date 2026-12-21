@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../core/history_list.dart';
 import '../../core/models.dart';
 import '../../core/open_file.dart';
 import '../../core/portal_api.dart';
@@ -16,7 +17,8 @@ class SharedFilesTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final t = Fmt(context).t;
+    final f = Fmt(context);
+    final t = f.t;
     final queries = [
       for (final m in o.group.clinicRecords)
         if (m.clinicId != null && m.petId != null)
@@ -52,16 +54,31 @@ class SharedFilesTab extends ConsumerWidget {
               .catchError((_) => <SharedFile>[]);
         }
       },
-      child: GridView.builder(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 0.78,
-        ),
-        itemCount: files.length,
-        itemBuilder: (_, i) => SharedFileCard(files[i]),
+      child: CustomScrollView(
+        slivers: [
+          for (final (month, list) in groupRuns(
+            files,
+            (x) => x.takenAt == null ? '-' : f.monthYear(x.takenAt!),
+          )) ...[
+            SliverToBoxAdapter(
+              child: HistoryHeading(month, note: t.filesCount(list.length)),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              sliver: SliverGrid.builder(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  mainAxisExtent: 206,
+                ),
+                itemCount: list.length,
+                itemBuilder: (_, i) => SharedFileCard(list[i]),
+              ),
+            ),
+          ],
+          const SliverToBoxAdapter(child: SizedBox(height: 32)),
+        ],
       ),
     );
   }
@@ -85,7 +102,15 @@ class SharedFileCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: FileThumb(file)),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(15),
+                  child: FileThumb(file),
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
               child: Column(
@@ -100,18 +125,20 @@ class SharedFileCard extends ConsumerWidget {
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  Text(
-                    [
+                  for (final line in [
+                    if (title != f.fileCategory(file.category))
                       f.fileCategory(file.category),
-                      if (file.takenAt != null) f.date(file.takenAt),
-                    ].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.muted,
+                    if (file.takenAt != null) f.date(file.takenAt),
+                  ])
+                    Text(
+                      line,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.muted,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

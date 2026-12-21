@@ -231,6 +231,7 @@ class Vaccination {
   String? get clinicName => _s(raw['clinic_name']);
   bool get external => _b(raw['external']);
   int? get extVaccId => _i(raw['ext_vacc_id']);
+  int? get clinicId => _i(raw['clinic_id']);
 }
 
 /// GET /api/portal/pets/:key

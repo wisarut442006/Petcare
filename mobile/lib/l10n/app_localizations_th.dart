@@ -730,6 +730,99 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get tabResults => 'ผลตรวจ';
+
+  @override
+  String get examRecord => 'บันทึกการตรวจ';
+
+  @override
+  String get vitalTemp => 'อุณหภูมิ';
+
+  @override
+  String get vitalPulse => 'ชีพจร /นาที';
+
+  @override
+  String get vitalBreath => 'หายใจ /นาที';
+
+  @override
+  String latestOn(String date) {
+    return 'ล่าสุด $date';
+  }
+
+  @override
+  String weightUpSince(String kg, String date) {
+    return 'เพิ่มขึ้น $kg ตั้งแต่ $date';
+  }
+
+  @override
+  String weightDownSince(String kg, String date) {
+    return 'ลดลง $kg ตั้งแต่ $date';
+  }
+
+  @override
+  String vaccinesInYear(String year) {
+    return 'ฉีดแล้ว ปี $year';
+  }
+
+  @override
+  String get addVaccineShort => 'เพิ่มวัคซีน';
+
+  @override
+  String get bookShort => 'จองนัด';
+
+  @override
+  String vaccineTimeFor(String name) {
+    return 'ถึงเวลาฉีด $name';
+  }
+
+  @override
+  String vaccineSoonFor(String name) {
+    return 'ใกล้ถึงเวลาฉีด $name';
+  }
+
+  @override
+  String get vaccineBooked => 'มีนัดฉีดวัคซีนแล้ว';
+
+  @override
+  String get vaccineWaiting => 'ขอนัดฉีดแล้ว รอคลินิกยืนยัน';
+
+  @override
+  String get vaccineBookAgain => 'ยังไม่ได้ฉีดวัคซีนตามนัด';
+
+  @override
+  String vaccineApptPassed(String date) {
+    return 'เลยนัด $date ไม่มีบันทึกการฉีด';
+  }
+
+  @override
+  String vaccineApptCancelled(String date) {
+    return 'นัดฉีดวันที่ $date ถูกยกเลิก';
+  }
+
+  @override
+  String get bookVaccineFull => 'จองนัดฉีดวัคซีน';
+
+  @override
+  String get bookAgain => 'จองนัดใหม่';
+
+  @override
+  String filesCount(int n) {
+    return '$n รายการ';
+  }
+
+  @override
+  String get fileCatRapid => 'ชุดตรวจเร็ว';
+
+  @override
+  String get fileCatImaging => 'X-ray / อัลตราซาวด์';
+
+  @override
+  String get fileCatMicroscopy => 'กล้องจุลทรรศน์';
+
+  @override
+  String get fileCatProgression => 'ติดตามรอยโรค';
+
+  @override
   String get tabFiles => 'รูป / ผลตรวจ';
 
   @override
