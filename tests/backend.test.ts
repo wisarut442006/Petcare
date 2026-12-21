@@ -805,7 +805,7 @@ test("CLINIC logo: optional; manager uploads (re-encoded to WebP), public image,
     return { status: r.status, body: await r.json() };
   };
   const mgr = await login("manager@vet.local");
-  assert.equal((await call("GET", "/auth/me", mgr)).body.clinic.logo_version, null, "no logo by default → PetCare logo");
+  assert.equal((await call("GET", "/auth/me", mgr)).body.clinic.logo_version, null, "no logo by default → Pawbean logo");
   assert.equal((await put(recep, png, "logo.png")).status, 403, "manager only");
   assert.equal((await put(mgr, new TextEncoder().encode("%PDF-1.4"), "logo.png")).status, 400, "not an image");
   const ok = await put(mgr, png, "logo.png");

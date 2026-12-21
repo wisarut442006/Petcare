@@ -1,8 +1,8 @@
-# PetCare — owner app (Flutter, Android)
+# Pawbean — owner app (Flutter, Android)
 
 Mobile app for pet owners. Staff keep using the web app; the web owner portal stays as well.
 
-- Package id: `com.petcare.owner` · app name: PetCare
+- Package id: `com.pawbean.owner` · app name: Pawbean
 - State: Riverpod · navigation: go_router · HTTP: dio
 - Languages: Thai (default) and English, switchable in Settings (`lib/l10n/*.arb`)
 

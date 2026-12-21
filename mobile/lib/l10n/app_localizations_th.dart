@@ -10,7 +10,7 @@ class AppLocalizationsTh extends AppLocalizations {
   AppLocalizationsTh([String locale = 'th']) : super(locale);
 
   @override
-  String get appTitle => 'PetCare';
+  String get appTitle => 'Pawbean';
 
   @override
   String get retry => 'ลองอีกครั้ง';
@@ -80,7 +80,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get notifySettingsTitle => 'ตั้งค่าการแจ้งเตือน';
 
   @override
-  String get notifySettingsIntro => 'เลือกเรื่องที่อยากให้ PetCare แจ้ง';
+  String get notifySettingsIntro => 'เลือกเรื่องที่อยากให้ Pawbean แจ้ง';
 
   @override
   String get privacyCenter => 'ศูนย์ความเป็นส่วนตัว';
@@ -152,7 +152,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get deletedBody =>
-      'ข้อมูลของคุณถูกลบออกจาก PetCare แล้ว\nขอบคุณที่ใช้บริการ';
+      'ข้อมูลของคุณถูกลบออกจาก Pawbean แล้ว\nขอบคุณที่ใช้บริการ';
 
   @override
   String get backToLogin => 'กลับหน้าเข้าสู่ระบบ';
@@ -966,7 +966,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get googleSignupIntro =>
-      'บัญชี Google นี้ยังไม่มีบัญชี PetCare กรอกชื่อและเบอร์โทรเพื่อสร้างบัญชีใหม่ (คลินิกใช้เบอร์โทรผูกบัญชีให้)';
+      'บัญชี Google นี้ยังไม่มีบัญชี Pawbean กรอกชื่อและเบอร์โทรเพื่อสร้างบัญชีใหม่ (คลินิกใช้เบอร์โทรผูกบัญชีให้)';
 
   @override
   String petPhotoTitle(String pet) {
@@ -1442,7 +1442,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String profileSince(String date) {
-    return 'ใช้ PetCare ตั้งแต่ $date';
+    return 'ใช้ Pawbean ตั้งแต่ $date';
   }
 
   @override

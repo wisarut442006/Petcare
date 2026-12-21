@@ -1,6 +1,6 @@
 {
   "@@locale": "th",
-  "appTitle": "PetCare",
+  "appTitle": "Pawbean",
   "retry": "ลองอีกครั้ง",
   "cancel": "ยกเลิก",
   "ok": "ตกลง",
@@ -23,7 +23,7 @@
   "languageEnglish": "English",
   "settingsPrivacyGroup": "การตั้งค่าและความเป็นส่วนตัว",
   "notifySettingsTitle": "ตั้งค่าการแจ้งเตือน",
-  "notifySettingsIntro": "เลือกเรื่องที่อยากให้ PetCare แจ้ง",
+  "notifySettingsIntro": "เลือกเรื่องที่อยากให้ Pawbean แจ้ง",
   "privacyCenter": "ศูนย์ความเป็นส่วนตัว",
   "signInSecurity": "รหัสผ่านและการเข้าสู่ระบบ",
   "aboutApp": "เกี่ยวกับแอป",
@@ -52,7 +52,7 @@
   "deleteConfirmLabel": "คำยืนยัน",
   "deleteAccountForever": "ลบบัญชีถาวร",
   "deletedTitle": "ลบบัญชีแล้ว",
-  "deletedBody": "ข้อมูลของคุณถูกลบออกจาก PetCare แล้ว\nขอบคุณที่ใช้บริการ",
+  "deletedBody": "ข้อมูลของคุณถูกลบออกจาก Pawbean แล้ว\nขอบคุณที่ใช้บริการ",
   "backToLogin": "กลับหน้าเข้าสู่ระบบ",
   "loginTitle": "แอปสำหรับเจ้าของสัตว์เลี้ยง",
   "email": "อีเมล",
@@ -607,7 +607,7 @@
   "continueWithGoogle": "เข้าสู่ระบบด้วย Google",
   "orDivider": "หรือ",
   "googleSignupTitle": "สมัครด้วย Google",
-  "googleSignupIntro": "บัญชี Google นี้ยังไม่มีบัญชี PetCare กรอกชื่อและเบอร์โทรเพื่อสร้างบัญชีใหม่ (คลินิกใช้เบอร์โทรผูกบัญชีให้)",
+  "googleSignupIntro": "บัญชี Google นี้ยังไม่มีบัญชี Pawbean กรอกชื่อและเบอร์โทรเพื่อสร้างบัญชีใหม่ (คลินิกใช้เบอร์โทรผูกบัญชีให้)",
   "petPhotoTitle": "รูปโปรไฟล์ของ {pet}",
   "@petPhotoTitle": {
     "placeholders": {
@@ -867,7 +867,7 @@
   "editProfile": "แก้ไขโปรไฟล์",
   "profileTitle": "โปรไฟล์",
   "profileOpen": "ดูและแก้ไขโปรไฟล์",
-  "profileSince": "ใช้ PetCare ตั้งแต่ {date}",
+  "profileSince": "ใช้ Pawbean ตั้งแต่ {date}",
   "@profileSince": {
     "placeholders": {
       "date": {

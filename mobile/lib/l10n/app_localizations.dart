@@ -98,7 +98,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In th, this message translates to:
-  /// **'PetCare'**
+  /// **'Pawbean'**
   String get appTitle;
 
   /// No description provided for @retry.
@@ -236,7 +236,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifySettingsIntro.
   ///
   /// In th, this message translates to:
-  /// **'เลือกเรื่องที่อยากให้ PetCare แจ้ง'**
+  /// **'เลือกเรื่องที่อยากให้ Pawbean แจ้ง'**
   String get notifySettingsIntro;
 
   /// No description provided for @privacyCenter.
@@ -368,7 +368,7 @@ abstract class AppLocalizations {
   /// No description provided for @deletedBody.
   ///
   /// In th, this message translates to:
-  /// **'ข้อมูลของคุณถูกลบออกจาก PetCare แล้ว\nขอบคุณที่ใช้บริการ'**
+  /// **'ข้อมูลของคุณถูกลบออกจาก Pawbean แล้ว\nขอบคุณที่ใช้บริการ'**
   String get deletedBody;
 
   /// No description provided for @backToLogin.
@@ -1790,7 +1790,7 @@ abstract class AppLocalizations {
   /// No description provided for @googleSignupIntro.
   ///
   /// In th, this message translates to:
-  /// **'บัญชี Google นี้ยังไม่มีบัญชี PetCare กรอกชื่อและเบอร์โทรเพื่อสร้างบัญชีใหม่ (คลินิกใช้เบอร์โทรผูกบัญชีให้)'**
+  /// **'บัญชี Google นี้ยังไม่มีบัญชี Pawbean กรอกชื่อและเบอร์โทรเพื่อสร้างบัญชีใหม่ (คลินิกใช้เบอร์โทรผูกบัญชีให้)'**
   String get googleSignupIntro;
 
   /// No description provided for @petPhotoTitle.
@@ -2666,7 +2666,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileSince.
   ///
   /// In th, this message translates to:
-  /// **'ใช้ PetCare ตั้งแต่ {date}'**
+  /// **'ใช้ Pawbean ตั้งแต่ {date}'**
   String profileSince(String date);
 
   /// No description provided for @profilePhotoPrivate.

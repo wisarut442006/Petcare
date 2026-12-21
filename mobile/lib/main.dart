@@ -15,15 +15,15 @@ Future<void> main() async {
       // screens offer their own "retry"; automatic retries would repeat 4xx errors
       retry: noRetry,
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-      child: const PetCareApp(),
+      child: const PawbeanApp(),
     ),
   );
 }
 
 Duration? noRetry(int retryCount, Object error) => null;
 
-class PetCareApp extends ConsumerWidget {
-  const PetCareApp({super.key});
+class PawbeanApp extends ConsumerWidget {
+  const PawbeanApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

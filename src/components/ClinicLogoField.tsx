@@ -19,7 +19,7 @@ export async function uploadClinicLogo(file: File): Promise<number> {
 
 /**
  * Clinic logo picker: one drop zone (click or drag a file in) with a preview.
- * `current` = URL of the saved logo. Without a logo the PetCare logo is shown everywhere.
+ * `current` = URL of the saved logo. Without a logo the Pawbean logo is shown everywhere.
  */
 export function ClinicLogoField({ label, optional, file, onFile, current, onRemove, busy }: {
   label: string;
@@ -82,7 +82,7 @@ export function ClinicLogoField({ label, optional, file, onFile, current, onRemo
         <input id={id} ref={input} type="file" accept={TYPES.join(",")} className="sr-only" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
       <p className={cx("mt-1 text-xs", err ? "text-rose-600" : "text-slate-500")}>
-        {err ?? "PNG, JPG หรือ WebP ไม่เกิน 5 MB · รูปสี่เหลี่ยมจัตุรัสดูดีที่สุด · ถ้าไม่ใส่ จะใช้โลโก้ PetCare"}
+        {err ?? "PNG, JPG หรือ WebP ไม่เกิน 5 MB · รูปสี่เหลี่ยมจัตุรัสดูดีที่สุด · ถ้าไม่ใส่ จะใช้โลโก้ Pawbean"}
       </p>
     </div>
   );

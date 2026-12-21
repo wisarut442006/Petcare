@@ -5,6 +5,6 @@
 export const PRIVACY_VERSION = "2026-12-18";
 export const PRIVACY_UPDATED_TH = "18 ธันวาคม 2569";
 /** the data controller named in the notice */
-export const CONTROLLER = "ทีมผู้พัฒนา PetCare";
+export const CONTROLLER = "ทีมผู้พัฒนา Pawbean";
 /** contact for data-subject requests (NEXT_PUBLIC_PRIVACY_EMAIL); null until it is set */
 export const PRIVACY_EMAIL: string | null = process.env.NEXT_PUBLIC_PRIVACY_EMAIL?.trim() || null;

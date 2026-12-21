@@ -20,7 +20,7 @@ export function PrivacyCheckbox({ checked, onChange, clinic }: { checked: boolea
       <span>
         ฉันได้อ่านและยอมรับ <PolicyLink />
         {clinic
-          ? <> รวมถึงข้อ 10 การประมวลผลข้อมูลลูกค้าของคลินิกโดย PetCare แทนคลินิก ในนามของคลินิกที่สมัคร</>
+          ? <> รวมถึงข้อ 10 การประมวลผลข้อมูลลูกค้าของคลินิกโดย Pawbean แทนคลินิก ในนามของคลินิกที่สมัคร</>
           : <> ซึ่งอธิบายข้อมูลที่เก็บ วัตถุประสงค์ ผู้ให้บริการที่ได้รับข้อมูล และสิทธิของฉัน</>}
       </span>
     </label>
@@ -50,7 +50,7 @@ export function PrivacyGate({ name, isNew, onAccepted, onLogout }: { name: strin
         <div className="space-y-2">
           <h1 className="text-xl font-semibold text-slate-900">{isNew ? "นโยบายความเป็นส่วนตัว" : "นโยบายความเป็นส่วนตัวมีการปรับปรุง"}</h1>
           <p className="text-sm leading-6 text-slate-600">
-            สวัสดีคุณ{name} — ก่อนใช้งานต่อ กรุณาอ่าน <PolicyLink>{`นโยบายความเป็นส่วนตัว (ฉบับ ${PRIVACY_UPDATED_TH})`}</PolicyLink> ซึ่งอธิบายว่า PetCare
+            สวัสดีคุณ{name} — ก่อนใช้งานต่อ กรุณาอ่าน <PolicyLink>{`นโยบายความเป็นส่วนตัว (ฉบับ ${PRIVACY_UPDATED_TH})`}</PolicyLink> ซึ่งอธิบายว่า Pawbean
             เก็บข้อมูลอะไร ใช้ทำอะไร ส่งให้ผู้ให้บริการรายใด และคุณมีสิทธิอะไรบ้างตาม PDPA
           </p>
         </div>

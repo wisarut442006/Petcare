@@ -196,7 +196,7 @@ function NotLinked({ email }: { email: string }) {
         <div className="space-y-3 text-sm text-slate-600">
           <h3 className="text-lg font-semibold text-slate-900">บัญชียังไม่ได้ผูกกับคลินิก</h3>
           <ol className="list-decimal space-y-1.5 pl-5">
-            <li>เมื่อไปใช้บริการ แจ้งเคาน์เตอร์ว่ามีบัญชี PetCare แล้ว</li>
+            <li>เมื่อไปใช้บริการ แจ้งเคาน์เตอร์ว่ามีบัญชี Pawbean แล้ว</li>
             <li>บอก<b>อีเมล</b> ({email}) หรือ<b>เบอร์โทร</b>ที่ใช้สมัคร เจ้าหน้าที่จะผูกบัญชีให้</li>
             <li>สัตว์เลี้ยง ประวัติการรักษา และนัดหมายจะแสดงที่หน้านี้</li>
           </ol>

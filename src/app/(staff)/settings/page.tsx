@@ -377,7 +377,7 @@ function ClinicSettings() {
     setLogoBusy(true);
     try {
       await uploadClinicLogo(file);
-      toast("บันทึกโลโก้แล้ว — แสดงแทนโลโก้ PetCare");
+      toast("บันทึกโลโก้แล้ว — แสดงแทนโลโก้ Pawbean");
       window.location.reload(); // the header logo comes from /auth/me
     } catch (e) {
       toast((e as Error).message, "err");
@@ -385,7 +385,7 @@ function ClinicSettings() {
     }
   }
   async function removeLogo() {
-    if (!window.confirm("ลบโลโก้คลินิก? ระบบจะกลับไปใช้โลโก้ PetCare")) return;
+    if (!window.confirm("ลบโลโก้คลินิก? ระบบจะกลับไปใช้โลโก้ Pawbean")) return;
     try {
       await api("/clinic/logo", { method: "DELETE" });
       window.location.reload();

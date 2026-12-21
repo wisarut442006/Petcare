@@ -3,7 +3,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import type { OtpPurpose } from "./otp";
 import { OTP_RESEND_SEC, OTP_TTL_SEC } from "./otp";
 
-const CLINIC = process.env.CLINIC_NAME || "PetCare Animal Hospital";
+const CLINIC = process.env.CLINIC_NAME || "Pawbean";
 
 // ---------------------------------------------------------------------
 // Sending service — set once for the whole system in the server environment (first one set wins):
