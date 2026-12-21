@@ -853,6 +853,25 @@ class AppLocalizationsTh extends AppLocalizations {
   String get fileCatOther => 'อื่น ๆ';
 
   @override
+  String get petPhotoAdd => 'เพิ่มรูปน้อง';
+
+  @override
+  String get petPhotoAddSub => 'ไม่บังคับ เพิ่มทีหลังได้';
+
+  @override
+  String get petPhotoClear => 'เอารูปออก';
+
+  @override
+  String get petSavedPhotoFailed =>
+      'บันทึกข้อมูลแล้ว แต่อัปโหลดรูปไม่สำเร็จ แตะที่รูปเพื่อลองใหม่';
+
+  @override
+  String get petNameHint => 'เช่น มะลิ';
+
+  @override
+  String get breedHint => 'เช่น Scottish Fold';
+
+  @override
   String get homeVaccinesDue => 'วัคซีนที่ใกล้ถึงกำหนด';
 
   @override
@@ -971,25 +990,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get petPhotoDelete => 'ลบรูป';
-
-  @override
-  String get petPhotoAdd => 'เพิ่มรูปน้อง';
-
-  @override
-  String get petPhotoAddSub => 'ไม่บังคับ เพิ่มทีหลังได้';
-
-  @override
-  String get petPhotoClear => 'เอารูปออก';
-
-  @override
-  String get petSavedPhotoFailed =>
-      'บันทึกข้อมูลแล้ว แต่อัปโหลดรูปไม่สำเร็จ แตะที่รูปเพื่อลองใหม่';
-
-  @override
-  String get petNameHint => 'เช่น มะลิ';
-
-  @override
-  String get breedHint => 'เช่น Scottish Fold';
 
   @override
   String get petPhotoSaved => 'อัปเดตรูปแล้ว';
@@ -1352,7 +1352,78 @@ class AppLocalizationsTh extends AppLocalizations {
   String get notificationsEmpty => 'ยังไม่มีการแจ้งเตือน';
 
   @override
-  String get markAllRead => 'อ่านทั้งหมด';
+  String get notifLatest => 'ล่าสุด';
+
+  @override
+  String get notifNew => 'ใหม่';
+
+  @override
+  String get notifView => 'ดู';
+
+  @override
+  String get notifAllPets => 'ทุกตัว';
+
+  @override
+  String get notifFilter => 'กรองประเภท';
+
+  @override
+  String get notifFilterAll => 'ทั้งหมด';
+
+  @override
+  String get notifFilterVaccine => 'วัคซีน';
+
+  @override
+  String get notifFilterAppointment => 'นัดหมาย';
+
+  @override
+  String get notifFilterReferral => 'ใบส่งตัว';
+
+  @override
+  String get notifNoneHere => 'ไม่มีการแจ้งเตือนในส่วนนี้';
+
+  @override
+  String get notifVaccineTime => 'ถึงเวลาฉีดวัคซีน';
+
+  @override
+  String notifOverdueDays(int n) {
+    return 'เลยมา $n วัน';
+  }
+
+  @override
+  String get notifApptCreated => 'คลินิกนัดหมายให้';
+
+  @override
+  String get notifApptConfirmed => 'ยืนยันนัดแล้ว';
+
+  @override
+  String get notifApptCancelled => 'นัดถูกยกเลิก';
+
+  @override
+  String get notifApptRescheduled => 'นัดเปลี่ยนเวลา';
+
+  @override
+  String get notifApptRejected => 'คลินิกรับนัดไม่ได้';
+
+  @override
+  String get notifApptReminder => 'ใกล้ถึงนัด';
+
+  @override
+  String get notifFollowup => 'ไปตามนัดแล้วหรือยัง?';
+
+  @override
+  String get notifVaccineSoon => 'ใกล้ถึงกำหนดวัคซีน';
+
+  @override
+  String get notifVaccineOverdue => 'เลยกำหนดวัคซีน';
+
+  @override
+  String get notifReferralReady => 'ใบส่งตัวพร้อมแล้ว';
+
+  @override
+  String get notifReferralAccepted => 'คลินิกรับประวัติแล้ว';
+
+  @override
+  String get notifReferralRejected => 'คลินิกไม่รับประวัติ';
 
   @override
   String get historyTitle => 'ประวัติการรักษาทั้งหมด';

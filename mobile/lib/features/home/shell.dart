@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/portal_api.dart';
 import '../../core/theme.dart';
+import '../../core/vaccines_due.dart';
 import '../../l10n/app_localizations.dart';
 import 'push_listener.dart';
 
@@ -15,7 +15,7 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
-    final unread = ref.watch(notificationsProvider).value?.unread ?? 0;
+    final unread = ref.watch(attentionCountProvider);
     final tabs = [
       (Icons.home_rounded, t.navHome, 0),
       (Icons.pets_rounded, t.navPets, 0),

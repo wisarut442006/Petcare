@@ -1589,6 +1589,42 @@ abstract class AppLocalizations {
   /// **'อื่น ๆ'**
   String get fileCatOther;
 
+  /// No description provided for @petPhotoAdd.
+  ///
+  /// In th, this message translates to:
+  /// **'เพิ่มรูปน้อง'**
+  String get petPhotoAdd;
+
+  /// No description provided for @petPhotoAddSub.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่บังคับ เพิ่มทีหลังได้'**
+  String get petPhotoAddSub;
+
+  /// No description provided for @petPhotoClear.
+  ///
+  /// In th, this message translates to:
+  /// **'เอารูปออก'**
+  String get petPhotoClear;
+
+  /// No description provided for @petSavedPhotoFailed.
+  ///
+  /// In th, this message translates to:
+  /// **'บันทึกข้อมูลแล้ว แต่อัปโหลดรูปไม่สำเร็จ แตะที่รูปเพื่อลองใหม่'**
+  String get petSavedPhotoFailed;
+
+  /// No description provided for @petNameHint.
+  ///
+  /// In th, this message translates to:
+  /// **'เช่น มะลิ'**
+  String get petNameHint;
+
+  /// No description provided for @breedHint.
+  ///
+  /// In th, this message translates to:
+  /// **'เช่น Scottish Fold'**
+  String get breedHint;
+
   /// No description provided for @homeVaccinesDue.
   ///
   /// In th, this message translates to:
@@ -1798,42 +1834,6 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'ลบรูป'**
   String get petPhotoDelete;
-
-  /// No description provided for @petPhotoAdd.
-  ///
-  /// In th, this message translates to:
-  /// **'เพิ่มรูปน้อง'**
-  String get petPhotoAdd;
-
-  /// No description provided for @petPhotoAddSub.
-  ///
-  /// In th, this message translates to:
-  /// **'ไม่บังคับ เพิ่มทีหลังได้'**
-  String get petPhotoAddSub;
-
-  /// No description provided for @petPhotoClear.
-  ///
-  /// In th, this message translates to:
-  /// **'เอารูปออก'**
-  String get petPhotoClear;
-
-  /// No description provided for @petSavedPhotoFailed.
-  ///
-  /// In th, this message translates to:
-  /// **'บันทึกข้อมูลแล้ว แต่อัปโหลดรูปไม่สำเร็จ แตะที่รูปเพื่อลองใหม่'**
-  String get petSavedPhotoFailed;
-
-  /// No description provided for @petNameHint.
-  ///
-  /// In th, this message translates to:
-  /// **'เช่น มะลิ'**
-  String get petNameHint;
-
-  /// No description provided for @breedHint.
-  ///
-  /// In th, this message translates to:
-  /// **'เช่น Scottish Fold'**
-  String get breedHint;
 
   /// No description provided for @petPhotoSaved.
   ///
@@ -2489,11 +2489,149 @@ abstract class AppLocalizations {
   /// **'ยังไม่มีการแจ้งเตือน'**
   String get notificationsEmpty;
 
-  /// No description provided for @markAllRead.
+  /// No description provided for @notifLatest.
   ///
   /// In th, this message translates to:
-  /// **'อ่านทั้งหมด'**
-  String get markAllRead;
+  /// **'ล่าสุด'**
+  String get notifLatest;
+
+  /// No description provided for @notifNew.
+  ///
+  /// In th, this message translates to:
+  /// **'ใหม่'**
+  String get notifNew;
+
+  /// No description provided for @notifView.
+  ///
+  /// In th, this message translates to:
+  /// **'ดู'**
+  String get notifView;
+
+  /// No description provided for @notifAllPets.
+  ///
+  /// In th, this message translates to:
+  /// **'ทุกตัว'**
+  String get notifAllPets;
+
+  /// No description provided for @notifFilter.
+  ///
+  /// In th, this message translates to:
+  /// **'กรองประเภท'**
+  String get notifFilter;
+
+  /// No description provided for @notifFilterAll.
+  ///
+  /// In th, this message translates to:
+  /// **'ทั้งหมด'**
+  String get notifFilterAll;
+
+  /// No description provided for @notifFilterVaccine.
+  ///
+  /// In th, this message translates to:
+  /// **'วัคซีน'**
+  String get notifFilterVaccine;
+
+  /// No description provided for @notifFilterAppointment.
+  ///
+  /// In th, this message translates to:
+  /// **'นัดหมาย'**
+  String get notifFilterAppointment;
+
+  /// No description provided for @notifFilterReferral.
+  ///
+  /// In th, this message translates to:
+  /// **'ใบส่งตัว'**
+  String get notifFilterReferral;
+
+  /// No description provided for @notifNoneHere.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่มีการแจ้งเตือนในส่วนนี้'**
+  String get notifNoneHere;
+
+  /// No description provided for @notifVaccineTime.
+  ///
+  /// In th, this message translates to:
+  /// **'ถึงเวลาฉีดวัคซีน'**
+  String get notifVaccineTime;
+
+  /// No description provided for @notifOverdueDays.
+  ///
+  /// In th, this message translates to:
+  /// **'เลยมา {n} วัน'**
+  String notifOverdueDays(int n);
+
+  /// No description provided for @notifApptCreated.
+  ///
+  /// In th, this message translates to:
+  /// **'คลินิกนัดหมายให้'**
+  String get notifApptCreated;
+
+  /// No description provided for @notifApptConfirmed.
+  ///
+  /// In th, this message translates to:
+  /// **'ยืนยันนัดแล้ว'**
+  String get notifApptConfirmed;
+
+  /// No description provided for @notifApptCancelled.
+  ///
+  /// In th, this message translates to:
+  /// **'นัดถูกยกเลิก'**
+  String get notifApptCancelled;
+
+  /// No description provided for @notifApptRescheduled.
+  ///
+  /// In th, this message translates to:
+  /// **'นัดเปลี่ยนเวลา'**
+  String get notifApptRescheduled;
+
+  /// No description provided for @notifApptRejected.
+  ///
+  /// In th, this message translates to:
+  /// **'คลินิกรับนัดไม่ได้'**
+  String get notifApptRejected;
+
+  /// No description provided for @notifApptReminder.
+  ///
+  /// In th, this message translates to:
+  /// **'ใกล้ถึงนัด'**
+  String get notifApptReminder;
+
+  /// No description provided for @notifFollowup.
+  ///
+  /// In th, this message translates to:
+  /// **'ไปตามนัดแล้วหรือยัง?'**
+  String get notifFollowup;
+
+  /// No description provided for @notifVaccineSoon.
+  ///
+  /// In th, this message translates to:
+  /// **'ใกล้ถึงกำหนดวัคซีน'**
+  String get notifVaccineSoon;
+
+  /// No description provided for @notifVaccineOverdue.
+  ///
+  /// In th, this message translates to:
+  /// **'เลยกำหนดวัคซีน'**
+  String get notifVaccineOverdue;
+
+  /// No description provided for @notifReferralReady.
+  ///
+  /// In th, this message translates to:
+  /// **'ใบส่งตัวพร้อมแล้ว'**
+  String get notifReferralReady;
+
+  /// No description provided for @notifReferralAccepted.
+  ///
+  /// In th, this message translates to:
+  /// **'คลินิกรับประวัติแล้ว'**
+  String get notifReferralAccepted;
+
+  /// No description provided for @notifReferralRejected.
+  ///
+  /// In th, this message translates to:
+  /// **'คลินิกไม่รับประวัติ'**
+  String get notifReferralRejected;
 
   /// No description provided for @historyTitle.
   ///
