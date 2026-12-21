@@ -42,6 +42,28 @@ flutter test
 
 After editing an `.arb` file, `flutter gen-l10n` (or any `flutter run`/`build`) regenerates the Dart files.
 
+## Release build
+
+Signing reads `android/key.properties` (git-ignored):
+
+```
+storeFile=C:/path/outside/the/repo/petcare-release.jks
+storePassword=...
+keyAlias=petcare
+keyPassword=...
+```
+
+Then raise `version:` in `pubspec.yaml` (and `AppConfig.appVersion`) and run:
+
+```
+flutter build apk --release        # direct install
+flutter build appbundle --release  # Play Store
+```
+
+Without `key.properties` the release build is unsigned and cannot be installed.
+Every update must be signed with the same key, so keep a backup of the keystore and its
+password. The key's SHA-1 must be registered in Google Cloud for Google sign-in to work.
+
 ## Never commit
 
 Keystores (`*.jks`, `*.keystore`), `android/key.properties`, `android/local.properties`,
