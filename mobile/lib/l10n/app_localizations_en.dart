@@ -522,7 +522,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homePetNote =>
-      'Pets you add are kept in your account only; no clinic sees them.';
+      'Pets and photos you add are kept in your account only; no clinic sees them.';
 
   @override
   String get clinicPetNote => 'Clinic record — changes are made at the clinic.';
@@ -974,6 +974,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get petPhotoDelete => 'Remove photo';
+
+  @override
+  String get petPhotoAdd => 'Add a photo';
+
+  @override
+  String get petPhotoAddSub => 'Optional, you can add it later';
+
+  @override
+  String get petPhotoClear => 'Remove photo';
+
+  @override
+  String get petSavedPhotoFailed =>
+      'Pet saved, but the photo was not uploaded. Tap the photo to try again.';
+
+  @override
+  String get petNameHint => 'e.g. Mali';
+
+  @override
+  String get breedHint => 'e.g. Scottish Fold';
 
   @override
   String get petPhotoSaved => 'Photo updated';

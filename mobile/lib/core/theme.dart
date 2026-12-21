@@ -15,6 +15,9 @@ abstract final class AppColors {
   static const line = kSky ? Color(0xFFE1E7F0) : Color(0xFFE3E8E2);
   static const grey = kSky ? Color(0xFFEDF1F7) : Color(0xFFEDF1EA);
 
+  /// Track behind a two-way switch (appointments: upcoming | past).
+  static const switchTrack = kSky ? Color(0xFFE3EAF5) : Color(0xFFE3EAE1);
+
   static const sage = kSky ? Color(0xFF3B6FD8) : Color(0xFF4F7A5E); // primary
   static const sageDark = kSky ? Color(0xFF2552A8) : Color(0xFF35573F);
   static const sageTint = kSky ? Color(0xFFDCE7FB) : Color(0xFFDCE8DD);

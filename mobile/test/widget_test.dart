@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +15,7 @@ import 'package:petcare_owner/core/auth/google_auth.dart';
 import 'package:petcare_owner/core/auth/token_store.dart';
 import 'package:petcare_owner/core/locale.dart';
 import 'package:petcare_owner/core/push.dart';
+import 'package:petcare_owner/features/pets/pet_avatar.dart';
 import 'package:petcare_owner/main.dart';
 
 import 'fake_server.dart';
@@ -25,6 +27,7 @@ Future<(FakeServer, TokenStore)> pumpApp(
   Tokens? saved,
   GoogleIdTokens? google,
   FakePush? push,
+  XFile? photo,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
@@ -42,6 +45,7 @@ Future<(FakeServer, TokenStore)> pumpApp(
           google ?? FakeGoogle('id-token'),
         ),
         pushMessagingProvider.overrideWithValue(push ?? FakePush.off()),
+        photoPickerProvider.overrideWithValue((_) async => photo),
       ],
       child: const PetCareApp(),
     ),
@@ -360,10 +364,138 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ยืนยันแล้ว'), findsOneWidget);
 
+    // the switch counts what is coming up; the other half opens the past
+    final tabs = find.byType(TabBar);
+    expect(find.descendant(of: tabs, matching: find.text('1')), findsOneWidget);
+    await tester.tap(
+      find.descendant(of: tabs, matching: find.text('ที่ผ่านมา')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('ยืนยันแล้ว'), findsNothing);
+
     await tester.tap(find.byKey(const ValueKey('nav-1')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Happy Vet'), findsWidgets);
   });
+
+  for (final (name, uploadStatus, message) in [
+    ('uploaded', 200, 'บันทึกแล้ว'),
+    ('upload refused', 500, 'บันทึกข้อมูลแล้ว แต่อัปโหลดรูปไม่สำเร็จ'),
+  ]) {
+    testWidgets('add a pet with a photo: $name', (tester) async {
+      var saved = false;
+      final (server, _) = await pumpApp(
+        tester,
+        saved: const Tokens(access: 'A1', refresh: 'R1'),
+        photo: XFile('assets/images/google_g.png'),
+        routes: {
+          'GET /api/auth/me': (_, _) => (200, me()),
+          'POST /api/portal/pets': (_, _) {
+            saved = true;
+            return (
+              201,
+              {
+                'pet': {'key': 'h5'},
+              },
+            );
+          },
+          'GET /api/portal/pets': (_, _) {
+            final pet = {
+              'key': 'h5',
+              'name': 'ถุงทอง',
+              'species': 'cat',
+              'sex': 'unknown',
+            };
+            return (
+              200,
+              {
+                'refs': [if (saved) pet],
+                'groups': [
+                  if (saved)
+                    {
+                      ...pet,
+                      'members': [pet],
+                    },
+                ],
+                'suggestions': [],
+              },
+            );
+          },
+          'GET /api/portal/pets/h5': (_, _) {
+            final pet = {
+              'key': 'h5',
+              'name': 'ถุงทอง',
+              'species': 'cat',
+              'sex': 'unknown',
+            };
+            return (
+              200,
+              {
+                'group': {
+                  ...pet,
+                  'members': [pet],
+                },
+                'refs': [pet],
+                'suggestions': [],
+                'visits': [],
+                'vaccinations': [],
+                'appointments': [],
+                'weights': [],
+                'others': [],
+              },
+            );
+          },
+          'PUT /api/portal/pets/h5/photo': (_, _) =>
+              (uploadStatus, <String, dynamic>{}),
+        },
+      );
+      await tester.tap(find.byKey(const ValueKey('nav-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      // no name yet: nothing is sent
+      await tester.tap(find.widgetWithText(FilledButton, 'บันทึก'));
+      await tester.pumpAndSettle();
+      expect(server.calls, isNot(contains('POST /api/portal/pets')));
+
+      Future<void> pick() async {
+        await tester.ensureVisible(find.byKey(const Key('new-pet-photo')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('new-pet-photo')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('เลือกจากคลังภาพ'));
+        await tester.pumpAndSettle();
+      }
+
+      await pick();
+      await tester.tap(find.text('เอารูปออก'));
+      await tester.pumpAndSettle();
+      expect(find.text('เพิ่มรูปน้อง'), findsOneWidget);
+      await pick();
+      expect(find.text('เปลี่ยนรูป'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField).first, 'ถุงทอง');
+      // reading the file is real I/O; wait until the new pet's page is there
+      final page = find.byKey(const Key('pet-photo'));
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(FilledButton, 'บันทึก'));
+        for (var i = 0; i < 100 && page.evaluate().isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+      });
+      expect(page, findsOneWidget);
+      expect(find.textContaining(message), findsOneWidget);
+      final writes = server.calls.where((c) => !c.startsWith('GET')).toList();
+      expect(writes, [
+        'POST /api/portal/pets',
+        'PUT /api/portal/pets/h5/photo',
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('new-pet-photo')), findsNothing);
+    });
+  }
 
   // appointment day, its status → what the due vaccine offers on the home page
   for (final (name, d, status, text, button) in [

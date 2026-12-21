@@ -1028,7 +1028,7 @@ abstract class AppLocalizations {
   /// No description provided for @homePetNote.
   ///
   /// In th, this message translates to:
-  /// **'ข้อมูลที่คุณเพิ่มเองเก็บไว้ในบัญชีของคุณเท่านั้น คลินิกไม่เห็น'**
+  /// **'รูปและข้อมูลที่คุณเพิ่มเองเก็บไว้ในบัญชีของคุณเท่านั้น คลินิกไม่เห็น'**
   String get homePetNote;
 
   /// No description provided for @clinicPetNote.
@@ -1798,6 +1798,42 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'ลบรูป'**
   String get petPhotoDelete;
+
+  /// No description provided for @petPhotoAdd.
+  ///
+  /// In th, this message translates to:
+  /// **'เพิ่มรูปน้อง'**
+  String get petPhotoAdd;
+
+  /// No description provided for @petPhotoAddSub.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่บังคับ เพิ่มทีหลังได้'**
+  String get petPhotoAddSub;
+
+  /// No description provided for @petPhotoClear.
+  ///
+  /// In th, this message translates to:
+  /// **'เอารูปออก'**
+  String get petPhotoClear;
+
+  /// No description provided for @petSavedPhotoFailed.
+  ///
+  /// In th, this message translates to:
+  /// **'บันทึกข้อมูลแล้ว แต่อัปโหลดรูปไม่สำเร็จ แตะที่รูปเพื่อลองใหม่'**
+  String get petSavedPhotoFailed;
+
+  /// No description provided for @petNameHint.
+  ///
+  /// In th, this message translates to:
+  /// **'เช่น มะลิ'**
+  String get petNameHint;
+
+  /// No description provided for @breedHint.
+  ///
+  /// In th, this message translates to:
+  /// **'เช่น Scottish Fold'**
+  String get breedHint;
 
   /// No description provided for @petPhotoSaved.
   ///

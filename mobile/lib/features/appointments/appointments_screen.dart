@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/portal_api.dart';
+import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'appointment_tile.dart';
 
@@ -26,17 +27,12 @@ class AppointmentsScreen extends ConsumerWidget {
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(52),
-            child: Container(
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                tabs: [
-                  Tab(height: 40, text: t.upcoming),
-                  Tab(height: 40, text: t.past),
-                ],
+            preferredSize: const Size.fromHeight(60),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: _PeriodSwitch(
+                upcoming:
+                    data.value?.items.where((a) => a.isUpcoming).length ?? 0,
               ),
             ),
           ),
@@ -86,6 +82,81 @@ class AppointmentsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Upcoming | past as one full-width switch: both halves read as buttons.
+class _PeriodSwitch extends StatelessWidget {
+  const _PeriodSwitch({required this.upcoming});
+  final int upcoming;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Fmt(context).t;
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.all(4),
+      decoration: const ShapeDecoration(
+        color: AppColors.switchTrack,
+        shape: StadiumBorder(),
+      ),
+      child: TabBar(
+        labelColor: AppColors.sageDark,
+        unselectedLabelColor: AppColors.muted,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 8),
+        indicator: const ShapeDecoration(
+          color: AppColors.card,
+          shape: StadiumBorder(),
+          shadows: [
+            BoxShadow(
+              color: Color(0x241B2433),
+              blurRadius: 4,
+              offset: Offset(0, 1),
+            ),
+          ],
+        ),
+        tabs: [
+          _tab(Icons.calendar_today_outlined, t.upcoming, count: upcoming),
+          _tab(Icons.history, t.past),
+        ],
+      ),
+    );
+  }
+
+  Widget _tab(IconData icon, String label, {int count = 0}) => Tab(
+    height: 44,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18),
+          const SizedBox(width: 8),
+          Text(label),
+          if (count > 0) ...[
+            const SizedBox(width: 8),
+            Container(
+              constraints: const BoxConstraints(minWidth: 22),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: const ShapeDecoration(
+                color: AppColors.sage,
+                shape: StadiumBorder(),
+              ),
+              child: Text(
+                '$count',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 }
 
 /// The three ways to add an appointment.
