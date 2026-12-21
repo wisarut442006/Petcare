@@ -1472,6 +1472,51 @@ void main() {
   });
 
   testWidgets(
+    'New appointment sheet: "scan a slip" only while scanning is on',
+    (tester) async {
+      var scan = false;
+      await pumpApp(
+        tester,
+        saved: const Tokens(access: 'A1', refresh: 'R1'),
+        routes: {
+          'GET /api/auth/me': (_, _) => (200, me()),
+          'GET /api/portal/appointments': (_, _) => (
+            200,
+            {
+              'clinics': [],
+              'items': [],
+              'suggest': {'clinics': [], 'pets': []},
+              'scan_available': scan,
+            },
+          ),
+        },
+      );
+      await tester.tap(find.byKey(const ValueKey('nav-2')));
+      await tester.pumpAndSettle();
+
+      Future<void> openSheet() async {
+        await tester.tap(find.byType(FloatingActionButton));
+        await tester.pumpAndSettle();
+        expect(find.text('บันทึกนัดของคลินิก'), findsOneWidget);
+      }
+
+      await openSheet();
+      expect(find.byKey(const Key('new-scan')), findsNothing);
+      expect(find.text('สแกนใบนัด'), findsNothing);
+      await tester.tapAt(const Offset(10, 10)); // close the sheet
+      await tester.pumpAndSettle();
+
+      scan = true;
+      ProviderScope.containerOf(
+        tester.element(find.byType(FloatingActionButton)),
+      ).invalidate(appointmentsProvider);
+      await tester.pumpAndSettle();
+      await openSheet();
+      expect(find.byKey(const Key('new-scan')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'Own appointment form: clinics in the system are suggested and linked',
     (tester) async {
       await pumpApp(

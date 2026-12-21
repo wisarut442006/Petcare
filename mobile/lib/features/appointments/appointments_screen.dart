@@ -38,7 +38,10 @@ class AppointmentsScreen extends ConsumerWidget {
           ),
         ),
         floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => showNewAppointmentSheet(context),
+          onPressed: () => showNewAppointmentSheet(
+            context,
+            scanAvailable: data.value?.scanAvailable ?? false,
+          ),
           icon: const Icon(Icons.add),
           label: Text(t.newAppointment),
         ),
@@ -159,8 +162,12 @@ class _PeriodSwitch extends StatelessWidget {
   );
 }
 
-/// The three ways to add an appointment.
-Future<void> showNewAppointmentSheet(BuildContext context) {
+/// The ways to add an appointment. "Scan a slip" is offered only while the
+/// server has AI reading switched on ([scanAvailable]).
+Future<void> showNewAppointmentSheet(
+  BuildContext context, {
+  required bool scanAvailable,
+}) {
   final t = Fmt(context).t;
   return showModalBottomSheet<void>(
     useRootNavigator: true,
@@ -179,15 +186,17 @@ Future<void> showNewAppointmentSheet(BuildContext context) {
               context.push('/book');
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.document_scanner_outlined),
-            title: Text(t.scanSlip),
-            subtitle: Text(t.scanSlipSub),
-            onTap: () {
-              Navigator.pop(c);
-              context.push('/scan');
-            },
-          ),
+          if (scanAvailable)
+            ListTile(
+              key: const Key('new-scan'),
+              leading: const Icon(Icons.document_scanner_outlined),
+              title: Text(t.scanSlip),
+              subtitle: Text(t.scanSlipSub),
+              onTap: () {
+                Navigator.pop(c);
+                context.push('/scan');
+              },
+            ),
           ListTile(
             leading: const Icon(Icons.edit_calendar_outlined),
             title: Text(t.addExternal),
