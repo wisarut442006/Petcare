@@ -278,6 +278,7 @@ class Appointment {
     this.vaccines = const [],
     this.slipId,
     this.date,
+    this.linkedClinicId,
   });
 
   final String key;
@@ -286,6 +287,9 @@ class Appointment {
   final bool external;
   final int id;
   final int? clinicId;
+
+  /// An owner-recorded appointment whose clinic is in the system (still owner-only).
+  final int? linkedClinicId;
   final String clinicName;
   final String? clinicPhone;
   final String? clinicHn;
@@ -312,6 +316,9 @@ class Appointment {
     return end.isAfter(DateTime.now());
   }
 
+  /// Recorded by the owner for a clinic that is not in the system.
+  bool get outsideSystem => external && linkedClinicId == null;
+
   /// A clinic appointment the owner may still cancel in the app.
   bool get cancellable =>
       !external &&
@@ -331,6 +338,7 @@ class Appointment {
     external: j['source'] == 'external',
     id: _i(j['id'])!,
     clinicId: _i(j['clinic_id']),
+    linkedClinicId: _i(j['linked_clinic_id']),
     clinicName: _s(j['clinic_name']) ?? '',
     clinicPhone: _s(j['clinic_phone']),
     clinicHn: _s(j['clinic_hn']),
@@ -357,6 +365,7 @@ class Appointment {
       external: ext,
       id: id,
       clinicId: _i(j['clinic_id']),
+      linkedClinicId: _i(j['linked_clinic_id']),
       clinicName: _s(j['clinic_name']) ?? '',
       petName: '',
       petKey: _s(j['pet_key']),
@@ -377,6 +386,7 @@ class AppointmentsData {
     required this.items,
     required this.suggestClinics,
     required this.suggestPets,
+    this.systemClinics = const [],
     required this.scanAvailable,
     this.scanProvider,
   });
@@ -387,6 +397,9 @@ class AppointmentsData {
   /// Names of outside clinics the owner used before (for the form).
   final List<Json> suggestClinics;
   final List<Json> suggestPets;
+
+  /// Active clinics in the system: {clinic_id, clinic_name, clinic_phone, province}.
+  final List<Json> systemClinics;
   final bool scanAvailable;
   final String? scanProvider;
 
@@ -397,6 +410,7 @@ class AppointmentsData {
       items: _list(j['items']).map(Appointment.fromJson).toList(),
       suggestClinics: _list(suggest['clinics']),
       suggestPets: _list(suggest['pets']),
+      systemClinics: _list(suggest['system_clinics']),
       scanAvailable: _b(j['scan_available']),
       scanProvider: _s(j['scan_provider']),
     );

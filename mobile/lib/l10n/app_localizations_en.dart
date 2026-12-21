@@ -71,6 +71,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageThai => 'ไทย';
 
   @override
+  String get languagePickTitle => 'Choose a language';
+
+  @override
+  String get languageThaiSub => 'Thai';
+
+  @override
+  String get languageEnglishSub => 'อังกฤษ';
+
+  @override
+  String get languageLaterNote =>
+      'You can change this later in More › Settings & privacy › Language.';
+
+  @override
   String get languageEnglish => 'English';
 
   @override
@@ -1113,7 +1126,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookClinicSub => 'Send a request; the clinic confirms';
 
   @override
-  String get addExternal => 'Record an outside appointment';
+  String get addExternal => 'Record a clinic appointment';
 
   @override
   String get addExternalSub =>
@@ -1226,7 +1239,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get externalNote =>
-      'Outside appointments are kept in your account only; no clinic on Pawbean sees them.';
+      'Appointments you record are kept in your account only. No clinic sees them, even one on Pawbean.';
+
+  @override
+  String get clinicInSystem => 'On Pawbean';
+
+  @override
+  String get clinicMatched =>
+      'Linked to this clinic on Pawbean · the clinic won\'t see it';
 
   @override
   String get editAppointment => 'Edit appointment';

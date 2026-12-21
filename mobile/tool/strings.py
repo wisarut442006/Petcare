@@ -33,6 +33,10 @@ S = {
     "settingsTitle": ("ตั้งค่า", "Settings"),
     "settingsLanguage": ("ภาษา", "Language"),
     "languageThai": ("ไทย", "ไทย"),
+    "languagePickTitle": ("เลือกภาษา", "Choose a language"),
+    "languageThaiSub": ("Thai", "Thai"),
+    "languageEnglishSub": ("อังกฤษ", "อังกฤษ"),
+    "languageLaterNote": ("เปลี่ยนภายหลังได้ที่ เพิ่มเติม › การตั้งค่าและความเป็นส่วนตัว › ภาษา", "You can change this later in More › Settings & privacy › Language."),
     "languageEnglish": ("English", "English"),
 
     # settings & privacy (More → dropdown) and account deletion
@@ -369,7 +373,7 @@ S = {
     "newAppointment": ("เพิ่มนัด", "New"),
     "bookClinic": ("จองนัดกับคลินิก", "Book with my clinic"),
     "bookClinicSub": ("ส่งคำขอ คลินิกจะยืนยันเวลา", "Send a request; the clinic confirms"),
-    "addExternal": ("บันทึกนัดของคลินิกอื่น", "Record an outside appointment"),
+    "addExternal": ("บันทึกนัดของคลินิก", "Record a clinic appointment"),
     "addExternalSub": ("คลินิกที่ไม่ได้ใช้ระบบนี้ เก็บไว้ในบัญชีคุณเท่านั้น", "A clinic not on Pawbean; kept in your account only"),
     "scanSlip": ("สแกนใบนัด", "Scan an appointment slip"),
     "scanSlipSub": ("ถ่ายรูปใบนัด ให้ AI กรอกให้", "Take a photo; AI fills the form"),
@@ -405,7 +409,9 @@ S = {
     "linkToPet": ("เป็นนัดของ (ผูกกับสัตว์เลี้ยง)", "For which pet"),
     "noPetLink": ("ไม่ผูก — พิมพ์ชื่อเอง", "Not linked — type a name"),
     "externalSaved": ("บันทึกนัดแล้ว", "Appointment saved"),
-    "externalNote": ("นัดของคลินิกนอกระบบเก็บไว้ในบัญชีของคุณเท่านั้น ไม่มีคลินิกใดในระบบเห็น", "Outside appointments are kept in your account only; no clinic on Pawbean sees them."),
+    "externalNote": ("นัดที่บันทึกเองเก็บไว้ในบัญชีของคุณเท่านั้น คลินิกไม่เห็น แม้เป็นคลินิกในระบบ", "Appointments you record are kept in your account only. No clinic sees them, even one on Pawbean."),
+    "clinicInSystem": ("ในระบบ", "On Pawbean"),
+    "clinicMatched": ("ผูกกับคลินิกนี้ในระบบ · คลินิกไม่เห็นนัดนี้", "Linked to this clinic on Pawbean · the clinic won't see it"),
     "editAppointment": ("แก้ไขนัด", "Edit appointment"),
     "slipPhoto": ("รูปใบนัด", "Slip photo"),
 

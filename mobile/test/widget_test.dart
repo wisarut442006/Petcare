@@ -24,13 +24,17 @@ import 'fake_server.dart';
 Future<(FakeServer, TokenStore)> pumpApp(
   WidgetTester tester, {
   Map<String, Object> prefs = const {},
+  bool firstRun = false,
   Map<String, Handler> routes = const {},
   Tokens? saved,
   GoogleIdTokens? google,
   FakePush? push,
   XFile? photo,
 }) async {
-  SharedPreferences.setMockInitialValues(prefs);
+  // a saved language: the first-launch language sheet is tested on its own
+  SharedPreferences.setMockInitialValues(
+    firstRun ? prefs : {'language': 'th', ...prefs},
+  );
   final sp = await SharedPreferences.getInstance();
   final server = FakeServer({...emptyPortal(), ...routes});
   final store = TokenStore.memory();
@@ -132,16 +136,38 @@ void main() {
     expect(find.text('For pet owners'), findsOneWidget);
   });
 
-  testWidgets('settings opens from the login screen and lists both languages', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    await tester.ensureVisible(find.text('ตั้งค่า'));
-    await tester.tap(find.text('ตั้งค่า'));
-    await tester.pumpAndSettle();
-    expect(find.text('ไทย'), findsOneWidget);
-    expect(find.text('English'), findsOneWidget);
-  });
+  testWidgets(
+    'first launch asks for the language once; it switches at once; no settings button on login',
+    (tester) async {
+      await pumpApp(tester, firstRun: true);
+      expect(find.text('เลือกภาษา'), findsOneWidget);
+      expect(find.textContaining('เปลี่ยนภายหลังได้'), findsOneWidget);
+      expect(find.text('ตั้งค่า'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('first-lang-en')));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a language'), findsOneWidget);
+      expect(find.textContaining('change this later'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('first-lang-ok')));
+      await tester.pumpAndSettle();
+      expect(find.text('For pet owners'), findsOneWidget);
+      final sp = await SharedPreferences.getInstance();
+      expect(sp.getString('language'), 'en');
+    },
+  );
+
+  testWidgets(
+    'first launch: closing the sheet keeps Thai and does not ask again',
+    (tester) async {
+      await pumpApp(tester, firstRun: true);
+      await tester.tapAt(const Offset(20, 20)); // outside the sheet
+      await tester.pumpAndSettle();
+      expect(find.text('เลือกภาษา'), findsNothing);
+      final sp = await SharedPreferences.getInstance();
+      expect(sp.getString('language'), 'th');
+    },
+  );
 
   testWidgets('sign in → home greets the owner; tokens are kept', (
     tester,
@@ -1444,6 +1470,73 @@ void main() {
       ));
     });
   });
+
+  testWidgets(
+    'Own appointment form: clinics in the system are suggested and linked',
+    (tester) async {
+      await pumpApp(
+        tester,
+        saved: const Tokens(access: 'A1', refresh: 'R1'),
+        routes: {
+          'GET /api/auth/me': (_, _) => (200, me()),
+          'GET /api/portal/appointments': (_, _) => (
+            200,
+            {
+              'clinics': [],
+              'items': [],
+              'suggest': {
+                'clinics': [
+                  {'clinic_name': 'Happy Vet', 'clinic_phone': null},
+                  {'clinic_name': 'คลินิกหมอบ้าน', 'clinic_phone': '021'},
+                ],
+                'pets': [],
+                'system_clinics': [
+                  {
+                    'clinic_id': 2,
+                    'clinic_name': 'Happy Vet',
+                    'clinic_phone': '02-555-0000',
+                    'province': 'Bangkok',
+                  },
+                ],
+              },
+              'scan_available': false,
+            },
+          ),
+        },
+      );
+      GoRouter.of(tester.element(find.byType(Scaffold).first))
+          .push('/external');
+      await tester.pumpAndSettle();
+
+      final field = find.byType(TextFormField).first;
+      await tester.enterText(field, 'happy');
+      await tester.pumpAndSettle();
+      // one entry per name: the system clinic, marked, not the old typed one
+      expect(find.byKey(const Key('clinic-option-Happy Vet')), findsOneWidget);
+      expect(find.text('ในระบบ'), findsOneWidget);
+      expect(find.byKey(const Key('clinic-matched')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('clinic-option-Happy Vet')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('clinic-matched')), findsOneWidget);
+      expect(find.text('02-555-0000'), findsOneWidget); // phone filled in
+
+      // a name the owner typed before is still offered, without the mark
+      await tester.enterText(field, 'หมอบ้าน');
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('clinic-option-คลินิกหมอบ้าน')),
+        findsOneWidget,
+      );
+      expect(find.text('ในระบบ'), findsNothing);
+      expect(find.byKey(const Key('clinic-matched')), findsNothing);
+
+      // typing the name exactly (spaces and case ignored) links it too
+      await tester.enterText(field, 'happy  vet');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('clinic-matched')), findsOneWidget);
+    },
+  );
 }
 
 /// More tab → "Settings & privacy" dropdown → the item called [label].

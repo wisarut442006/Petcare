@@ -104,7 +104,7 @@ class AppointmentTile extends ConsumerWidget {
                     children: [
                       if (a.external)
                         Tag(
-                          t.outsideClinic,
+                          a.outsideSystem ? t.outsideClinic : t.recordedByMe,
                           color: AppColors.muted,
                           bg: AppColors.grey,
                         ),
@@ -265,7 +265,7 @@ class _AppointmentSheet extends StatelessWidget {
             ),
             row(
               Icons.local_hospital_outlined,
-              a.external
+              a.outsideSystem
                   ? '${a.clinicName} (${t.outsideClinic})'
                   : a.clinicName,
             ),

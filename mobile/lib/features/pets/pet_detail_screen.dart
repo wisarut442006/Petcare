@@ -1012,7 +1012,11 @@ class _AppointmentsTab extends ConsumerWidget {
         children: [
           StatusTag(f.apptStatus(a.status), a.status),
           if (a.external)
-            Tag(t.outsideClinic, color: AppColors.muted, bg: AppColors.grey),
+            Tag(
+              a.outsideSystem ? t.outsideClinic : t.recordedByMe,
+              color: AppColors.muted,
+              bg: AppColors.grey,
+            ),
           if (a.awaitingOutcome)
             Tag(t.outcomeAsk, color: AppColors.butterInk, bg: AppColors.butter),
         ],

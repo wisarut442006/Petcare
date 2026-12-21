@@ -215,6 +215,30 @@ abstract class AppLocalizations {
   /// **'ไทย'**
   String get languageThai;
 
+  /// No description provided for @languagePickTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'เลือกภาษา'**
+  String get languagePickTitle;
+
+  /// No description provided for @languageThaiSub.
+  ///
+  /// In th, this message translates to:
+  /// **'Thai'**
+  String get languageThaiSub;
+
+  /// No description provided for @languageEnglishSub.
+  ///
+  /// In th, this message translates to:
+  /// **'อังกฤษ'**
+  String get languageEnglishSub;
+
+  /// No description provided for @languageLaterNote.
+  ///
+  /// In th, this message translates to:
+  /// **'เปลี่ยนภายหลังได้ที่ เพิ่มเติม › การตั้งค่าและความเป็นส่วนตัว › ภาษา'**
+  String get languageLaterNote;
+
   /// No description provided for @languageEnglish.
   ///
   /// In th, this message translates to:
@@ -2042,7 +2066,7 @@ abstract class AppLocalizations {
   /// No description provided for @addExternal.
   ///
   /// In th, this message translates to:
-  /// **'บันทึกนัดของคลินิกอื่น'**
+  /// **'บันทึกนัดของคลินิก'**
   String get addExternal;
 
   /// No description provided for @addExternalSub.
@@ -2258,8 +2282,20 @@ abstract class AppLocalizations {
   /// No description provided for @externalNote.
   ///
   /// In th, this message translates to:
-  /// **'นัดของคลินิกนอกระบบเก็บไว้ในบัญชีของคุณเท่านั้น ไม่มีคลินิกใดในระบบเห็น'**
+  /// **'นัดที่บันทึกเองเก็บไว้ในบัญชีของคุณเท่านั้น คลินิกไม่เห็น แม้เป็นคลินิกในระบบ'**
   String get externalNote;
+
+  /// No description provided for @clinicInSystem.
+  ///
+  /// In th, this message translates to:
+  /// **'ในระบบ'**
+  String get clinicInSystem;
+
+  /// No description provided for @clinicMatched.
+  ///
+  /// In th, this message translates to:
+  /// **'ผูกกับคลินิกนี้ในระบบ · คลินิกไม่เห็นนัดนี้'**
+  String get clinicMatched;
 
   /// No description provided for @editAppointment.
   ///
