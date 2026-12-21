@@ -2,4 +2,8 @@
 <resources>
     <!-- AppColors.bg in lib/core/theme.dart -->
     <color name="app_background">#F4F7FC</color>
+    <!-- Cream paper around the app icon -->
+    <color name="ic_launcher_background">#FFF0D6</color>
+    <!-- AppColors.sage (primary) in lib/core/theme.dart -->
+    <color name="notification">#3B6FD8</color>
 </resources>
