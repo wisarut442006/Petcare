@@ -37,7 +37,7 @@ class WeightChart extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          height: 160,
+          height: 130,
           width: double.infinity,
           child: CustomPaint(
             painter: _ChartPainter(
@@ -142,10 +142,18 @@ class _ChartPainter extends CustomPainter {
       final p = at(points[i]);
       i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
     }
+    final area = Path.from(path)
+      ..lineTo(at(points.last).dx, size.height - 8)
+      ..lineTo(at(points.first).dx, size.height - 8)
+      ..close();
+    canvas.drawPath(
+      area,
+      Paint()..color = AppColors.sageTint.withValues(alpha: 0.6),
+    );
     canvas.drawPath(
       path,
       Paint()
-        ..color = AppColors.sageDeco
+        ..color = AppColors.sage
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );

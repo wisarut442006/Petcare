@@ -9,6 +9,7 @@ import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/portal_api.dart';
 import '../../core/theme.dart';
+import '../../core/vaccine_plan.dart';
 import '../../core/widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../appointments/appointment_tile.dart';
@@ -613,6 +614,8 @@ class _VaccinesDue extends ConsumerWidget {
     final portal = ref.watch(portalProvider).value;
     final outside = ref.watch(outsideVaccinationsProvider).value ?? const [];
     final groups = ref.watch(ownerPetsProvider).value?.groups ?? const [];
+    final appts =
+        ref.watch(appointmentsProvider).value?.items ?? const <Appointment>[];
     final now = today();
     final horizon = now.add(const Duration(days: 14));
 
@@ -667,13 +670,32 @@ class _VaccinesDue extends ConsumerWidget {
       );
     }
     if (due.isEmpty) return const SizedBox.shrink();
+
+    // appointments at a clinic in this list carry the animal's name, not id
+    ({VaccineBooking state, Appointment? appt}) bookingOf(_Due d) {
+      final g = groups.where((g) => g.key == d.petKey).firstOrNull;
+      return vaccineBooking(
+        appts.where((a) {
+          if (a.external) return g != null && g.keys.contains(a.petKey);
+          if (g == null) return a.clinicId == d.clinicId && a.petName == d.name;
+          return g.members.any(
+            (m) => m.clinicId == a.clinicId && m.name == a.petName,
+          );
+        }),
+        // The last dose's day is not in this data. Doses are at least two
+        // weeks apart, so an appointment that long before the due date was
+        // for the dose before, not a missed one.
+        givenOn: d.date.subtract(const Duration(days: 14)),
+      );
+    }
+
     final items = due.values.toList()..sort((a, b) => a.date.compareTo(b.date));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(t.homeVaccinesDue),
-        for (final d in items)
+        for (final (d, b) in items.map((d) => (d, bookingOf(d))))
           AppCard(
             onTap: d.petKey == null
                 ? null
@@ -715,7 +737,17 @@ class _VaccinesDue extends ConsumerWidget {
                               : AppColors.muted,
                         ),
                       ),
-                      if (d.place != null)
+                      if (b.state == VaccineBooking.booked ||
+                          b.state == VaccineBooking.waiting)
+                        Text(
+                          '${b.state == VaccineBooking.booked ? t.vaccineBooked : t.vaccineWaiting} · ${f.date(b.appt!.at)}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.sageDark,
+                          ),
+                        )
+                      else if (d.place != null)
                         Text(
                           d.place!,
                           maxLines: 1,
@@ -728,12 +760,20 @@ class _VaccinesDue extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (d.clinicId != null && d.petId != null)
+                // already booked or asked for: no second booking
+                if (d.clinicId != null &&
+                    d.petId != null &&
+                    (b.state == VaccineBooking.none ||
+                        b.state == VaccineBooking.again))
                   TextButton(
                     onPressed: () => context.push(
                       '/book?clinic=${d.clinicId}&pet=${d.petId}&type=vaccine',
                     ),
-                    child: Text(t.bookVaccine),
+                    child: Text(
+                      b.state == VaccineBooking.again
+                          ? t.bookAgain
+                          : t.bookVaccine,
+                    ),
                   ),
               ],
             ),

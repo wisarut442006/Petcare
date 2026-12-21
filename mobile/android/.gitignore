@@ -12,3 +12,6 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Firebase config: download from the Firebase console (the app builds without it, push is off)
+/app/google-services.json

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:petcare_owner/core/portal_api.dart';
 import 'package:petcare_owner/core/api_client.dart';
 import 'package:petcare_owner/features/appointments/appointments_screen.dart';
 import 'package:petcare_owner/core/auth/google_auth.dart';
@@ -364,6 +365,81 @@ void main() {
     expect(find.textContaining('Happy Vet'), findsWidgets);
   });
 
+  // appointment day, its status → what the due vaccine offers on the home page
+  for (final (name, d, status, text, button) in [
+    ('confirmed', 5, 'confirmed', 'มีนัดฉีดวัคซีนแล้ว', null),
+    ('requested', 5, 'pending', 'ขอนัดฉีดแล้ว รอคลินิกยืนยัน', null),
+    ('missed', -1, 'confirmed', null, 'จองนัดใหม่'),
+    ('for the dose before', -20, 'confirmed', null, 'จองนัดฉีด'),
+  ]) {
+    testWidgets('home, vaccine due, appointment $name', (tester) async {
+      String day(int d) {
+        final n = DateTime.now();
+        final x = DateTime(n.year, n.month, n.day + d);
+        return '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
+      }
+
+      await pumpApp(
+        tester,
+        saved: const Tokens(access: 'A1', refresh: 'R1'),
+        routes: {
+          'GET /api/auth/me': (_, _) => (
+            200,
+            me(
+              clinics: [
+                {'clinic_id': 1, 'clinic_name': 'Happy Vet', 'hn': 'HN001'},
+              ],
+            ),
+          ),
+          'GET /api/portal': (_, _) => (
+            200,
+            {
+              'clinics': [],
+              'pets': [
+                {
+                  'pet_id': 3,
+                  'clinic_id': 1,
+                  'clinic_name': 'Happy Vet',
+                  'name': 'Mali',
+                  'next_vaccine_due': day(1),
+                },
+              ],
+              'invoices': [],
+            },
+          ),
+          'GET /api/portal/appointments': (_, _) => (
+            200,
+            {
+              'clinics': [],
+              'items': [
+                {
+                  'key': 'c1-5',
+                  'source': 'clinic',
+                  'id': 5,
+                  'clinic_id': 1,
+                  'clinic_name': 'Happy Vet',
+                  'pet_name': 'Mali',
+                  'species': 'cat',
+                  'appointment_at': '${day(d)}T10:00:00',
+                  'has_time': true,
+                  'type': 'vaccine',
+                  'status': status,
+                },
+              ],
+              'suggest': {'clinics': [], 'pets': []},
+              'scan_available': false,
+            },
+          ),
+        },
+      );
+      expect(find.text('วัคซีนที่ใกล้ถึงกำหนด'), findsOneWidget);
+      if (text != null) expect(find.textContaining(text), findsOneWidget);
+      for (final b in ['จองนัดฉีด', 'จองนัดใหม่']) {
+        expect(find.text(b), b == button ? findsOneWidget : findsNothing);
+      }
+    });
+  }
+
   testWidgets('home lists vaccines due; bills show totals by status', (
     tester,
   ) async {
@@ -563,6 +639,156 @@ void main() {
     expect(find.text('เชื่อมแล้ว'), findsOneWidget);
     // let the 5-minute photo cache timer run out
     await tester.pump(const Duration(minutes: 6));
+  });
+
+  testWidgets('pet detail: every tab; a booked vaccine cannot be booked twice', (
+    tester,
+  ) async {
+    String day(int d) {
+      final n = DateTime.now();
+      final x = DateTime(n.year, n.month, n.day + d);
+      return '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
+    }
+
+    final mali = {
+      'key': 'p3',
+      'kind': 'clinic',
+      'pet_id': 3,
+      'clinic_id': 1,
+      'clinic_name': 'Happy Vet',
+      'name': 'Mali',
+      'species': 'cat',
+      'sex': 'female',
+    };
+    final group = {
+      'key': 'p3',
+      'keys': ['p3'],
+      'name': 'Mali',
+      'species': 'cat',
+      'members': [mali],
+    };
+    var appointments = <Map<String, Object?>>[
+      {
+        'appointment_id': 7,
+        'appointment_at': '${day(8)}T10:00:00',
+        'type': 'vaccine',
+        'status': 'confirmed',
+        'clinic_id': 1,
+        'clinic_name': 'Happy Vet',
+      },
+    ];
+    await pumpApp(
+      tester,
+      saved: const Tokens(access: 'A1', refresh: 'R1'),
+      routes: {
+        'GET /api/auth/me': (_, _) => (
+          200,
+          me(
+            clinics: [
+              {'clinic_id': 1, 'clinic_name': 'Happy Vet', 'hn': 'HN001'},
+            ],
+          ),
+        ),
+        'GET /api/portal/pets': (_, _) => (
+          200,
+          {
+            'refs': [mali],
+            'groups': [group],
+            'suggestions': [],
+          },
+        ),
+        'GET /api/portal/pets/p3': (_, _) => (
+          200,
+          {
+            'group': group,
+            'refs': [mali],
+            'suggestions': [],
+            'others': [],
+            'visits': [
+              {
+                'visit_id': 5,
+                'visit_date': day(-3),
+                'diagnosis': 'Otitis externa',
+                'doctor_name': 'Dr. A',
+                'clinic_id': 1,
+                'clinic_name': 'Happy Vet',
+              },
+            ],
+            'vaccinations': [
+              {
+                'vaccine_name': 'FVRCP',
+                'dose_no': 2,
+                'vaccinated_at': day(-370),
+                'next_due_date': day(-5),
+                'clinic_id': 1,
+                'clinic_name': 'Happy Vet',
+              },
+            ],
+            'appointments': appointments,
+            'weights': [
+              {
+                'id': 'a',
+                'pet_key': 'p3',
+                'weight_kg': 3.6,
+                'date': day(-90),
+                'place': 'Happy Vet',
+              },
+              {
+                'id': 'b',
+                'pet_key': 'p3',
+                'weight_kg': 4.1,
+                'date': day(-3),
+                'place': 'Happy Vet',
+              },
+            ],
+          },
+        ),
+        'GET /api/portal/files': (_, _) => (200, []),
+      },
+    );
+    await tester.tap(find.byKey(const ValueKey('nav-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mali').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Otitis externa'), findsOneWidget);
+    expect(find.text('Dr. A'), findsOneWidget); // the clinic is in the heading
+
+    Finder tab(String s) =>
+        find.descendant(of: find.byType(TabBar), matching: find.text(s));
+    await tester.tap(tab('วัคซีน'));
+    await tester.pumpAndSettle();
+    expect(find.text('มีนัดฉีดวัคซีนแล้ว'), findsOneWidget);
+    expect(find.byKey(const Key('book-vaccine')), findsNothing);
+
+    await tester.tap(tab('นัดหมาย'));
+    await tester.pumpAndSettle();
+    expect(find.text('ที่จะถึง'), findsOneWidget);
+    expect(find.byKey(const ValueKey('fab-book')), findsOneWidget);
+
+    await tester.tap(tab('น้ำหนัก'));
+    await tester.pumpAndSettle();
+    expect(find.text('4.1 กก.'), findsWidgets);
+    expect(find.textContaining('เพิ่มขึ้น 0.5 กก.'), findsOneWidget);
+
+    await tester.tap(tab('ผลตรวจ'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // the appointment's day passes with no dose recorded → book again
+    appointments = [
+      {...appointments.first, 'appointment_at': '${day(-1)}T10:00:00'},
+    ];
+    ProviderScope.containerOf(tester.element(find.byType(TabBar)))
+        .invalidate(petOverviewProvider);
+    await tester.pumpAndSettle();
+    await tester.tap(tab('วัคซีน'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('vaccine-again')), findsOneWidget);
+    expect(find.text('จองนัดใหม่'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('book-vaccine')));
+    await tester.pumpAndSettle();
+    expect(find.text('ฉีดวัคซีน'), findsWidgets); // the form, type filled in
   });
 
   testWidgets('Google: a new account asks for name + phone, then signs in', (

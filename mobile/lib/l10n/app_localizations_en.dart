@@ -732,6 +732,99 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get tabResults => 'Results';
+
+  @override
+  String get examRecord => 'Examination notes';
+
+  @override
+  String get vitalTemp => 'Temperature';
+
+  @override
+  String get vitalPulse => 'Heart rate /min';
+
+  @override
+  String get vitalBreath => 'Breaths /min';
+
+  @override
+  String latestOn(String date) {
+    return 'Latest, $date';
+  }
+
+  @override
+  String weightUpSince(String kg, String date) {
+    return 'Up $kg since $date';
+  }
+
+  @override
+  String weightDownSince(String kg, String date) {
+    return 'Down $kg since $date';
+  }
+
+  @override
+  String vaccinesInYear(String year) {
+    return 'Given in $year';
+  }
+
+  @override
+  String get addVaccineShort => 'Add vaccine';
+
+  @override
+  String get bookShort => 'Book';
+
+  @override
+  String vaccineTimeFor(String name) {
+    return 'Time for $name';
+  }
+
+  @override
+  String vaccineSoonFor(String name) {
+    return '$name is due soon';
+  }
+
+  @override
+  String get vaccineBooked => 'Vaccination booked';
+
+  @override
+  String get vaccineWaiting => 'Requested, awaiting the clinic';
+
+  @override
+  String get vaccineBookAgain => 'Vaccination missed';
+
+  @override
+  String vaccineApptPassed(String date) {
+    return 'The $date appointment has passed with no dose recorded';
+  }
+
+  @override
+  String vaccineApptCancelled(String date) {
+    return 'The $date appointment was cancelled';
+  }
+
+  @override
+  String get bookVaccineFull => 'Book a vaccination';
+
+  @override
+  String get bookAgain => 'Book again';
+
+  @override
+  String filesCount(int n) {
+    return '$n items';
+  }
+
+  @override
+  String get fileCatRapid => 'Rapid test';
+
+  @override
+  String get fileCatImaging => 'X-ray / ultrasound';
+
+  @override
+  String get fileCatMicroscopy => 'Microscopy';
+
+  @override
+  String get fileCatProgression => 'Progress photo';
+
+  @override
   String get tabFiles => 'Images & results';
 
   @override
