@@ -31,7 +31,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
             ))}
           </div>
         </div>
-        <p className="text-sm text-teal-100">© {new Date().getFullYear()} PetCare Animal Hospital</p>
+        <p className="text-sm text-teal-100">© {new Date().getFullYear()} Pawbean</p>
         <Icon name="paw" size={420} className="absolute -bottom-24 -right-24 text-white/5" />
       </div>
 

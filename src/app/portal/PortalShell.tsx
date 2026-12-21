@@ -90,14 +90,14 @@ export function PortalShell({ children }: { children: ReactNode }) {
   // pet detail: breadcrumb "สัตว์เลี้ยงของฉัน / <name>"
   const petId = path.match(/^\/portal\/pets\/(h?\d+)/)?.[1];
   const petName = petId ? data?.pets?.find((p: any) => String(p.pet_id) === petId)?.name : null;
-  const title = petId ? petName ?? "ข้อมูลสัตว์เลี้ยง" : current?.label ?? "PetCare";
+  const title = petId ? petName ?? "ข้อมูลสัตว์เลี้ยง" : current?.label ?? "Pawbean";
   const subtitle = petId ? null : current ? SUBTITLE[current.href] : null;
   const clinics: any[] = data?.clinics ?? [];
 
   const sidebar = (
     <nav className="flex h-full flex-col border-r border-slate-200 bg-white">
       <div className="px-5 pb-4 pt-5">
-        {/* one clinic → its logo; several → PetCare (every page shows all of them) */}
+        {/* one clinic → its logo; several → Pawbean (every page shows all of them) */}
         <Logo clinic={clinics.length === 1 ? me.clinic : null} subtitle="สำหรับเจ้าของสัตว์เลี้ยง" />
       </div>
       {clinics.length > 0 && (

@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'PetCare';
+  String get appTitle => 'Pawbean';
 
   @override
   String get retry => 'Retry';
@@ -80,7 +80,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifySettingsTitle => 'Notification settings';
 
   @override
-  String get notifySettingsIntro => 'Choose what PetCare tells you about';
+  String get notifySettingsIntro => 'Choose what Pawbean tells you about';
 
   @override
   String get privacyCenter => 'Privacy centre';
@@ -154,7 +154,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deletedBody =>
-      'Your data has been removed from PetCare.\nThank you for using it.';
+      'Your data has been removed from Pawbean.\nThank you for using it.';
 
   @override
   String get backToLogin => 'Back to sign in';
@@ -969,7 +969,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get googleSignupIntro =>
-      'This Google account has no PetCare account yet. Enter your name and phone to create one (clinics use the phone number to link your account).';
+      'This Google account has no Pawbean account yet. Enter your name and phone to create one (clinics use the phone number to link your account).';
 
   @override
   String petPhotoTitle(String pet) {
@@ -1109,7 +1109,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addExternalSub =>
-      'A clinic not on PetCare; kept in your account only';
+      'A clinic not on Pawbean; kept in your account only';
 
   @override
   String get scanSlip => 'Scan an appointment slip';
@@ -1218,7 +1218,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get externalNote =>
-      'Outside appointments are kept in your account only; no clinic on PetCare sees them.';
+      'Outside appointments are kept in your account only; no clinic on Pawbean sees them.';
 
   @override
   String get editAppointment => 'Edit appointment';
@@ -1453,7 +1453,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String profileSince(String date) {
-    return 'Using PetCare since $date';
+    return 'Using Pawbean since $date';
   }
 
   @override

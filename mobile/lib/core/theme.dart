@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 /// palette is on.
 const kSky = true;
 
-/// PetCare palette: one calm accent on a light tinted ground, warm pastels
+/// Pawbean palette: one calm accent on a light tinted ground, warm pastels
 /// kept for status (butter = waiting, red = cancelled / overdue).
 abstract final class AppColors {
   static const bg = kSky ? Color(0xFFF4F7FC) : Color(0xFFF5F7F1);

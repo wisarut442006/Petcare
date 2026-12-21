@@ -47,7 +47,7 @@ Future<(FakeServer, TokenStore)> pumpApp(
         pushMessagingProvider.overrideWithValue(push ?? FakePush.off()),
         photoPickerProvider.overrideWithValue((_) async => photo),
       ],
-      child: const PetCareApp(),
+      child: const PawbeanApp(),
     ),
   );
   await tester.pumpAndSettle();
@@ -1145,7 +1145,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('profile-card')));
     await tester.pumpAndSettle();
 
-    expect(find.text('ใช้ PetCare ตั้งแต่ ธันวาคม 2569'), findsOneWidget);
+    expect(find.text('ใช้ Pawbean ตั้งแต่ ธันวาคม 2569'), findsOneWidget);
     expect(find.text('รูปนี้เห็นเฉพาะคุณ คลินิกไม่เห็น'), findsOneWidget);
     expect(find.text('owner@example.com'), findsOneWidget);
     expect(find.text('เข้าสู่ระบบด้วย Google ได้'), findsOneWidget);
@@ -1195,7 +1195,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ตั้งค่าการแจ้งเตือน'), findsNothing, reason: 'closed');
     await openSettingsPage(tester, 'ตั้งค่าการแจ้งเตือน');
-    expect(find.text('เลือกเรื่องที่อยากให้ PetCare แจ้ง'), findsOneWidget);
+    expect(find.text('เลือกเรื่องที่อยากให้ Pawbean แจ้ง'), findsOneWidget);
     expect(find.byKey(const ValueKey('pref-push')), findsOneWidget);
     expect(find.text('24 ชั่วโมงก่อน'), findsOneWidget);
   });

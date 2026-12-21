@@ -10,7 +10,7 @@ const thai = Noto_Sans_Thai({
 });
 
 export const metadata: Metadata = {
-  title: "PetCare — ระบบโรงพยาบาลสัตว์",
+  title: "Pawbean — ระบบโรงพยาบาลสัตว์",
   description: "ระบบบริหารจัดการโรงพยาบาลสัตว์: เวชระเบียน คิวตรวจ คลังยา ฝากเลี้ยง และการเงิน",
 };
 

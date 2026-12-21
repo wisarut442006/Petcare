@@ -39,7 +39,7 @@ export const PUT = route(
   { inactiveClinic: true },
 );
 
-// DELETE /api/clinic/logo — Manager: remove the logo (the PetCare logo is shown again)
+// DELETE /api/clinic/logo — Manager: remove the logo (the Pawbean logo is shown again)
 export const DELETE = route(["MANAGER"], async () => {
   await queryOne(`DELETE FROM clinic_logos RETURNING clinic_id`);
   return { ok: true };

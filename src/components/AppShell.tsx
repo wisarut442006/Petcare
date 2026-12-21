@@ -8,11 +8,11 @@ import { Icon } from "./icons";
 import { NotificationBell } from "./referrals";
 import { cx } from "./ui";
 
-/** URL of a clinic's own logo, or null when it has none (then the PetCare logo is shown). */
+/** URL of a clinic's own logo, or null when it has none (then the Pawbean logo is shown). */
 export const clinicLogoUrl = (c?: { clinic_id: number; logo_version?: number | null } | null) =>
   c?.logo_version ? `/api/clinics/${c.clinic_id}/logo?v=${c.logo_version}` : null;
 
-/** The clinic's logo and name when it uploaded a logo; otherwise the PetCare logo. */
+/** The clinic's logo and name when it uploaded a logo; otherwise the Pawbean logo. */
 export function Logo({ light, subtitle = "โรงพยาบาลสัตว์", clinic }: { light?: boolean; subtitle?: string; clinic?: { clinic_id: number; name: string; logo_version?: number | null } | null }) {
   const logo = clinicLogoUrl(clinic);
   if (logo && clinic) {
@@ -22,7 +22,7 @@ export function Logo({ light, subtitle = "โรงพยาบาลสัต�
         <img src={logo} alt={`โลโก้ ${clinic.name}`} className="size-9 shrink-0 rounded-xl bg-white object-contain p-0.5" />
         <div className="leading-tight">
           <p className={cx("max-w-[170px] truncate font-bold", light ? "text-white" : "text-slate-900")} title={clinic.name}>{clinic.name}</p>
-          <p className={cx("text-[11px]", light ? "text-teal-100" : "text-slate-500")}>ระบบ PetCare</p>
+          <p className={cx("text-[11px]", light ? "text-teal-100" : "text-slate-500")}>ระบบ Pawbean</p>
         </div>
       </div>
     );
@@ -33,7 +33,7 @@ export function Logo({ light, subtitle = "โรงพยาบาลสัต�
         <Icon name="paw" size={20} />
       </div>
       <div className="leading-tight">
-        <p className={cx("font-bold", light ? "text-white" : "text-slate-900")}>PetCare</p>
+        <p className={cx("font-bold", light ? "text-white" : "text-slate-900")}>Pawbean</p>
         <p className={cx("max-w-[160px] truncate text-[11px]", light ? "text-teal-100" : "text-slate-500")} title={subtitle}>{subtitle}</p>
       </div>
     </div>
@@ -107,7 +107,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button onClick={() => setOpen(true)} className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100" aria-label="เมนู">
           <Icon name="menu" />
         </button>
-        <span className="flex-1 font-semibold text-slate-900">{current?.label ?? "PetCare"}</span>
+        <span className="flex-1 font-semibold text-slate-900">{current?.label ?? "Pawbean"}</span>
         <NotificationBell />
       </header>
       <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>

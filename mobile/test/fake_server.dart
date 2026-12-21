@@ -8,7 +8,7 @@ typedef Handler = (int, Object?) Function(
   Map<String, dynamic> body,
 );
 
-/// A stand-in for the PetCare API: answers by "METHOD /path" and records
+/// A stand-in for the Pawbean API: answers by "METHOD /path" and records
 /// every request, so tests never touch the network.
 class FakeServer implements HttpClientAdapter {
   FakeServer(this.routes);

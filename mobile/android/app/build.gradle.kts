@@ -7,7 +7,7 @@ plugins {
 }
 
 // Push notifications need the Firebase project file (Firebase console → Android
-// app com.petcare.owner). Without it the app still builds and runs, just without push.
+// app com.pawbean.owner). Without it the app still builds and runs, just without push.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
@@ -19,7 +19,7 @@ val keyProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.petcare.owner"
+    namespace = "com.pawbean.owner"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -29,7 +29,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.petcare.owner"
+        applicationId = "com.pawbean.owner"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

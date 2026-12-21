@@ -6,7 +6,7 @@ import { CONTROLLER, PRIVACY_EMAIL, PRIVACY_UPDATED_TH, PRIVACY_VERSION } from "
 // Public privacy notice (PDPA). Describes what this system actually stores and sends — keep it in step
 // with the code; a change users must agree to again → bump PRIVACY_VERSION in src/lib/privacy.ts.
 
-export const metadata: Metadata = { title: "นโยบายความเป็นส่วนตัว — PetCare" };
+export const metadata: Metadata = { title: "นโยบายความเป็นส่วนตัว — Pawbean" };
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -29,11 +29,11 @@ export default function PrivacyPage() {
     <main className="min-h-screen bg-slate-50 px-4 py-10">
       <article className="mx-auto max-w-3xl space-y-8 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-10">
         <header className="space-y-2 border-b border-slate-100 pb-6">
-          <p className="text-sm font-medium text-teal-700">PetCare</p>
+          <p className="text-sm font-medium text-teal-700">Pawbean</p>
           <h1 className="text-2xl font-bold text-slate-900">นโยบายความเป็นส่วนตัว</h1>
           <p className="text-sm text-slate-500">ฉบับวันที่ {PRIVACY_UPDATED_TH} (เวอร์ชัน {PRIVACY_VERSION})</p>
           <p className="text-[15px] leading-7 text-slate-700">
-            นโยบายนี้อธิบายว่า PetCare เก็บ ใช้ และเปิดเผยข้อมูลส่วนบุคคลของคุณอย่างไร ตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA)
+            นโยบายนี้อธิบายว่า Pawbean เก็บ ใช้ และเปิดเผยข้อมูลส่วนบุคคลของคุณอย่างไร ตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA)
             ทั้งสำหรับเจ้าของสัตว์เลี้ยงที่ใช้แอป และคลินิก / โรงพยาบาลสัตว์ที่ใช้ระบบ
           </p>
         </header>
@@ -44,7 +44,7 @@ export default function PrivacyPage() {
           </p>
           <p>
             ส่วน<b>ข้อมูลที่คลินิกบันทึก</b> (ทะเบียนเจ้าของ ประวัติการรักษา วัคซีน รูปผลตรวจ ใบเสร็จ) คลินิกนั้นเป็นผู้ควบคุมข้อมูล
-            และ PetCare เป็น<b>ผู้ประมวลผลข้อมูล</b>แทนคลินิก (ดูข้อ 10) — เรื่องข้อมูลการรักษา ติดต่อคลินิกที่คุณใช้บริการได้โดยตรง
+            และ Pawbean เป็น<b>ผู้ประมวลผลข้อมูล</b>แทนคลินิก (ดูข้อ 10) — เรื่องข้อมูลการรักษา ติดต่อคลินิกที่คุณใช้บริการได้โดยตรง
           </p>
         </Section>
 
@@ -128,7 +128,7 @@ export default function PrivacyPage() {
         </Section>
 
         <Section id="clinics" title="10. สำหรับคลินิก: การประมวลผลข้อมูลแทนคลินิก">
-          <p>เมื่อคลินิกสมัครใช้ระบบ คลินิกเป็นผู้ควบคุมข้อมูลของลูกค้าและสัตว์ที่คลินิกบันทึก และตกลงให้ PetCare ประมวลผลข้อมูลดังกล่าวแทน โดย PetCare จะ:</p>
+          <p>เมื่อคลินิกสมัครใช้ระบบ คลินิกเป็นผู้ควบคุมข้อมูลของลูกค้าและสัตว์ที่คลินิกบันทึก และตกลงให้ Pawbean ประมวลผลข้อมูลดังกล่าวแทน โดย Pawbean จะ:</p>
           <ul className="list-disc space-y-1 pl-5">
             <li>ประมวลผลเฉพาะเพื่อให้บริการระบบตามที่คลินิกใช้งาน ไม่นำไปใช้เพื่อวัตถุประสงค์อื่น</li>
             <li>รักษาความลับ และใช้มาตรการความปลอดภัยตามข้อ 7 · แยกข้อมูลของคลินิกออกจากคลินิกอื่น</li>

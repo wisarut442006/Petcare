@@ -19,7 +19,7 @@ export default function VerifyReferralPage({ params }: { params: Promise<{ code:
   return (
     <div className="grid min-h-screen place-items-center bg-slate-50 p-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-md ring-1 ring-slate-200">
-        <p className="text-sm font-medium text-teal-700">PetCare · ตรวจสอบใบส่งตัว</p>
+        <p className="text-sm font-medium text-teal-700">Pawbean · ตรวจสอบใบส่งตัว</p>
         {!r ? <Loading /> : !r.valid ? (
           <div className="mt-4 flex items-start gap-3">
             <div className="grid size-10 shrink-0 place-items-center rounded-full bg-rose-100 text-rose-600"><Icon name="x" /></div>

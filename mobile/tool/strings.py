@@ -11,7 +11,7 @@ import re
 
 S = {
     # app & common
-    "appTitle": ("PetCare", "PetCare"),
+    "appTitle": ("Pawbean", "Pawbean"),
     "retry": ("ลองอีกครั้ง", "Retry"),
     "cancel": ("ยกเลิก", "Cancel"),
     "ok": ("ตกลง", "OK"),
@@ -38,7 +38,7 @@ S = {
     # settings & privacy (More → dropdown) and account deletion
     "settingsPrivacyGroup": ("การตั้งค่าและความเป็นส่วนตัว", "Settings & privacy"),
     "notifySettingsTitle": ("ตั้งค่าการแจ้งเตือน", "Notification settings"),
-    "notifySettingsIntro": ("เลือกเรื่องที่อยากให้ PetCare แจ้ง", "Choose what PetCare tells you about"),
+    "notifySettingsIntro": ("เลือกเรื่องที่อยากให้ Pawbean แจ้ง", "Choose what Pawbean tells you about"),
     "privacyCenter": ("ศูนย์ความเป็นส่วนตัว", "Privacy centre"),
     "signInSecurity": ("รหัสผ่านและการเข้าสู่ระบบ", "Password & sign-in"),
     "aboutApp": ("เกี่ยวกับแอป", "About the app"),
@@ -60,7 +60,7 @@ S = {
     "deleteConfirmLabel": ("คำยืนยัน", "Confirmation"),
     "deleteAccountForever": ("ลบบัญชีถาวร", "Delete account forever"),
     "deletedTitle": ("ลบบัญชีแล้ว", "Account deleted"),
-    "deletedBody": ("ข้อมูลของคุณถูกลบออกจาก PetCare แล้ว\nขอบคุณที่ใช้บริการ", "Your data has been removed from PetCare.\nThank you for using it."),
+    "deletedBody": ("ข้อมูลของคุณถูกลบออกจาก Pawbean แล้ว\nขอบคุณที่ใช้บริการ", "Your data has been removed from Pawbean.\nThank you for using it."),
     "backToLogin": ("กลับหน้าเข้าสู่ระบบ", "Back to sign in"),
 
     # sign-in
@@ -320,7 +320,7 @@ S = {
     "continueWithGoogle": ("เข้าสู่ระบบด้วย Google", "Continue with Google"),
     "orDivider": ("หรือ", "or"),
     "googleSignupTitle": ("สมัครด้วย Google", "Sign up with Google"),
-    "googleSignupIntro": ("บัญชี Google นี้ยังไม่มีบัญชี PetCare กรอกชื่อและเบอร์โทรเพื่อสร้างบัญชีใหม่ (คลินิกใช้เบอร์โทรผูกบัญชีให้)", "This Google account has no PetCare account yet. Enter your name and phone to create one (clinics use the phone number to link your account)."),
+    "googleSignupIntro": ("บัญชี Google นี้ยังไม่มีบัญชี Pawbean กรอกชื่อและเบอร์โทรเพื่อสร้างบัญชีใหม่ (คลินิกใช้เบอร์โทรผูกบัญชีให้)", "This Google account has no Pawbean account yet. Enter your name and phone to create one (clinics use the phone number to link your account)."),
 
     # pet photo & allergies
     "petPhotoTitle": ("รูปโปรไฟล์ของ {pet}", "{pet}'s profile photo"),
@@ -368,7 +368,7 @@ S = {
     "bookClinic": ("จองนัดกับคลินิก", "Book with my clinic"),
     "bookClinicSub": ("ส่งคำขอ คลินิกจะยืนยันเวลา", "Send a request; the clinic confirms"),
     "addExternal": ("บันทึกนัดของคลินิกอื่น", "Record an outside appointment"),
-    "addExternalSub": ("คลินิกที่ไม่ได้ใช้ระบบนี้ เก็บไว้ในบัญชีคุณเท่านั้น", "A clinic not on PetCare; kept in your account only"),
+    "addExternalSub": ("คลินิกที่ไม่ได้ใช้ระบบนี้ เก็บไว้ในบัญชีคุณเท่านั้น", "A clinic not on Pawbean; kept in your account only"),
     "scanSlip": ("สแกนใบนัด", "Scan an appointment slip"),
     "scanSlipSub": ("ถ่ายรูปใบนัด ให้ AI กรอกให้", "Take a photo; AI fills the form"),
     "outsideClinic": ("คลินิกนอกระบบ", "Outside clinic"),
@@ -403,7 +403,7 @@ S = {
     "linkToPet": ("เป็นนัดของ (ผูกกับสัตว์เลี้ยง)", "For which pet"),
     "noPetLink": ("ไม่ผูก — พิมพ์ชื่อเอง", "Not linked — type a name"),
     "externalSaved": ("บันทึกนัดแล้ว", "Appointment saved"),
-    "externalNote": ("นัดของคลินิกนอกระบบเก็บไว้ในบัญชีของคุณเท่านั้น ไม่มีคลินิกใดในระบบเห็น", "Outside appointments are kept in your account only; no clinic on PetCare sees them."),
+    "externalNote": ("นัดของคลินิกนอกระบบเก็บไว้ในบัญชีของคุณเท่านั้น ไม่มีคลินิกใดในระบบเห็น", "Outside appointments are kept in your account only; no clinic on Pawbean sees them."),
     "editAppointment": ("แก้ไขนัด", "Edit appointment"),
     "slipPhoto": ("รูปใบนัด", "Slip photo"),
 
@@ -477,7 +477,7 @@ S = {
     "editProfile": ("แก้ไขโปรไฟล์", "Edit profile"),
     "profileTitle": ("โปรไฟล์", "Profile"),
     "profileOpen": ("ดูและแก้ไขโปรไฟล์", "View and edit profile"),
-    "profileSince": ("ใช้ PetCare ตั้งแต่ {date}", "Using PetCare since {date}"),
+    "profileSince": ("ใช้ Pawbean ตั้งแต่ {date}", "Using Pawbean since {date}"),
     "profilePhotoPrivate": ("รูปนี้เห็นเฉพาะคุณ คลินิกไม่เห็น", "Only you see this photo. Clinics don't."),
     "profileStatPets": ("สัตว์เลี้ยง", "Pets"),
     "profileStatClinics": ("คลินิกที่เชื่อม", "Linked clinics"),
