@@ -10,6 +10,8 @@ const CLINIC = process.env.CLINIC_NAME || "Pawbean";
 //   RESEND_API_KEY  → Resend HTTP API      BREVO_API_KEY → Brevo HTTP API
 //   SMTP_HOST (+ SMTP_PORT, SMTP_USER, SMTP_PASS) → any SMTP server (Gmail App Password, Brevo SMTP …)
 // MAIL_FROM is the sender address ("Name <no-reply@your-domain>"); API providers need a verified domain.
+// Replies go to the mail's own reply-to (a clinic's setting), else MAIL_REPLY_TO, else the MAIL_FROM
+// address: a service may rewrite a free-mail sender (Brevo: …@<id>.brevosend.com), replies must not follow.
 // Nothing set → development: e-mails are printed to the server console.
 // ---------------------------------------------------------------------
 export type MailProvider = "resend" | "brevo" | "smtp";
@@ -35,6 +37,7 @@ export type Outgoing = {
   html: string;
   /** display name; default: the name in MAIL_FROM */
   fromName?: string | null;
+  /** default: MAIL_REPLY_TO, else the MAIL_FROM address */
   replyTo?: string | null;
   attachments?: { filename: string; content: Buffer; contentType: string }[];
 };
@@ -49,12 +52,13 @@ export async function deliver(m: Outgoing): Promise<boolean> {
   const from = senderAddress();
   if (!from.email) throw new Error("MAIL_FROM is not set");
   const name = (m.fromName || from.name || "").replace(/["<>]/g, "").trim();
+  const replyTo = m.replyTo?.trim() || process.env.MAIL_REPLY_TO?.trim() || from.email;
 
   if (provider === "smtp") {
     await getTransport().sendMail({
       from: name ? { name, address: from.email } : from.email,
       to: m.to,
-      replyTo: m.replyTo || undefined,
+      replyTo,
       subject: m.subject,
       text: m.text,
       html: m.html,
@@ -74,7 +78,7 @@ export async function deliver(m: Outgoing): Promise<boolean> {
             subject: m.subject,
             text: m.text,
             html: m.html,
-            ...(m.replyTo ? { reply_to: m.replyTo } : {}),
+            reply_to: replyTo,
             ...(files.length ? { attachments: files.map((f) => ({ filename: f.name, content: f.content })) } : {}),
           }),
         })
@@ -87,7 +91,7 @@ export async function deliver(m: Outgoing): Promise<boolean> {
             subject: m.subject,
             textContent: m.text,
             htmlContent: m.html,
-            ...(m.replyTo ? { replyTo: { email: m.replyTo } } : {}),
+            replyTo: { email: replyTo },
             ...(files.length ? { attachment: files } : {}),
           }),
         });
