@@ -132,6 +132,8 @@ S = {
     "ageY": ("{y} ปี", "{y} years"),
     "ageM": ("{m} เดือน", "{m} months"),
     "clinicsCount": ("{n} คลินิก", "{n} clinics"),
+    "homeLinkedCount": ("ผูกไว้ {n} คลินิก", "Linked clinics: {n}"),
+    "openProfile": ("เปิดโปรไฟล์", "Open profile"),
     "homeNoClinic": ("บัญชียังไม่ได้ผูกกับคลินิก — แจ้งอีเมลหรือเบอร์โทรที่ใช้สมัครกับเคาน์เตอร์คลินิก ระหว่างนี้เพิ่มสัตว์เลี้ยงและบันทึกนัดของคลินิกอื่นเองได้", "Your account is not linked to a clinic yet — give the clinic counter the e-mail or phone you signed up with. Meanwhile you can add pets and outside appointments yourself."),
     "homeLinkedClinics": ("คลินิกที่เชื่อมต่อ: {names}", "Linked clinics: {names}"),
     "homeOutcomePending": ("มีนัดคลินิกอื่น {count} รายการ รอบอกว่าไปตามนัดหรือไม่", "{count} outside appointment(s) waiting for you to say whether you went"),

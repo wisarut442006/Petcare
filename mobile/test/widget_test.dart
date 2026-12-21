@@ -15,6 +15,7 @@ import 'package:petcare_owner/core/auth/google_auth.dart';
 import 'package:petcare_owner/core/auth/token_store.dart';
 import 'package:petcare_owner/core/locale.dart';
 import 'package:petcare_owner/core/push.dart';
+import 'package:petcare_owner/features/more/profile_screen.dart';
 import 'package:petcare_owner/features/pets/pet_avatar.dart';
 import 'package:petcare_owner/main.dart';
 
@@ -216,6 +217,50 @@ void main() {
     expect(store.current, isNull);
     expect(server.calls, contains('POST /api/auth/logout'));
   });
+
+  testWidgets(
+    'home header: owner photo, clinic count as plain text, tap opens profile',
+    (tester) async {
+      final (server, _) = await pumpApp(
+        tester,
+        saved: const Tokens(access: 'A1', refresh: 'R1'),
+        routes: {
+          'GET /api/auth/me': (_, _) => (
+            200,
+            {
+              ...me(
+                clinics: [
+                  {'clinic_id': 1, 'clinic_name': 'Clinic A'},
+                  {'clinic_id': 2, 'clinic_name': 'Clinic B'},
+                ],
+              ),
+              'avatar_version': '42',
+            },
+          ),
+          ...emptyPortal(),
+        },
+      );
+      final header = find.byKey(const Key('home-header'));
+      expect(
+        find.descendant(of: header, matching: find.text('สวัสดี Somchai')),
+        findsOneWidget,
+      );
+      expect(find.text('ผูกไว้ 2 คลินิก'), findsOneWidget);
+      // clinic names are no longer squeezed into the header
+      expect(find.textContaining('Clinic A'), findsNothing);
+      expect(
+        server.requests.any(
+          (r) => r.uri.toString().contains('/api/portal/avatar?v=42'),
+        ),
+        isTrue,
+        reason: 'the header shows the owner\'s own photo',
+      );
+
+      await tester.tap(find.text('ผูกไว้ 2 คลินิก'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileScreen), findsOneWidget);
+    },
+  );
 
   testWidgets('saved session + new privacy notice → consent gate, then home', (
     tester,

@@ -111,6 +111,8 @@
   "ageY": "{y} years",
   "ageM": "{m} months",
   "clinicsCount": "{n} clinics",
+  "homeLinkedCount": "Linked clinics: {n}",
+  "openProfile": "Open profile",
   "homeNoClinic": "Your account is not linked to a clinic yet — give the clinic counter the e-mail or phone you signed up with. Meanwhile you can add pets and outside appointments yourself.",
   "homeLinkedClinics": "Linked clinics: {names}",
   "homeOutcomePending": "{count} outside appointment(s) waiting for you to say whether you went",

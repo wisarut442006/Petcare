@@ -379,6 +379,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String homeLinkedCount(int n) {
+    return 'Linked clinics: $n';
+  }
+
+  @override
+  String get openProfile => 'Open profile';
+
+  @override
   String get homeNoClinic =>
       'Your account is not linked to a clinic yet — give the clinic counter the e-mail or phone you signed up with. Meanwhile you can add pets and outside appointments yourself.';
 

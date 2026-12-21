@@ -377,6 +377,14 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String homeLinkedCount(int n) {
+    return 'ผูกไว้ $n คลินิก';
+  }
+
+  @override
+  String get openProfile => 'เปิดโปรไฟล์';
+
+  @override
   String get homeNoClinic =>
       'บัญชียังไม่ได้ผูกกับคลินิก — แจ้งอีเมลหรือเบอร์โทรที่ใช้สมัครกับเคาน์เตอร์คลินิก ระหว่างนี้เพิ่มสัตว์เลี้ยงและบันทึกนัดของคลินิกอื่นเองได้';
 

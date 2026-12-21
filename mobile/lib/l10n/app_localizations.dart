@@ -761,6 +761,18 @@ abstract class AppLocalizations {
   /// **'{n} คลินิก'**
   String clinicsCount(int n);
 
+  /// No description provided for @homeLinkedCount.
+  ///
+  /// In th, this message translates to:
+  /// **'ผูกไว้ {n} คลินิก'**
+  String homeLinkedCount(int n);
+
+  /// No description provided for @openProfile.
+  ///
+  /// In th, this message translates to:
+  /// **'เปิดโปรไฟล์'**
+  String get openProfile;
+
   /// No description provided for @homeNoClinic.
   ///
   /// In th, this message translates to:
