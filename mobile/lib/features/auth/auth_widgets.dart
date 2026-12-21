@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api_error.dart';
+import '../../core/app_logo.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/config.dart';
 import '../../l10n/app_localizations.dart';
@@ -34,12 +35,8 @@ class AuthFrame extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (!showBack) ...[
-                    Icon(
-                      Icons.pets,
-                      size: 64,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(height: 8),
+                    const Center(child: AppLogo()),
+                    const SizedBox(height: 12),
                     Text(
                       AppLocalizations.of(context).appTitle,
                       textAlign: TextAlign.center,

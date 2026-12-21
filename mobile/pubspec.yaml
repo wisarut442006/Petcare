@@ -78,6 +78,8 @@ flutter:
   # Google "G" for the sign-in button (1x / 2.0x / 3.0x variants)
   assets:
     - assets/images/google_g.png
+    # App icon for the sign-in and start-up screens, from tool/icon/render.mjs
+    - assets/images/app_logo.webp
 
   # Prompt (SIL Open Font License, assets/fonts/OFL.txt)
   fonts:

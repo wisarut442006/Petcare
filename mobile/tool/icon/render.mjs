@@ -1,4 +1,4 @@
-// Renders app_icon.svg into the Android launcher icons and the 512 px store icon.
+// Renders app_icon.svg into the Android launcher icons, the 512 px store icon and the logo shown inside the app.
 // Run from the repo root: node mobile/tool/icon/render.mjs  (uses the web app's sharp)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -35,3 +35,9 @@ await Promise.all(
   }),
 );
 await sharp(full).resize(512).flatten({ background: '#FFF0D6' }).png().toFile(join(here, 'store_icon_512.png'));
+
+// AppLogo in lib/core/app_logo.dart (96dp, which rounds the corners itself)
+const images = join(here, '../../assets/images');
+await Promise.all(
+  [['', 1], ['2.0x', 2], ['3.0x', 3]].map(([dir, scale]) => sharp(full).resize(96 * scale).webp({ quality: 90 }).toFile(join(images, dir, 'app_logo.webp'))),
+);
