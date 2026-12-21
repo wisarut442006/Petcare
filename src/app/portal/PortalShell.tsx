@@ -6,6 +6,7 @@ import { Logo } from "@/components/AppShell";
 import { logout, useMe } from "@/components/auth";
 import { Icon } from "@/components/icons";
 import { cx } from "@/components/ui";
+import { UserAvatar } from "@/components/UserAvatar";
 import { api, fmtDateTime, useApi } from "@/lib/client";
 import { BookModal, NOTIF_STYLE } from "./parts";
 
@@ -144,7 +145,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
       </div>
       <div className="border-t border-slate-200 p-3">
         <div className="flex items-center gap-3 rounded-lg px-2 py-1.5">
-          <div className="grid size-9 shrink-0 place-items-center rounded-full bg-teal-600 text-sm font-bold text-white">{me.full_name.charAt(0)}</div>
+          <UserAvatar name={me.full_name} version={me.avatar_version} size={36} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-slate-900">{me.full_name}</p>
             <p className="truncate text-xs text-slate-500">{me.email}</p>
