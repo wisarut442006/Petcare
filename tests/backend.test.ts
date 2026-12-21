@@ -1393,6 +1393,8 @@ test("EXTERNAL CLINICS owner records outside appointments (clinic name required)
   const rem = n.filter((x) => x.kind === "appointment_reminder" && x.ref_type === "external_appointment" && x.ref_id === soon.body.ext_appt_id);
   assert.equal(rem.length, 1, JSON.stringify(n.slice(0, 5)));
   assert.match(rem[0].title, /โรงพยาบาลสัตว์แสนสุข \(คลินิกภายนอก\)/);
+  assert.equal(rem[0].clinic_name, "โรงพยาบาลสัตว์แสนสุข", "the app shows and filters by these");
+  assert.equal(rem[0].pet_name, base.pet_name);
   assert.ok(!n.some((x) => x.ref_type === "external_appointment" && x.ref_id === a.body.ext_appt_id), "10 days away: not yet");
   assert.ok(n.some((x) => x.kind === "external_followup" && x.ref_id === past.body.ext_appt_id));
   n = (await call("GET", "/notifications", own)).body.items as any[];

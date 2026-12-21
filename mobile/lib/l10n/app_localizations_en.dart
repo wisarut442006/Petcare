@@ -855,6 +855,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fileCatOther => 'Other';
 
   @override
+  String get petPhotoAdd => 'Add a photo';
+
+  @override
+  String get petPhotoAddSub => 'Optional, you can add it later';
+
+  @override
+  String get petPhotoClear => 'Remove photo';
+
+  @override
+  String get petSavedPhotoFailed =>
+      'Pet saved, but the photo was not uploaded. Tap the photo to try again.';
+
+  @override
+  String get petNameHint => 'e.g. Mali';
+
+  @override
+  String get breedHint => 'e.g. Scottish Fold';
+
+  @override
   String get homeVaccinesDue => 'Vaccines due soon';
 
   @override
@@ -974,25 +993,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get petPhotoDelete => 'Remove photo';
-
-  @override
-  String get petPhotoAdd => 'Add a photo';
-
-  @override
-  String get petPhotoAddSub => 'Optional, you can add it later';
-
-  @override
-  String get petPhotoClear => 'Remove photo';
-
-  @override
-  String get petSavedPhotoFailed =>
-      'Pet saved, but the photo was not uploaded. Tap the photo to try again.';
-
-  @override
-  String get petNameHint => 'e.g. Mali';
-
-  @override
-  String get breedHint => 'e.g. Scottish Fold';
 
   @override
   String get petPhotoSaved => 'Photo updated';
@@ -1363,7 +1363,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsEmpty => 'No notifications';
 
   @override
-  String get markAllRead => 'Mark all read';
+  String get notifLatest => 'Latest';
+
+  @override
+  String get notifNew => 'New';
+
+  @override
+  String get notifView => 'View';
+
+  @override
+  String get notifAllPets => 'All pets';
+
+  @override
+  String get notifFilter => 'Filter by type';
+
+  @override
+  String get notifFilterAll => 'All';
+
+  @override
+  String get notifFilterVaccine => 'Vaccines';
+
+  @override
+  String get notifFilterAppointment => 'Appointments';
+
+  @override
+  String get notifFilterReferral => 'Referrals';
+
+  @override
+  String get notifNoneHere => 'Nothing here';
+
+  @override
+  String get notifVaccineTime => 'Time for a vaccine';
+
+  @override
+  String notifOverdueDays(int n) {
+    return '$n days overdue';
+  }
+
+  @override
+  String get notifApptCreated => 'Appointment made';
+
+  @override
+  String get notifApptConfirmed => 'Appointment confirmed';
+
+  @override
+  String get notifApptCancelled => 'Appointment cancelled';
+
+  @override
+  String get notifApptRescheduled => 'Appointment moved';
+
+  @override
+  String get notifApptRejected => 'Appointment declined';
+
+  @override
+  String get notifApptReminder => 'Appointment soon';
+
+  @override
+  String get notifFollowup => 'Did you go?';
+
+  @override
+  String get notifVaccineSoon => 'Vaccine due soon';
+
+  @override
+  String get notifVaccineOverdue => 'Vaccine overdue';
+
+  @override
+  String get notifReferralReady => 'Referral ready';
+
+  @override
+  String get notifReferralAccepted => 'Records accepted';
+
+  @override
+  String get notifReferralRejected => 'Records declined';
 
   @override
   String get historyTitle => 'All medical history';

@@ -505,6 +505,13 @@ class AppNotification {
   String? get body => _s(raw['body']);
   DateTime? get createdAt => _ts(raw['created_at']);
   bool get unread => raw['read_at'] == null;
+  String? get link => _s(raw['link']);
+  String? get refType => _s(raw['ref_type']);
+
+  /// The animal and clinic it is about, when the server knows.
+  String? get petKey => _s(raw['pet_key']);
+  String? get petName => _s(raw['pet_name']);
+  String? get clinicName => _s(raw['clinic_name']);
 }
 
 // ---------------------------------------------------------------- portal summary
@@ -528,6 +535,7 @@ class ClinicPet {
   String get name => _s(raw['name']) ?? '';
   bool get isDeceased => _b(raw['is_deceased']);
   DateTime? get nextVaccineDue => _date(raw['next_vaccine_due']);
+  String? get nextVaccineName => _s(raw['next_vaccine_name']);
 
   /// Drug allergies / cautions the clinic recorded.
   String? get allergies {

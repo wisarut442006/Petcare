@@ -6,8 +6,8 @@ import '../../core/auth/auth_controller.dart';
 import '../../core/config.dart';
 import '../../core/format.dart';
 import '../../core/locale.dart';
-import '../../core/portal_api.dart';
 import '../../core/theme.dart';
+import '../../core/vaccines_due.dart';
 import '../../core/widgets.dart';
 import 'profile_screen.dart';
 
@@ -20,7 +20,7 @@ class MoreScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Fmt(context).t;
     final me = ref.watch(meProvider);
-    final unread = ref.watch(notificationsProvider).value?.unread ?? 0;
+    final unread = ref.watch(attentionCountProvider);
     final lang = ref.watch(localeProvider).languageCode;
 
     return Scaffold(

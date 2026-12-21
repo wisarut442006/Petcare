@@ -10,6 +10,7 @@ import '../../core/models.dart';
 import '../../core/portal_api.dart';
 import '../../core/theme.dart';
 import '../../core/vaccine_plan.dart';
+import '../../core/vaccines_due.dart';
 import '../../core/widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../appointments/appointment_tile.dart';
@@ -41,7 +42,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final me = ref.watch(meProvider);
     final appts = ref.watch(appointmentsProvider);
     final pets = ref.watch(ownerPetsProvider);
-    final unread = ref.watch(notificationsProvider).value?.unread ?? 0;
+    final unread = ref.watch(attentionCountProvider);
 
     final upcoming =
         appts.value?.items.where((a) => a.isUpcoming).take(3).toList() ??
@@ -583,24 +584,6 @@ class _Banner extends StatelessWidget {
   }
 }
 
-/// One animal's next vaccine, when it is due within two weeks or overdue.
-class _Due {
-  const _Due({
-    required this.name,
-    required this.date,
-    this.petKey,
-    this.clinicId,
-    this.petId,
-    this.place,
-  });
-  final String name;
-  final DateTime date;
-  final String? petKey;
-  final int? clinicId; // set for a clinic in the system: can be booked
-  final int? petId;
-  final String? place;
-}
-
 /// "Vaccines due soon": clinic records (next_vaccine_due) and vaccines the
 /// owner recorded from outside clinics, one line per animal, soonest first.
 /// Hidden when nothing is due.
@@ -611,91 +594,14 @@ class _VaccinesDue extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final f = Fmt(context);
     final t = f.t;
-    final portal = ref.watch(portalProvider).value;
-    final outside = ref.watch(outsideVaccinationsProvider).value ?? const [];
-    final groups = ref.watch(ownerPetsProvider).value?.groups ?? const [];
-    final appts =
-        ref.watch(appointmentsProvider).value?.items ?? const <Appointment>[];
-    final now = today();
-    final horizon = now.add(const Duration(days: 14));
-
-    PetGroup? groupOf(bool Function(PetRef) test) =>
-        groups.where((g) => g.members.any(test)).firstOrNull;
-
-    final due = <String, _Due>{}; // per animal: the soonest
-    void add(String id, _Due d) {
-      final old = due[id];
-      if (old == null || d.date.isBefore(old.date)) due[id] = d;
-    }
-
-    for (final p in portal?.pets ?? const <ClinicPet>[]) {
-      final d = p.nextVaccineDue;
-      if (p.isDeceased || d == null || d.isAfter(horizon)) continue;
-      final g = groupOf((m) => m.clinicId == p.clinicId && m.petId == p.petId);
-      add(
-        g?.key ?? 'c${p.clinicId}-${p.petId}',
-        _Due(
-          name: g?.name ?? p.name,
-          date: d,
-          petKey: g?.key,
-          clinicId: p.clinicId,
-          petId: p.petId,
-          place: p.clinicName,
-        ),
-      );
-    }
-    // outside clinics: only the latest dose of each vaccine counts
-    final latest = <String, OutsideVaccination>{};
-    for (final v in outside) {
-      final k = '${v.petKey ?? v.petName}|${v.vaccine}';
-      final old = latest[k];
-      if (old == null ||
-          (v.givenOn ?? DateTime(0)).isAfter(old.givenOn ?? DateTime(0))) {
-        latest[k] = v;
-      }
-    }
-    for (final v in latest.values) {
-      final d = v.nextDue;
-      if (d == null || d.isAfter(horizon)) continue;
-      final g = v.petKey == null ? null : groupOf((m) => m.key == v.petKey);
-      if (g != null && g.members.any((m) => m.isDeceased)) continue;
-      add(
-        g?.key ?? 'x${v.petName}',
-        _Due(
-          name: g?.name ?? v.petName,
-          date: d,
-          petKey: g?.key,
-          place: v.vaccine,
-        ),
-      );
-    }
-    if (due.isEmpty) return const SizedBox.shrink();
-
-    // appointments at a clinic in this list carry the animal's name, not id
-    ({VaccineBooking state, Appointment? appt}) bookingOf(_Due d) {
-      final g = groups.where((g) => g.key == d.petKey).firstOrNull;
-      return vaccineBooking(
-        appts.where((a) {
-          if (a.external) return g != null && g.keys.contains(a.petKey);
-          if (g == null) return a.clinicId == d.clinicId && a.petName == d.name;
-          return g.members.any(
-            (m) => m.clinicId == a.clinicId && m.name == a.petName,
-          );
-        }),
-        // The last dose's day is not in this data. Doses are at least two
-        // weeks apart, so an appointment that long before the due date was
-        // for the dose before, not a missed one.
-        givenOn: d.date.subtract(const Duration(days: 14)),
-      );
-    }
-
-    final items = due.values.toList()..sort((a, b) => a.date.compareTo(b.date));
+    final items = ref.watch(vaccinesDueProvider);
+    if (items.isEmpty) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(t.homeVaccinesDue),
-        for (final (d, b) in items.map((d) => (d, bookingOf(d))))
+        for (final d in items)
           AppCard(
             onTap: d.petKey == null
                 ? null
@@ -703,7 +609,7 @@ class _VaccinesDue extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
             child: Row(
               children: [
-                d.date.isBefore(now)
+                d.overdue
                     ? const IconBadge(
                         Icons.vaccines_outlined,
                         bg: AppColors.errorTint,
@@ -727,29 +633,27 @@ class _VaccinesDue extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        d.date.isBefore(now)
+                        d.overdue
                             ? t.vaccineOverdue(f.date(d.date))
                             : t.vaccineDueOn(f.date(d.date)),
                         style: TextStyle(
                           fontSize: 13,
-                          color: d.date.isBefore(now)
-                              ? AppColors.error
-                              : AppColors.muted,
+                          color: d.overdue ? AppColors.error : AppColors.muted,
                         ),
                       ),
-                      if (b.state == VaccineBooking.booked ||
-                          b.state == VaccineBooking.waiting)
+                      if (d.state == VaccineBooking.booked ||
+                          d.state == VaccineBooking.waiting)
                         Text(
-                          '${b.state == VaccineBooking.booked ? t.vaccineBooked : t.vaccineWaiting} · ${f.date(b.appt!.at)}',
+                          '${d.state == VaccineBooking.booked ? t.vaccineBooked : t.vaccineWaiting} · ${f.date(d.appt!.at)}',
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                             color: AppColors.sageDark,
                           ),
                         )
-                      else if (d.place != null)
+                      else if (d.clinicName ?? d.vaccine case final place?)
                         Text(
-                          d.place!,
+                          place,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -761,16 +665,13 @@ class _VaccinesDue extends ConsumerWidget {
                   ),
                 ),
                 // already booked or asked for: no second booking
-                if (d.clinicId != null &&
-                    d.petId != null &&
-                    (b.state == VaccineBooking.none ||
-                        b.state == VaccineBooking.again))
+                if (d.canBook)
                   TextButton(
                     onPressed: () => context.push(
                       '/book?clinic=${d.clinicId}&pet=${d.petId}&type=vaccine',
                     ),
                     child: Text(
-                      b.state == VaccineBooking.again
+                      d.state == VaccineBooking.again
                           ? t.bookAgain
                           : t.bookVaccine,
                     ),

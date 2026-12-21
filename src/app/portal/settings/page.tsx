@@ -1,14 +1,16 @@
 "use client";
 import { useState } from "react";
-import { logout } from "@/components/auth";
+import { logout, usePatchMe } from "@/components/auth";
 import { GoogleLogo } from "@/components/AuthLayout";
 import { Badge, Button, cx, ErrorBox, Field, Input, Loading, Modal, useToast } from "@/components/ui";
+import { UserAvatar } from "@/components/UserAvatar";
 import { api, fmtDateTime, useApi } from "@/lib/client";
 import { PRIVACY_EMAIL, PRIVACY_UPDATED_TH } from "@/lib/privacy";
 import { Switch } from "../parts";
 
 export default function PortalSettings() {
   const toast = useToast();
+  const patchMe = usePatchMe();
   const { data, error, setData } = useApi<any>("/portal/settings");
   const [editProfile, setEditProfile] = useState(false);
   const [pw, setPw] = useState(false);
@@ -20,6 +22,12 @@ export default function PortalSettings() {
     } catch (e) {
       toast((e as Error).message, "err");
     }
+  }
+
+  // the sidebar shows the same photo, so it is updated there too
+  function avatarChanged(avatar_version: string | null) {
+    setData({ ...data, profile: { ...data.profile, avatar_version } });
+    patchMe({ avatar_version });
   }
 
   async function savePrefs(patch: Record<string, unknown>) {
@@ -44,7 +52,7 @@ export default function PortalSettings() {
         {/* profile */}
         <Section title="ข้อมูลส่วนตัว">
           <div className="flex items-center gap-4 p-5">
-            <div className="grid size-14 shrink-0 place-items-center rounded-full bg-teal-600 text-xl font-bold text-white">{data.profile.full_name.charAt(0)}</div>
+            <UserAvatar name={data.profile.full_name} version={data.profile.avatar_version} size={80} onChanged={avatarChanged} />
             <dl className="grid min-w-0 flex-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
               <div className="sm:col-span-2"><dt className="text-xs text-slate-500">ชื่อ-นามสกุล</dt><dd className="truncate font-semibold text-slate-900">{data.profile.full_name}</dd></div>
               <div className="min-w-0"><dt className="text-xs text-slate-500">อีเมล</dt><dd className="truncate text-slate-700">{data.profile.email}</dd></div>
@@ -129,7 +137,7 @@ export default function PortalSettings() {
         </div>
       </Section>
 
-      <ProfileModal open={editProfile} profile={data.profile} onClose={() => setEditProfile(false)} onSaved={(d) => { setData(d); setEditProfile(false); }} />
+      <ProfileModal open={editProfile} profile={data.profile} onClose={() => setEditProfile(false)} onSaved={(d) => { setData(d); patchMe({ full_name: d.profile.full_name, phone: d.profile.phone }); setEditProfile(false); }} />
       <PasswordModal open={pw} hasPassword={data.profile.has_password} onClose={() => setPw(false)} onSaved={() => { setPw(false); setData({ ...data, profile: { ...data.profile, has_password: true } }); }} />
     </div>
   );

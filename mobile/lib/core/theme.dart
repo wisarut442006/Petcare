@@ -18,6 +18,9 @@ abstract final class AppColors {
   /// Track behind a two-way switch (appointments: upcoming | past).
   static const switchTrack = kSky ? Color(0xFFE3EAF5) : Color(0xFFE3EAE1);
 
+  /// Track of an on/off switch while it is off (white thumb on top).
+  static const switchOff = kSky ? Color(0xFFBCC7D8) : Color(0xFFBECABF);
+
   static const sage = kSky ? Color(0xFF3B6FD8) : Color(0xFF4F7A5E); // primary
   static const sageDark = kSky ? Color(0xFF2552A8) : Color(0xFF35573F);
   static const sageTint = kSky ? Color(0xFFDCE7FB) : Color(0xFFDCE8DD);
@@ -33,6 +36,9 @@ abstract final class AppColors {
   static const skyInk = Color(0xFF2552A8);
   static const mint = Color(0xFFD8F0E4);
   static const mintInk = Color(0xFF166534);
+
+  /// Card of vaccines still to book on the notifications page.
+  static const vaccineCard = kSky ? Color(0xFF2F5FC2) : Color(0xFF35573F);
 
   static const navInactive = kSky ? Color(0xFFC1CAD8) : Color(0xFFC5D0C8);
   static const error = Color(0xFFB42318);
@@ -79,12 +85,12 @@ ThemeData buildTheme() {
     surfaceContainerLowest: AppColors.card,
     surfaceContainerLow: AppColors.card,
     surfaceContainer: AppColors.card,
-    surfaceContainerHigh: Color(0xFFEDF1EA),
-    surfaceContainerHighest: Color(0xFFE6EBE3),
-    outline: Color(0xFF8C978F),
+    surfaceContainerHigh: AppColors.grey,
+    surfaceContainerHighest: AppColors.switchTrack,
+    outline: kSky ? Color(0xFF8792A5) : Color(0xFF8C978F),
     outlineVariant: AppColors.line,
     inverseSurface: AppColors.ink,
-    onInverseSurface: Color(0xFFF5F7F1),
+    onInverseSurface: AppColors.bg,
     inversePrimary: AppColors.sageTint,
   );
 
@@ -281,6 +287,12 @@ ThemeData buildTheme() {
       surfaceTintColor: Colors.transparent,
     ),
     switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.all(Colors.white),
+      trackColor: WidgetStateProperty.resolveWith((s) {
+        final on = s.contains(WidgetState.selected);
+        final c = on ? AppColors.sage : AppColors.switchOff;
+        return s.contains(WidgetState.disabled) ? c.withValues(alpha: 0.45) : c;
+      }),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
     badgeTheme: const BadgeThemeData(backgroundColor: Color(0xFFE5484D)),

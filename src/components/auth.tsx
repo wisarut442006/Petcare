@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/client";
 import type { Role } from "@/lib/roles";
 import { PrivacyGate } from "./privacy";
@@ -11,6 +11,8 @@ export type Me = {
   email: string;
   full_name: string;
   phone: string | null;
+  /** pet owners: version of their own profile photo (GET /api/portal/avatar), null = none */
+  avatar_version?: string | number | null;
   roles: Role[];
   owner_id: number | null;
   /** staff: their clinic. Pet owner: the linked clinic being viewed (null = not linked to any clinic yet) */
@@ -25,7 +27,10 @@ export type Me = {
 };
 
 const Ctx = createContext<Me | null>(null);
+const PatchCtx = createContext<(patch: Partial<Me>) => void>(() => {});
 export const useMe = () => useContext(Ctx)!;
+/** Updates the signed-in user on every screen after an edit (name, profile photo). */
+export const usePatchMe = () => useContext(PatchCtx);
 export const useHasRole = (...roles: Role[]) => {
   const me = useMe();
   return me.roles.some((r) => roles.includes(r));
@@ -40,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [gate, setGate] = useState<Me | null>(null);
   const router = useRouter();
+  const patchMe = useCallback((patch: Partial<Me>) => setMe((m) => m && { ...m, ...patch }), []);
   useEffect(() => {
     api<Me>("/auth/me")
       .then((m) => {
@@ -55,5 +61,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [router]);
   if (gate) return <PrivacyGate name={gate.full_name} isNew={!gate.privacy_version} onAccepted={() => window.location.reload()} onLogout={logout} />;
   if (!me) return <Loading />;
-  return <Ctx.Provider value={me}>{children}</Ctx.Provider>;
+  return (
+    <PatchCtx.Provider value={patchMe}>
+      <Ctx.Provider value={me}>{children}</Ctx.Provider>
+    </PatchCtx.Provider>
+  );
 }
