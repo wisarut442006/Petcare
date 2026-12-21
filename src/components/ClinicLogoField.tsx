@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { fitImage } from "@/lib/upload";
 import { Icon } from "./icons";
 import { cx } from "./ui";
 
@@ -9,7 +10,7 @@ const MAX = 5 * 1024 * 1024;
 /** Uploads a logo for the signed-in manager's clinic. Throws with the server's message on failure. */
 export async function uploadClinicLogo(file: File): Promise<number> {
   const fd = new FormData();
-  fd.set("file", file);
+  fd.set("file", await fitImage(file, 1024, "image/png"), file.name); // PNG keeps transparency
   const r = await fetch("/api/clinic/logo", { method: "PUT", body: fd });
   const data = await r.json().catch(() => null);
   if (!r.ok) throw new Error(data?.error ?? `HTTP ${r.status}`);

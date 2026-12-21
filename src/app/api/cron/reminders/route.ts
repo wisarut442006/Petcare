@@ -8,7 +8,7 @@ import { runScheduledJobs } from "@/lib/services/jobs";
  * from the host's cron or a free external cron service.
  * Auth: header "Authorization: Bearer <CRON_SECRET>" (what Vercel Cron sends) or "?key=<CRON_SECRET>"
  * for cron services that can only call a URL. Off (404) until CRON_SECRET is set.
- * → { ok, otp_purged, reminders_sent, ms }
+ * → { ok, otp_purged, reminders_sent, uploads_purged, ms }
  */
 async function handle(req: Request) {
   const secret = process.env.CRON_SECRET;

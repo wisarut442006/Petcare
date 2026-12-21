@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons";
 import { AiScanConsent } from "@/components/privacy";
 import { Badge, Button, cx, ErrorBox, Field, Input, Modal, Select, Textarea, useToast } from "@/components/ui";
 import { api, APPT_TYPE, bkkDate, fmtDate, type HttpError, SPECIES_LABEL } from "@/lib/client";
+import { shrinkImage } from "@/lib/upload";
 import { PetPicker, type PetChoice } from "./petGroups";
 
 // Outside-clinic appointments and vaccines, recorded by the owner (never seen by any clinic).
@@ -34,22 +35,6 @@ export const VACCINE_PRESETS = [
 ];
 
 const norm = (s: string) => s.toLowerCase().replace(/โรงพยาบาลสัตว์|รพ\.?\s*สัตว์|คลินิก(รักษา)?สัตว์|คลินิก|hospital|clinic|animal|vet(erinary)?|\s|\./g, "");
-
-/** Phone photos are large: scale to ≤ 2000 px JPEG in the browser before upload (also fits serverless body limits). */
-async function shrink(file: File): Promise<Blob> {
-  try {
-    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * k);
-    c.height = Math.round(bmp.height * k);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    bmp.close();
-    return await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("encode"))), "image/jpeg", 0.85));
-  } catch {
-    return file; // the server re-encodes and validates anyway
-  }
-}
 
 type Form = {
   clinic_name: string;
@@ -167,7 +152,7 @@ export function ExternalApptModal({ open, edit, suggest, linkedClinics, scanAvai
     setBusy("upload");
     try {
       const fd = new FormData();
-      fd.append("file", await shrink(file), "slip.jpg");
+      fd.append("file", await shrinkImage(file, 2000), "slip.jpg");
       const up = await api<{ slip_id: number }>("/portal/external-slips", { body: fd });
       setSlipId(up.slip_id);
       if (!scanAvailable || attachOnly || !aiOk) {

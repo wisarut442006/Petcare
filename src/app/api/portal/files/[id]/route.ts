@@ -1,6 +1,6 @@
 import { notFound, optNum, reqInt, route } from "@/lib/api";
 import { ownerFile, ownerLink } from "@/lib/services/ownerRecords";
-import { storage } from "@/lib/storage";
+import { storage, streamOf } from "@/lib/storage";
 
 /** GET /api/portal/files/:id?clinic_id=&variant=thumb — pet owner: bytes of a shared image (own pets only) */
 export const GET = route<{ id: string }>(
@@ -13,7 +13,7 @@ export const GET = route<{ id: string }>(
     const data = await storage().get(thumb ? f.thumb_key! : f.storage_key);
     if (!data) throw notFound("ไม่พบไฟล์ในที่จัดเก็บ");
     const name = f.original_name ?? `medical-${f.file_id}`;
-    return new Response(new Uint8Array(data), {
+    return new Response(streamOf(data), {
       headers: {
         "Content-Type": thumb ? "image/webp" : f.mime,
         "Content-Disposition": `${f.mime === "application/dicom" ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(name)}`,

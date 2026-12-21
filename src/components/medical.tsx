@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons";
 import { Badge, Button, Empty, ErrorBox, Field, Input, Modal, Select, Textarea, cx, useToast } from "@/components/ui";
 import { api, bkkDate, fmtDate, SPECIES_EMOJI, useApi } from "@/lib/client";
 import { MEDIA_CATEGORY, VITAL_LABEL, VITAL_RANGES, vitalFlags } from "@/lib/medical";
+import { attachMedicalFile } from "@/lib/upload";
 
 const numOrNull = (s: string) => (s.trim() === "" ? null : Number(s));
 
@@ -138,7 +139,6 @@ export function MedicalFiles({ petId, visitId, compact }: { petId: number; visit
     let ok = 0;
     for (const file of Array.from(files)) {
       const fd = new FormData();
-      fd.set("file", file);
       fd.set("pet_id", String(petId));
       if (visitId) fd.set("visit_id", String(visitId));
       fd.set("category", up.category);
@@ -146,6 +146,7 @@ export function MedicalFiles({ petId, visitId, compact }: { petId: number; visit
       fd.set("caption", up.caption);
       fd.set("taken_at", up.taken_at);
       try {
+        await attachMedicalFile(fd, file);
         await api("/medical-files", { body: fd });
         ok++;
       } catch (e) {

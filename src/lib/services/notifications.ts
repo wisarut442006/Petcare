@@ -1,4 +1,5 @@
 import "server-only";
+import { inBackground } from "../background";
 import { importPKCS8, SignJWT } from "jose";
 import { query, runOutsideClinic } from "../db";
 
@@ -35,7 +36,7 @@ export async function notifyUser(userId: number, n: NewNotification) {
     ),
   );
   // push is best-effort: the in-app notification is the record
-  sendPush(userId, n).catch((e) => console.error("push failed", e));
+  inBackground(sendPush(userId, n), "push");
 }
 
 // ---------------------------------------------------------------------

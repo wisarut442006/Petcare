@@ -682,6 +682,29 @@ test("MEDICAL files: upload strips EXIF, makes a thumbnail, rejects non-images; 
   assert.equal(badCat.status, 400);
   assert.equal((await uploadMedical(owner, { pet_id: String(petId), category: "lab" }, jpeg, "a.jpg")).status, 403, "owners cannot upload");
 
+  // direct upload: staff only; a key made for somebody else (or outside incoming/) is refused
+  assert.equal((await call("POST", "/medical-files/upload-url", owner)).status, 403);
+  const signed = await call("POST", "/medical-files/upload-url", vet);
+  assert.equal(signed.status, 200, JSON.stringify(signed.body));
+  const byKey = async (key: string) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ pet_id: String(petId), category: "lab", upload_key: key, file_name: "big.jpg" })) fd.set(k, v);
+    const r = await fetch(BASE + "/medical-files", { method: "POST", headers: { Authorization: `Bearer ${vet}` }, body: fd });
+    return { status: r.status, body: await r.json() };
+  };
+  for (const k of ["incoming/999-999-00000000-0000-4000-8000-000000000000", "medical/2026/12/x.jpg", "incoming/../medical/x.jpg"])
+    assert.equal((await byKey(k)).status, 400, `foreign key ${k}`);
+  if (signed.body.url) {
+    // STORAGE_DRIVER=supabase only (the local disk has no direct upload)
+    assert.equal((await fetch(signed.body.url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: jpeg })).status, 200);
+    const viaKey = await byKey(signed.body.upload_key);
+    assert.equal(viaKey.status, 201, JSON.stringify(viaKey.body));
+    createdFileIds.push(viaKey.body.file_id);
+    assert.equal(viaKey.body.width, 900);
+    assert.equal((await byKey(signed.body.upload_key)).status, 400, "a key works once");
+    await db.query(`UPDATE medical_files SET deleted_at = now() WHERE file_id = $1`, [viaKey.body.file_id]);
+  }
+
   const up = await uploadMedical(vet, { pet_id: String(petId), visit_id: String(visitId), category: "imaging", label: "X-ray ช่องท้อง" }, jpeg, "xray.jpg");
   assert.equal(up.status, 201, JSON.stringify(up.body));
   assert.equal(up.body.width, 900);
