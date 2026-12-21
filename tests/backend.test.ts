@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { Client } from "pg";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -185,13 +186,29 @@ test("EXTRA boarding double-booking is rejected under concurrency", async () => 
   assert.deepEqual(statuses, [201, 409], JSON.stringify([a.body, b.body]));
 });
 
-test("EXTRA refresh token rotation: old refresh token cannot be reused", async () => {
+test("EXTRA refresh token rotation: old token works only for a short grace period, and never after sign-out", async () => {
   const l = await call("POST", "/auth/login", undefined, { email: "vet@vet.local", password: "password123" });
   const r1 = await call("POST", "/auth/refresh", undefined, { refresh_token: l.body.refresh_token });
   assert.equal(r1.status, 200);
   assert.ok(r1.body.access_token);
-  const r2 = await call("POST", "/auth/refresh", undefined, { refresh_token: l.body.refresh_token });
-  assert.equal(r2.status, 401);
+  const refresh = (t: string) => call("POST", "/auth/refresh", undefined, { refresh_token: t });
+  const hash = createHash("sha256").update(l.body.refresh_token).digest("hex");
+  const deadline = async () => (await db.query(`SELECT expires_at, expires_at <= now() + interval '2 minutes' AS short FROM refresh_tokens WHERE token_hash = $1`, [hash])).rows[0];
+
+  // the reply was lost: the phone asks again with the token it still has
+  const first = await deadline();
+  assert.ok(first, "token row found");
+  assert.equal(first.short, true, "replaced token ends within the grace period");
+  assert.equal((await refresh(l.body.refresh_token)).status, 200, "accepted again in the grace period");
+  assert.equal(+(await deadline()).expires_at, +first.expires_at, "asking again does not extend it");
+
+  // grace over
+  await db.query(`UPDATE refresh_tokens SET expires_at = now() - interval '1 second' WHERE token_hash = $1`, [hash]);
+  assert.equal((await refresh(l.body.refresh_token)).status, 401);
+
+  // signed out: no grace
+  assert.equal((await call("POST", "/auth/logout", undefined, { refresh_token: r1.body.refresh_token })).status, 200);
+  assert.equal((await refresh(r1.body.refresh_token)).status, 401);
 });
 
 test("EXTRA owner can only read their own pets", async () => {

@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { api, asClinic, SPECIES_EMOJI } from "@/lib/client";
 import { fitImage } from "@/lib/upload";
 import { Icon } from "./icons";
-import { cx, useToast } from "./ui";
+import { Button, cx, Modal, useToast } from "./ui";
 
 type PhotoPet = {
   pet_id: number;
@@ -25,8 +25,8 @@ export const petPhotoUrl = (pet: PhotoPet) => {
 };
 
 /**
- * Round pet photo (species emoji when none). `editable` adds the camera button to upload / change it:
- * into the clinic's photo (staff), or — with `ownerKey` (owner portal) — into the owner's own photo of
+ * Round pet photo (species emoji when none). `editable` adds the camera button to upload / change it and
+ * a remove link under it: into the clinic's photo (staff), or — with `ownerKey` (owner portal) — into the owner's own photo of
  * that record, which no clinic sees.
  */
 export function PetAvatar({ pet, size = 80, editable, ownerKey, onChanged, className }: {
@@ -40,6 +40,7 @@ export function PetAvatar({ pet, size = 80, editable, ownerKey, onChanged, class
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
   const url = petPhotoUrl(pet);
 
   async function upload(file: File) {
@@ -64,8 +65,23 @@ export function PetAvatar({ pet, size = 80, editable, ownerKey, onChanged, class
     }
   }
 
-  return (
-    <div className={cx("relative shrink-0", className)} style={{ width: size, height: size }}>
+  async function remove() {
+    setBusy(true);
+    try {
+      if (ownerKey) await api(`/portal/pets/${ownerKey}/photo`, { method: "DELETE" });
+      else await api(`/pets/${pet.pet_id}/photo`, { method: "DELETE", clinic: pet.clinic_id });
+      toast("ลบรูปแล้ว");
+      onChanged?.(null, null);
+    } catch (e) {
+      toast((e as Error).message, "err");
+    } finally {
+      setBusy(false);
+      setConfirm(false);
+    }
+  }
+
+  const photo = (
+    <div className={cx("relative shrink-0", !editable && className)} style={{ width: size, height: size }}>
       <div className="size-full overflow-hidden rounded-full bg-gradient-to-br from-teal-50 to-amber-50 shadow-sm ring-4 ring-white">
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -73,7 +89,7 @@ export function PetAvatar({ pet, size = 80, editable, ownerKey, onChanged, class
         ) : (
           <span className="grid size-full place-items-center" style={{ fontSize: size * 0.5 }}>{SPECIES_EMOJI[pet.species]}</span>
         )}
-        {busy && <span className="absolute inset-0 grid place-items-center rounded-full bg-white/60 text-xs text-slate-600">กำลังอัปโหลด…</span>}
+        {busy && <span className="absolute inset-0 grid place-items-center rounded-full bg-white/60 text-xs text-slate-600">กำลังบันทึก…</span>}
       </div>
       {editable && (
         <>
@@ -90,6 +106,22 @@ export function PetAvatar({ pet, size = 80, editable, ownerKey, onChanged, class
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
         </>
       )}
+    </div>
+  );
+  if (!editable) return photo;
+
+  return (
+    <div className={cx("flex shrink-0 flex-col items-center gap-2", className)}>
+      {photo}
+      {url && !busy && (
+        <button type="button" onClick={() => setConfirm(true)} className="text-xs text-slate-500 hover:text-rose-600 hover:underline">ลบรูป</button>
+      )}
+      <Modal open={confirm} onClose={() => setConfirm(false)} title={`ลบรูปของ ${pet.name}?`}
+        footer={<><Button variant="secondary" onClick={() => setConfirm(false)}>ยกเลิก</Button><Button variant="danger" loading={busy} onClick={remove}>ลบรูป</Button></>}>
+        <p className="text-sm text-slate-600">
+          {ownerKey ? "รูปจะหายไปทั้งบนเว็บและในแอปมือถือ แล้วแสดงเป็นไอคอนชนิดสัตว์แทน" : "รูปจะหายไปจากระบบของคลินิก แล้วแสดงเป็นไอคอนชนิดสัตว์แทน"}
+        </p>
+      </Modal>
     </div>
   );
 }

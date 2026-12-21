@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { publicRoute } from "@/lib/api";
-import { REFRESH_COOKIE, readCookie, sha256, verifyRefreshToken } from "@/lib/auth";
+import { REFRESH_COOKIE, REFRESH_GRACE_SEC, readCookie, sha256, verifyRefreshToken } from "@/lib/auth";
 import { queryOne } from "@/lib/db";
 import { clearSessionCookies, issueSession, loadAuthUser } from "@/lib/services/session";
 
@@ -17,14 +17,17 @@ export const POST = publicRoute(async ({ req }) => {
   const userId = await verifyRefreshToken(token);
   if (!userId) return fail();
 
-  // single-use: revoke atomically; if it was already revoked/expired → reject
-  const revoked = await queryOne(
-    `UPDATE refresh_tokens SET revoked_at = now()
+  // Single-use, with a short grace: the new token replaces this one, which then lasts REFRESH_GRACE_SEC more.
+  // A phone that lost the reply (network drop, app closed) can ask again instead of being signed out.
+  // LEAST keeps the first deadline, so asking again never extends it. Sign-out and password changes set
+  // revoked_at, which ends a token at once.
+  const accepted = await queryOne(
+    `UPDATE refresh_tokens SET expires_at = LEAST(expires_at, now() + make_interval(secs => $3))
       WHERE token_hash = $1 AND user_id = $2 AND revoked_at IS NULL AND expires_at > now()
       RETURNING token_id`,
-    [sha256(token), userId],
+    [sha256(token), userId, REFRESH_GRACE_SEC],
   );
-  if (!revoked) return fail();
+  if (!accepted) return fail();
 
   const user = await loadAuthUser(userId);
   if (!user || !user.isActive) return fail();

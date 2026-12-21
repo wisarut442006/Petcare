@@ -27,7 +27,11 @@ export function PetProfile({ pet, actions, compact, media, ownerView, petKey, on
             editable
             // owner portal: the owner's own photo of the animal (no clinic sees it), set on the record that holds it
             ownerKey={ownerView ? (photo?.photo_key ?? pet.photo_key ?? petKey) : undefined}
-            onChanged={(v, key) => { setPhoto({ photo_version: v, ...(key ? { photo_key: key } : {}) }); onPhotoChanged?.(); }}
+            onChanged={(v, key) => {
+              // removed + page reloads: use the reloaded data, another record of the animal may still hold a photo
+              setPhoto(v == null && onPhotoChanged ? null : { photo_version: v, ...(key ? { photo_key: key } : {}) });
+              onPhotoChanged?.();
+            }}
           />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">

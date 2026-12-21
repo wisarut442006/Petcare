@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_error.dart';
+import '../../core/app_logo.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -13,7 +14,6 @@ class SplashScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final auth = ref.watch(authProvider);
-    final theme = Theme.of(context);
     return Scaffold(
       body: Center(
         child: Padding(
@@ -21,7 +21,7 @@ class SplashScreen extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.pets, size: 72, color: theme.colorScheme.primary),
+              const AppLogo(),
               const SizedBox(height: 16),
               if (auth is AuthUnavailable) ...[
                 Text(

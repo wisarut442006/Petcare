@@ -5,6 +5,7 @@ import type { Role } from "./roles";
 
 export const ACCESS_TTL_SEC = 30 * 60; // 30 minutes
 export const REFRESH_TTL_SEC = 7 * 24 * 60 * 60; // 7 days
+export const REFRESH_GRACE_SEC = 2 * 60; // a replaced refresh token still works this long
 export const ACCESS_COOKIE = "access_token";
 export const REFRESH_COOKIE = "refresh_token";
 
